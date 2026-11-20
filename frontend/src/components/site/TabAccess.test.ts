@@ -493,23 +493,19 @@ describe('TabAccess: shielding from other sites', () => {
     expect(field.attributes('checked')).toBeDefined();
 
     const section = wrapper.find('section[aria-labelledby="heading-sandbox"]');
-    expect(section.text()).toContain('Staat aan, tenzij je het uitzet');
-    // The price has to be in the words a publisher recognises, not only in
-    // the API names: this is the switch that breaks a working site.
-    expect(section.text()).toContain('onthouden voorkeur');
-    expect(section.text()).toContain('localStorage');
-    expect(section.text()).toContain('cookie');
-    // And what keeps working, or turning it off looks like the only way to
-    // get a page with styling and scripts at all.
-    expect(section.text()).toContain('Eigen stijlen, gewone scripts en afbeeldingen laden gewoon');
-    // Fonts and a script reading the site's own files do not survive the
-    // opaque origin. Claiming otherwise sends a publisher hunting elsewhere.
-    expect(section.text()).toContain('Weblettertypen laden niet');
-    expect(section.text()).toContain('bestand van je site ophaalt');
-    // Module scripts are what an Astro or Vite build emits, and the one
-    // failure a publisher cannot map onto "scripts load as usual".
-    expect(section.text()).toContain('<script type="module">');
-    expect(section.text()).toContain('Astro, Vite');
+    expect(section.text()).toContain('Alle sites in deze Toon-omgeving delen één webadres');
+    // The price is in the words a publisher recognises, not in API names:
+    // this is the switch that breaks a working site.
+    const breaks = section.findAll('nldd-rich-text li').map((item) => item.text());
+    expect(breaks).toEqual([
+      'voorkeuren of formulieren die in de browser bewaard worden',
+      'eigen lettertypen, en bestanden die een script zelf ophaalt',
+      'modulescripts, zoals bij sites die met Astro of Vite zijn gemaakt',
+    ]);
+    // On a non-public site every file the page loads is third-party.
+    expect(section.text()).toContain('cookies van derden blokkeert');
+    // Turning it off opens the way to other sites without it, not to every site.
+    expect(section.text()).toContain('bij andere sites zonder afscherming die de bezoeker mag zien');
   });
 
   it('is off when the site has turned it off', async () => {
