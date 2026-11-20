@@ -98,3 +98,4 @@ next free number before it merges.
 | [0016](0016-beta-rolls-out-to-a-standing-deployment.md) | beta rolls out to a standing deployment in the preview project | Accepted |
 | [0017](0017-type-check-with-ty.md) | Type check with ty, pinned to an exact version | Accepted |
 | [0018](0018-feedback-keeps-a-fragment-that-names-a-place.md) | Feedback keeps a fragment that names a place, and an inline script restores it | Accepted |
+| [0019](0019-the-cli-may-turn-a-sites-shielding-on-or-off.md) | The CLI may turn a site's shielding on or off | Accepted |
