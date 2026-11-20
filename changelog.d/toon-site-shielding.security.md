@@ -1,0 +1,1 @@
+- A CLI session from `toon login` can now turn a site's shielding from other sites off or on for an admin of that site, and so can a leaked one: revoke it under "Linked CLI sessions" or with `toon logout`. The audit log records each change, and now also a site admin's refused attempt to turn it off in a preview.
