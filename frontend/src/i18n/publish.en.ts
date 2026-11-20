@@ -308,8 +308,16 @@ export const publishEn: Record<keyof typeof publishNl, string> = {
 
   // -- Access tab: shielding from other sites ----------------------------------------
   'publish.access.sandbox.heading': 'Shielding from other sites',
-  'publish.access.sandbox.intro':
-    'On unless you turn it off. All sites live at the same web address. While the shielding is on, the code on your pages can see nothing of the other sites at that address, and that same code can store nothing in the visitor\'s browser either: a remembered preference, a half-filled form, anything that goes through localStorage, sessionStorage or a cookie will not work. Your own styles, ordinary scripts and images load as usual. Web fonts do not, and neither does a script that fetches a file from your own site. The same holds for scripts that load as a module (<script type="module">): Astro, Vite and most other build tools emit their scripts that way, so a site built with one loses all its scripts while the shielding is on. Turn the shielding off and your site can store in the browser again, but it also shares the web address with every other site once more: the code on your pages can then reach everything the visitor is allowed to see there. Only do that for a site whose content you trust.',
+  'publish.access.sandbox.shared':
+    'All sites in this Toon environment share one web address. With the shielding on, code on your site cannot reach those other sites.',
+  'publish.access.sandbox.breaks': 'This will not work:',
+  'publish.access.sandbox.breaks.storage': 'preferences or forms that are kept in the browser',
+  'publish.access.sandbox.breaks.files': 'fonts of your own, and files that a script fetches itself',
+  'publish.access.sandbox.breaks.modules': 'module scripts, as on sites made with Astro or Vite',
+  'publish.access.sandbox.cookies':
+    'Is your site not public? Then styles, scripts and images can be missing too, when the visitor\'s browser blocks third-party cookies. That is common on managed workplaces.',
+  'publish.access.sandbox.trust':
+    'Turn the shielding off only if you trust the content of your site. Code on your site can then reach other sites without the shielding that the visitor may see.',
   'publish.access.sandbox.label': 'Shield from other sites',
   'publish.access.sandbox.saved': 'Shielding saved',
   'publish.access.sandbox.on': 'Shielding is on.',

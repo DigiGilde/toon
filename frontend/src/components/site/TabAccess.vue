@@ -695,7 +695,18 @@ function keyActions(key: Key): RowAction[] {
 
       <section aria-labelledby="heading-sandbox">
         <nldd-container layout="stack" gap="8">
-          <SectionHeading id="heading-sandbox" :text="t('publish.access.sandbox.heading')" :intro="t('publish.access.sandbox.intro')" />
+          <SectionHeading id="heading-sandbox" :text="t('publish.access.sandbox.heading')" />
+          <nldd-rich-text>
+            <p>{{ t('publish.access.sandbox.shared') }}</p>
+            <p>{{ t('publish.access.sandbox.breaks') }}</p>
+            <ul>
+              <li>{{ t('publish.access.sandbox.breaks.storage') }}</li>
+              <li>{{ t('publish.access.sandbox.breaks.files') }}</li>
+              <li>{{ t('publish.access.sandbox.breaks.modules') }}</li>
+            </ul>
+            <p>{{ t('publish.access.sandbox.cookies') }}</p>
+            <p>{{ t('publish.access.sandbox.trust') }}</p>
+          </nldd-rich-text>
           <nldd-switch-field
             :label="t('publish.access.sandbox.label')"
             :checked="sandbox || undefined"

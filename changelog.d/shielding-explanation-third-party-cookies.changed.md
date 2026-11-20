@@ -1,0 +1,1 @@
+- The `toon-publish` skill and the shorter explanation of "Shield from other sites" on the Access tab warn that a site that is not public can stay blank or unstyled for visitors whose browser blocks third-party cookies.

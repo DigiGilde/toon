@@ -255,7 +255,7 @@ reads no cookie (see "Site feedback"). A site that stores anything in the browse
 web font, or loads ES modules, stops working until its owner turns the
 shielding off, which is why the switch and its explanation sit next to the
 external-sources switch on the site's access screen, in the words a publisher
-uses ("een onthouden voorkeur, een half ingevuld formulier").
+uses ("voorkeuren of formulieren die in de browser bewaard worden").
 
 What this does and does not buy, stated plainly. It protects the visitors of
 *other* sites against this one: content published here cannot reach across to
