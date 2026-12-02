@@ -20,7 +20,7 @@ dev = [
     "pytest>=9.1.1,<10",
     "pytest-cov>=6,<8",
     "pytest-xdist>=3,<4",
-    "pyyaml>=6,<7",
+    "pyyaml>=6.0.4,<7",
 ]
 
 [build-system]
