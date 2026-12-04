@@ -10,10 +10,10 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-    "coverage>=7.17.3,<8",
-    "packaging>=24,<27",
+    "coverage>=7.17.5,<8",
+    "packaging>=26.4,<27",
     "pytest>=9,<10",
-    "pyyaml>=6,<7",
+    "pyyaml>=6.0.4,<7",
 ]
 
 [tool.uv]
