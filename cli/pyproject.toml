@@ -8,7 +8,7 @@ description = "Toon CLI - publish static sites and clean up previews"
 requires-python = ">=3.12"
 license = "EUPL-1.2"
 dependencies = [
-    "httpx>=0.28,<0.29",
+    "httpx>=0.29.0,<0.30",
     "keyring>=25.7,<26",
 ]
 
@@ -20,7 +20,7 @@ dev = [
     "pytest>=9.1.1,<10",
     "pytest-cov>=6,<8",
     "pytest-xdist>=3,<4",
-    "pyyaml>=6,<7",
+    "pyyaml>=6.0.4,<7",
 ]
 
 [build-system]
