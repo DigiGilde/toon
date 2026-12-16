@@ -4,36 +4,44 @@
 # scripts/vulnerabilities.py, so there is one place where an
 # accepted finding is written down.
 vulnerabilities:
-  - id: CVE-2026-76844
-    expired_at: 2026-11-24
+  - id: CVE-2026-150246
+    expired_at: 2027-01-15
     statement: >-
-      zlib1g in the python:3.15-slim-trixie runtime base. The newest upstream
-      image still carries 1:1.3.dfsg+really1.3.1-1+b1;
-      containers/toon/Containerfile upgrades zlib1g to deb13u1, so the built
-      image that deploy.yml scans is clean. The CI scan looks at the base
-      image, so this entry keeps it from failing. Once the FROM pin moves to
-      an image with deb13u1, both this entry and the upgrade go.
+      login.defs in the python:3.15-slim-trixie runtime base. The newest
+      upstream image still carries 1:4.17.4-2; containers/toon/Containerfile
+      upgrades login.defs to 1:4.17.5-0+deb13u1, so the built image that
+      deploy.yml scans is clean. The CI scan looks at the base image, so this
+      entry keeps it from failing. Once the FROM pin moves to an image with
+      deb13u1, both this entry and the upgrade go.
   - id: CVE-2026-85091
-    expired_at: 2026-11-24
+    expired_at: 2027-01-15
     statement: >-
-      zlib1g in the python:3.15-slim-trixie runtime base, the same package
-      and the same fix as CVE-2026-76844 above. Also zlib 1.3.2-r0 in the
-      nginx-unprivileged:1.31-alpine-slim base of the dev nginx;
-      containers/nginx-dev/Containerfile upgrades it past 1.3.2-r1.
-  - id: CVE-2026-107891
-    expired_at: 2026-11-24
-    statement: >-
-      musl 1.2.6-r2 in the nginx-unprivileged:1.31-alpine-slim base of the
-      dev nginx, which only runs in dev/compose.yml. No newer upstream image
-      exists yet; containers/nginx-dev/Containerfile upgrades musl to
-      1.2.6-r3. Once the FROM pin moves past it, both this entry and the
+      zlib 1.3.2-r0 in the nginx-unprivileged:1.31-alpine-slim base of the dev
+      nginx, which only runs in dev/compose.yml. No newer upstream image
+      exists yet; containers/nginx-dev/Containerfile upgrades zlib past
+      1.3.2-r1. Once the FROM pin moves past it, both this entry and the
       upgrade go.
-  - id: GHSA-fc5q-39xc-vjpf
-    expired_at: 2026-12-01
+  - id: CVE-2026-107891
+    expired_at: 2027-01-15
     statement: >-
-      picomatch 4.0.7 (ReDoS through single-branch repeated extglobs), with
-      no patched release yet. It reaches frontend/package-lock.json through
-      vue-router's build plugin and through vite, vitest and vue-tsc, all
-      build time: the built SPA contains no picomatch, and the patterns it
-      matches come from the repository, never from a request. Once a fixed
-      picomatch is out, the lock file moves and this entry goes.
+      musl 1.2.6-r2 in the same dev nginx base;
+      containers/nginx-dev/Containerfile upgrades musl to 1.2.6-r3. Once the
+      FROM pin moves past it, both this entry and the upgrade go.
+  - id: CVE-2026-140044
+    expired_at: 2027-01-15
+    statement: >-
+      busybox and ssl_client 1.37.0-r31 in the same dev nginx base;
+      containers/nginx-dev/Containerfile upgrades them to 1.37.0-r32. Once the
+      FROM pin moves past it, both this entry and the upgrade go.
+  - id: CVE-2026-107494
+    expired_at: 2027-01-15
+    statement: >-
+      libcrypto3 and libssl3 3.5.9-r0 in the same dev nginx base (QUIC, which
+      the dev nginx does not serve); containers/nginx-dev/Containerfile
+      upgrades them to 3.5.10-r0. Once the FROM pin moves past it, both this
+      entry and the upgrade go.
+  - id: CVE-2026-124709
+    expired_at: 2027-01-15
+    statement: >-
+      libcrypto3 and libssl3 in the same dev nginx base, the same packages and
+      the same upgrade as CVE-2026-107494 above.
