@@ -1491,23 +1491,21 @@ describe('TabDeploy: requiring the site id', () => {
 });
 
 describe('TabDeploy: why this is safe', () => {
-  it('is present and closed by default, with a summary that names the question', async () => {
+  it('is present and closed by default, with a heading that names the question', async () => {
     const wrapper = makeWrapper();
     await untilIdle();
 
     const block = wrapper.find('[data-testid="deploy-safety"]');
-    expect(block.element.tagName.toLowerCase()).toBe('details');
+    expect(block.element.tagName.toLowerCase()).toBe('nldd-accordion-item');
     expect(block.attributes('open')).toBeUndefined();
-    expect(block.find('summary').text()).toBe('Waarom is dit veilig?');
+    expect(block.attributes('text')).toBe('Waarom is dit veilig?');
   });
 
-  it('expands to show the facts on click', async () => {
+  it('holds the facts', async () => {
     const wrapper = makeWrapper();
     await untilIdle();
 
     const block = wrapper.find('[data-testid="deploy-safety"]');
-    await block.find('summary').trigger('click');
-
     const text = block.text();
     expect(text).toContain('Er komt geen geheim in de repository');
     expect(text).toContain('nooit vanuit een pull request');
@@ -1522,7 +1520,7 @@ describe('TabDeploy: why this is safe', () => {
     await untilIdle();
 
     const block = wrapper.find('[data-testid="deploy-safety"]');
-    expect(block.find('summary').text()).toBe('Why is this safe?');
+    expect(block.attributes('text')).toBe('Why is this safe?');
     expect(block.text()).toContain('No secret is stored in the repository');
     expect(block.text()).toContain('never touch the live site');
 

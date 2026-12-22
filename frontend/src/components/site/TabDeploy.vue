@@ -12,7 +12,6 @@ import { useLoader } from '@/composables/loader';
 import { isSiteAdmin as isEffectiveSiteAdmin } from '@/composables/roles';
 import { type MessageKey, t } from '@/i18n';
 import SectionHeading from '@/components/SectionHeading.vue';
-import DisclosureBox from '@/components/DisclosureBox.vue';
 import { useConfirm } from '@/composables/confirm';
 
 /**
@@ -675,18 +674,20 @@ toon logout
       <nldd-container layout="stack" gap="8">
         <SectionHeading id="heading-repository" :text="t('publish.deploy.heading')" :intro="t('publish.deploy.intro')" />
 
-        <DisclosureBox :summary="t('publish.deploy.safety.summary')" data-testid="deploy-safety">
-          <nldd-rich-text>
-            <ul>
-              <li>{{ t('publish.deploy.safety.noSecret') }}</li>
-              <li>{{ t('publish.deploy.safety.scoped') }}</li>
-              <li>{{ t('publish.deploy.safety.liveRestricted') }}</li>
-              <li>{{ t('publish.deploy.safety.previews') }}</li>
-              <li>{{ t('publish.deploy.safety.audited') }}</li>
-              <li>{{ t('publish.deploy.safety.unlink') }}</li>
-            </ul>
-          </nldd-rich-text>
-        </DisclosureBox>
+        <nldd-accordion>
+          <nldd-accordion-item :text="t('publish.deploy.safety.summary')" data-testid="deploy-safety">
+            <nldd-rich-text>
+              <ul>
+                <li>{{ t('publish.deploy.safety.noSecret') }}</li>
+                <li>{{ t('publish.deploy.safety.scoped') }}</li>
+                <li>{{ t('publish.deploy.safety.liveRestricted') }}</li>
+                <li>{{ t('publish.deploy.safety.previews') }}</li>
+                <li>{{ t('publish.deploy.safety.audited') }}</li>
+                <li>{{ t('publish.deploy.safety.unlink') }}</li>
+              </ul>
+            </nldd-rich-text>
+          </nldd-accordion-item>
+        </nldd-accordion>
 
         <nldd-container layout="stack" gap="16">
           <template v-if="!editing">

@@ -1,0 +1,1 @@
+- The collapsible blocks on the Members and Deploy tabs look like the other parts of the design system.
