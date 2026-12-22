@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import type { MemberSuggestion, Role } from '@/api/types';
 import { SEARCH_MIN_LENGTH, useMemberSearch } from '@/composables/memberSearch';
 import { useNotices, type Notice } from '@/composables/notices';
-import { useMenuEmptyState } from '@/composables/suggestionField';
+import { useLateRows } from '@/composables/suggestionField';
 import { t, type MessageKey } from '@/i18n';
 
 export interface MemberAddFormOptions<Member> {
@@ -42,6 +42,8 @@ export function useMemberAddForm<Member>(options: MemberAddFormOptions<Member>) 
    * an address in the list.
    */
   const newLabel = ref('');
+  /** What the rows mark in bold: the text as typed, and nothing once a row is picked. */
+  const typedQuery = ref('');
   /** Reader by default: starting narrow makes promoting a deliberate step. */
   const newRole = ref<Role>('reader');
   const emptyField = ref(false);
@@ -75,8 +77,11 @@ export function useMemberAddForm<Member>(options: MemberAddFormOptions<Member>) 
     return t(searching.value ? options.emptyText.searching : options.emptyText.none);
   });
 
-  // The rows arrive after the menu has already decided that it is empty.
-  useMenuEmptyState(identifierField, () => shownSuggestions.value);
+  useLateRows(
+    identifierField,
+    () => shownSuggestions.value,
+    () => typedQuery.value,
+  );
 
   const { notices, notify, dismissNotice } = useNotices();
 
@@ -89,6 +94,7 @@ export function useMemberAddForm<Member>(options: MemberAddFormOptions<Member>) 
     // Only a pick is an identifier: typing on takes back the one before it.
     newIdentifier.value = '';
     newLabel.value = typed;
+    typedQuery.value = typed;
     emptyField.value = false;
     searchFor(typed);
   }
@@ -114,6 +120,7 @@ export function useMemberAddForm<Member>(options: MemberAddFormOptions<Member>) 
     if (typeof identifier !== 'string') return;
     newIdentifier.value = identifier;
     newLabel.value = nameOf(identifier) || identifier;
+    typedQuery.value = '';
     emptyField.value = false;
   }
 

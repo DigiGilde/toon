@@ -1,0 +1,1 @@
+- The suggestions under "Name or email address" show the typed letters in bold.
