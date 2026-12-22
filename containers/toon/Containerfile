@@ -27,17 +27,11 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-ins
 COPY backend/src ./src
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
 
-FROM docker.io/library/python:3.15-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS runtime
-
-# The login.defs upgrade patches CVE-2026-150246 until the upstream image
-# carries 1:4.17.5-0+deb13u1; it can go when the FROM pin moves past it.
-RUN apt-get update \
-    && apt-get install --yes --no-install-recommends --only-upgrade login.defs \
-    && rm -rf /var/lib/apt/lists/*
+FROM docker.io/library/python:3.15-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS runtime
 
 # The app runs from the venv uv built, so pip is not needed here, and pip
-# 26.2.2 vendors urllib3, msgpack and setuptools with HIGH advisories. The CI
-# scan of this base image skips pip's directory to match (ci.yml).
+# 26.3 vendors setuptools with a HIGH advisory. The CI scan of this base
+# image skips pip's directory to match (ci.yml).
 RUN python -m pip uninstall --yes --quiet pip
 
 RUN groupadd --system --gid 1000 toon \
