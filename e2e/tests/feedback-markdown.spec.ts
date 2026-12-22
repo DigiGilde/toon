@@ -194,4 +194,41 @@ test.describe.serial('Markdown in feedback', () => {
     await rendersReply(adminPage.getByTestId('feedback-thread'));
     await nothingRan(adminPage);
   });
+
+  test('a reply counts near its limit, waits while it is too long, and the server takes what the counter does', async () => {
+    const replies: number[] = [];
+    adminPage.on('response', (response) => {
+      if (response.request().method() === 'POST' && response.url().endsWith('/replies')) replies.push(response.status());
+    });
+    const field = adminPage.getByTestId('feedback-reply');
+    const send = adminPage.getByTestId('feedback-reply-submit');
+
+    // The count appears on the keystroke that needs it, and the caret stays.
+    await field.locator('textarea').fill('a'.repeat(4499));
+    await expect(field).not.toContainText('characters left');
+    await field.locator('textarea').evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(10, 10));
+    await adminPage.keyboard.type('b');
+    await expect(field).toContainText('500 characters left');
+    await expect(field.locator('textarea')).toBeFocused();
+    expect(await field.locator('textarea').evaluate((area: HTMLTextAreaElement) => area.selectionStart)).toBe(11);
+    await field.locator('textarea').fill('');
+    await expect(field).not.toContainText('characters left');
+
+    // From empty, as a paste. 5000 characters to the server, 5001 to the
+    // counter: an emoji is two there.
+    const tooLong = `${'a'.repeat(4999)}\u{1f600}`;
+    await field.locator('textarea').fill(tooLong);
+    await expect(field).toContainText('1 character too many');
+    await send.click();
+    await expect(adminPage.getByTestId('feedback-reply-form')).toContainText('At most 5000 characters.');
+    await expect(field.locator('textarea')).toBeFocused();
+    await expect(field.locator('textarea')).toHaveValue(tooLong);
+    expect(replies).toEqual([]);
+
+    await field.locator('textarea').fill(`${'a'.repeat(4998)}\u{1f600}`);
+    await expect(field).toContainText('0 characters left');
+    await send.click();
+    await expect(field.locator('textarea')).toHaveValue('');
+    expect(replies).toEqual([201]);
+  });
 });

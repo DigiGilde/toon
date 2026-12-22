@@ -564,8 +564,6 @@ describe('FeedbackSheet: replying', () => {
 
   it('posts a reply, puts it in the thread and empties the field', async () => {
     const wrapper = await opened('fb-1');
-    const field = wrapper.find('[data-testid="feedback-reply"]');
-    expect(field.attributes('maxlength')).toBe('5000');
 
     type(wrapper, '  Dank je, we passen het aan.  ');
     await wrapper.find('[data-testid="feedback-reply-form"]').trigger('submit');
@@ -578,6 +576,25 @@ describe('FeedbackSheet: replying', () => {
     expect(wrapper.find('[data-testid="feedback-reply"]').attributes('value')).toBe('');
     expect(wrapper.find('nldd-notification[variant="success"]').attributes('text')).toBe('Reactie geplaatst');
     expect(wrapper.emitted('replied')).toEqual([['fb-1']]);
+  });
+
+  it('counts a reply only from the last tenth of the limit', async () => {
+    const wrapper = await opened('fb-1');
+    // Without a limit there is no count, and nothing that cuts off a paste.
+    expect(field(wrapper).attributes('counter')).toBeDefined();
+    expect(field(wrapper).attributes('maxlength')).toBeUndefined();
+
+    type(wrapper, 'a'.repeat(4499));
+    await untilIdle();
+    expect(field(wrapper).attributes('maxlength')).toBeUndefined();
+
+    type(wrapper, 'a'.repeat(4500));
+    await untilIdle();
+    expect(field(wrapper).attributes('maxlength')).toBe('5000');
+
+    type(wrapper, 'a'.repeat(4499));
+    await untilIdle();
+    expect(field(wrapper).attributes('maxlength')).toBeUndefined();
   });
 
   it('sends nothing without a reply, and marks the field', async () => {
