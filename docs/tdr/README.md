@@ -98,3 +98,4 @@ next free number before it merges.
 | [0016](0016-beta-rolls-out-to-a-standing-deployment.md) | beta rolls out to a standing deployment in the preview project | Accepted |
 | [0017](0017-type-check-with-ty.md) | Type check with ty, pinned to an exact version | Accepted |
 | [0018](0018-notify-of-new-feedback.md) | Notify of new feedback by email and in Mattermost | Accepted |
+| [0019](0019-cli-sets-the-mattermost-channel.md) | The CLI sets the Mattermost channel, with a token Toon never sees | Accepted |

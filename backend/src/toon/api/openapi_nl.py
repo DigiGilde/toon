@@ -35,7 +35,8 @@ NL: Final[dict[str, str]] = {
         "  same value as the CSRF cookie.\n"
         "* **Bearer token** - `Authorization: Bearer <token>`, only on the two deploy endpoints, on\n"
         "  `DELETE /cli/session` and `GET /cli/whoami`, and, with a CLI token only, on creating a group or a site,\n"
-        "  on linking a repository and on reading, marking and answering feedback. The token is one of two kinds:\n"
+        "  on linking a repository, on reading, marking and answering feedback and on reading and setting a site's\n"
+        "  Mattermost webhook. The token is one of two kinds:\n"
         "  * a **CI ID token** (JWT) from GitHub Actions or Forgejo Actions, whose audience is exactly the admin\n"
         "    URL of Toon (`TOON_BASE_URL`) followed by `/-/sites/` and the `id` of one site. It is valid only\n"
         "    for that site, and only while the repository of that workflow is linked to it\n"
@@ -93,8 +94,8 @@ NL: Final[dict[str, str]] = {
         "  waarde als het CSRF-cookie.\n"
         "* **Bearer-token** - `Authorization: Bearer <token>`, uitsluitend op de twee deploy-endpoints, op\n"
         "  `DELETE /cli/session` en `GET /cli/whoami`, en, alleen met een CLI-token, op het aanmaken van een groep\n"
-        "  of site, het koppelen van een repository en het lezen, markeren en beantwoorden van feedback. Het token\n"
-        "  is een van twee soorten:\n"
+        "  of site, het koppelen van een repository, het lezen, markeren en beantwoorden van feedback en het lezen\n"
+        "  en zetten van de Mattermost-webhook van een site. Het token is een van twee soorten:\n"
         "  * een **CI-ID-token** (JWT) van GitHub Actions of Forgejo Actions, met als audience precies de\n"
         "    beheer-URL van Toon (`TOON_BASE_URL`) gevolgd door `/-/sites/` en het `id` van één site. Het geldt\n"
         "    alleen voor die site, en alleen zolang de repository van die workflow eraan gekoppeld is\n"
@@ -230,8 +231,8 @@ NL: Final[dict[str, str]] = {
         "Bearer tooncli_...`): it acts as the member who signed in, with exactly their roles. (3) An admin session "
         "plus CSRF header. With (2) and (3) the member must be active and have at least the `editor` role on this "
         "site. This endpoint and the preview teardown are, together with the CLI session endpoints, the creation of a "
-        "group or site, the linking of a repository and reading, marking and answering feedback, the only ones that "
-        "accept a Bearer token; elsewhere that header yields 401.\n"
+        "group or site, the linking of a repository, reading, marking and answering feedback, and reading and setting "
+        "a site's Mattermost webhook, the only ones that accept a Bearer token; elsewhere that header yields 401.\n"
         "\n"
         "**Flow:** authorization comes first, only then is the body read, so a refused request costs no upload. The "
         "upload streams to disk and is unpacked against the limits below. Every deploy, whether it succeeds or is "
@@ -284,8 +285,8 @@ NL: Final[dict[str, str]] = {
         "tooncli_...`): dat handelt als het lid dat inlogde, met precies diens rollen. (3) Een beheersessie plus "
         "CSRF-header. Bij (2) en (3) moet het lid actief zijn en op deze site minstens de rol `editor` hebben. Dit "
         "endpoint en de preview-teardown zijn samen met de CLI-sessie-endpoints, het aanmaken van een groep of site, "
-        "het koppelen van een repository en het lezen, markeren en beantwoorden van feedback de enige die een "
-        "Bearer-token accepteren; elders levert die header 401.\n"
+        "het koppelen van een repository, het lezen, markeren en beantwoorden van feedback en het lezen en zetten van "
+        "de Mattermost-webhook van een site de enige die een Bearer-token accepteren; elders levert die header 401.\n"
         "\n"
         "**Verloop:** eerst wordt geautoriseerd, pas daarna wordt het lichaam gelezen, zodat een geweigerd verzoek "
         "geen upload kost. De upload streamt naar schijf en wordt uitgepakt tegen de limieten hieronder. Elke deploy, "
@@ -2674,6 +2675,9 @@ NL: Final[dict[str, str]] = {
     "A member's own choice about email on new feedback, at one level.": (
         "De eigen keuze van een lid over e-mail bij nieuwe feedback, op een niveau."
     ),
+    "The Mattermost incoming webhook of a group. The URL is a secret: Toon never shows it again.": (
+        "De inkomende Mattermost-webhook van een groep. De URL is geheim: Toon laat hem nooit meer zien."
+    ),
     "Conflict. This installation allows no Mattermost webhooks (`WEBHOOKS_UNAVAILABLE`).": (
         "Conflict. Deze installatie staat geen Mattermost-webhooks toe (`WEBHOOKS_UNAVAILABLE`)."
     ),
@@ -2769,7 +2773,10 @@ NL: Final[dict[str, str]] = {
         "A post carries the comment itself, cut at 500 characters, never the name or e-mail address of who sent it. "
         "What lands in the channel stays there, also after the item is deleted in Toon.\n"
         "\n"
-        "**Who can call this:** effective site role `admin`, with a valid CSRF header."
+        "Also allowed with the CLI token from `toon login` (`Authorization: Bearer tooncli_...`), with exactly the "
+        "same role check and without a CSRF header. A CI ID token is not allowed.\n"
+        "\n"
+        "**Who can call this:** effective site role `admin`, with a valid CSRF header or the CLI token."
     ): (
         "Zet of vervangt de inkomende webhook waar deze site nieuwe feedback naartoe post, in plaats van die van de "
         "groep. Toon toetst de URL aan de hosts die de installatie toestaat, nu en voor elk bericht.\n"
@@ -2777,7 +2784,10 @@ NL: Final[dict[str, str]] = {
         "Een bericht bevat de opmerking zelf, ingekort tot 500 tekens, nooit de naam of het e-mailadres van wie die "
         "stuurde. Wat in het kanaal staat, blijft daar staan, ook nadat het item in Toon is verwijderd.\n"
         "\n"
-        "**Mag:** effectieve siterol `admin`, met een geldige CSRF-header."
+        "Ook toegestaan met het CLI-token uit `toon login` (`Authorization: Bearer tooncli_...`), met precies "
+        "dezelfde roltoets en zonder CSRF-header. Een CI-ID-token mag hier niet.\n"
+        "\n"
+        "**Mag:** effectieve siterol `admin`, met een geldige CSRF-header of het CLI-token."
     ),
     (
         "Sets the widest level of the member's own choice.\n"
@@ -2826,6 +2836,13 @@ NL: Final[dict[str, str]] = {
     ),
     "The group has no webhook. No content is returned.": "De groep heeft geen webhook. Er komt geen inhoud terug.",
     "The group's webhook as stored, without the URL.": "De webhook van de groep zoals opgeslagen, zonder de URL.",
+    (
+        "The hosts a webhook may point at, as the operator listed them: `host` for port 443, else `host:port`. Empty "
+        "when `available` is `false`."
+    ): (
+        "De hosts waar een webhook naartoe mag wijzen, zoals de installatie ze toestaat: `host` voor poort 443, anders "
+        "`host:port`. Leeg als `available` `false` is."
+    ),
     "The host of its webhook, or `null`.": "De host van de webhook, of `null`.",
     "The language of the posts, or `null` without a webhook.": "De taal van de berichten, of `null` zonder webhook.",
     (
@@ -2933,7 +2950,10 @@ NL: Final[dict[str, str]] = {
         "A post carries the comment itself, cut at 500 characters, never the name or e-mail address of who sent it. "
         "What lands in the channel stays there, also after the item is deleted in Toon.\n"
         "\n"
-        "**Who can call this:** effective site role `admin`."
+        "Also allowed with the CLI token from `toon login` (`Authorization: Bearer tooncli_...`), with exactly the "
+        "same role check and without a CSRF header. A CI ID token is not allowed.\n"
+        "\n"
+        "**Who can call this:** effective site role `admin`, with an admin session or the CLI token."
     ): (
         "Toon post nieuwe feedback van deze site naar de eigen webhook van de site, anders naar die van de groep. Dit"
         " zegt of de site er een heeft en of de groep er een heeft, met hun hosts. De URL zelf komt nooit terug.\n"
@@ -2941,7 +2961,10 @@ NL: Final[dict[str, str]] = {
         "Een bericht bevat de opmerking zelf, ingekort tot 500 tekens, nooit de naam of het e-mailadres van wie die "
         "stuurde. Wat in het kanaal staat, blijft daar staan, ook nadat het item in Toon is verwijderd.\n"
         "\n"
-        "**Mag:** effectieve siterol `admin`."
+        "Ook toegestaan met het CLI-token uit `toon login` (`Authorization: Bearer tooncli_...`), met precies "
+        "dezelfde roltoets en zonder CSRF-header. Een CI-ID-token mag hier niet.\n"
+        "\n"
+        "**Mag:** effectieve siterol `admin`, met een beheersessie of het CLI-token."
     ),
     (
         "Toon stops posting to the group's webhook; a site with a webhook of its own goes on posting there. What is "
@@ -4444,13 +4467,13 @@ NL: Final[dict[str, str]] = {
         "A CI ID token (JWT from GitHub or Forgejo Actions, with the admin URL as audience) or a CLI token "
         "`tooncli_...` from `toon login`. Paste the whole token under Authorize. Only the deploy endpoints and the CLI "
         "session endpoints accept it, and, with a CLI token only, creating a group, creating a site, linking a "
-        "repository and reading, marking and answering feedback; anywhere else a Bearer header yields 401, even when "
-        "the token is valid."
+        "repository, reading, marking and answering feedback, and reading and setting a site's Mattermost webhook; "
+        "anywhere else a Bearer header yields 401, even when the token is valid."
     ): (
         "Een CI-ID-token (JWT van GitHub of Forgejo Actions, audience de beheer-URL) of een CLI-token `tooncli_...` "
         "uit `toon login`. Plak het hele token achter Authorize. Alleen de deploy-endpoints en de CLI-sessie-endpoints "
         "accepteren het, en, alleen met een CLI-token, het aanmaken van een groep, het aanmaken van een site, het "
-        "koppelen van een repository en het lezen, markeren en beantwoorden van feedback; elders levert een "
-        "Bearer-header 401, ook als het token geldig is."
+        "koppelen van een repository, het lezen, markeren en beantwoorden van feedback en het lezen en zetten van de "
+        "Mattermost-webhook van een site; elders levert een Bearer-header 401, ook als het token geldig is."
     ),
 }

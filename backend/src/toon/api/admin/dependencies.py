@@ -74,9 +74,9 @@ CREATION_WINDOW_S = 3600
 
 @dataclass(frozen=True)
 class Creator:
-    """Who creates a group or a site, links a repository or works through
-    feedback: the member, plus the CLI session when the request came with a
-    CLI token instead of an admin session."""
+    """Who creates a group or a site, links a repository, works through
+    feedback or sets where it is posted: the member, plus the CLI session when
+    the request came with a CLI token instead of an admin session."""
 
     member: Member
     cli_session_id: uuid.UUID | None = None

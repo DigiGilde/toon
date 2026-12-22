@@ -17,6 +17,7 @@ from toon_cli.feedback import (
     cmd_feedback_show,
 )
 from toon_cli.hosts import HOST_HELP
+from toon_cli.mattermost import LANGUAGES, TOKEN_VARIABLE, cmd_site_mattermost
 from toon_cli.publish import cmd_preview_remove, cmd_publish
 from toon_cli.sites import cmd_group_create, cmd_site_create, cmd_site_link
 
@@ -207,6 +208,39 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     site_link.add_argument("--host", default=None, help=HOST_HELP)
     site_link.set_defaults(func=cmd_site_link)
+
+    site_mattermost = site_commands.add_parser(
+        "mattermost",
+        help="Show or set the Mattermost channel that new feedback of a site is posted in.",
+        description=(
+            "Post new feedback on a site where you are admin in a Mattermost channel. The "
+            "command makes an incoming webhook in Mattermost with your own token and gives "
+            "Toon its address. It asks for the token without showing it, sends it to "
+            f"Mattermost only and does not store it; in a script, set {TOKEN_VARIABLE}. "
+            "Without a channel link it shows what is set now."
+        ),
+    )
+    site_mattermost.add_argument("site", help="group/site, for instance team-aurora/docs")
+    site_mattermost.add_argument(
+        "channel",
+        nargs="?",
+        default=None,
+        help=(
+            "Link to the channel, for instance https://mattermost.example.org/team/channels/feedback. "
+            "Left out: show what is set now"
+        ),
+    )
+    site_mattermost.add_argument(
+        "--language",
+        choices=tuple(LANGUAGES),
+        default=None,
+        help="Language of the posts. Left out: the language you chose in Toon, else English",
+    )
+    site_mattermost.add_argument(
+        "--replace", action="store_true", help="Replace the channel the site posts to now"
+    )
+    site_mattermost.add_argument("--host", default=None, help=HOST_HELP)
+    site_mattermost.set_defaults(func=cmd_site_mattermost)
 
     feedback = subparsers.add_parser(
         "feedback", help="Read and handle the feedback visitors left on a site."

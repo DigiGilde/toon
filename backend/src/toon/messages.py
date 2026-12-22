@@ -89,7 +89,8 @@ EN: Final[dict[str, str]] = {
     "NO_AUTHENTICATION": "No valid session or bearer token.",
     "BEARER_NOT_ACCEPTED": (
         "Bearer authentication is accepted only on the deploy and CLI endpoints, for creating a group "
-        "or site, for linking a repository and for reading, marking and answering feedback."
+        "or site, for linking a repository, for reading, marking and answering feedback and for reading "
+        "and setting a site's Mattermost webhook."
     ),
     # -- Groups, sites, members ----------------------------------------------
     "UNKNOWN_GROUP": "Unknown group.",
@@ -462,8 +463,9 @@ NL: Final[dict[str, str]] = {
     "NO_AUTHENTICATION": "Geen geldige sessie of bearer-token.",
     "BEARER_NOT_ACCEPTED": (
         "Bearer-authenticatie wordt alleen geaccepteerd op de deploy- en CLI-endpoints, bij het "
-        "aanmaken van een groep of site, bij het koppelen van een repository en bij het lezen, "
-        "markeren en beantwoorden van feedback."
+        "aanmaken van een groep of site, bij het koppelen van een repository, bij het lezen, "
+        "markeren en beantwoorden van feedback en bij het lezen en zetten van de Mattermost-webhook "
+        "van een site."
     ),
     # -- Groups, sites, members ----------------------------------------------
     "UNKNOWN_GROUP": "Onbekende groep.",

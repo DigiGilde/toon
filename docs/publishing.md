@@ -1465,3 +1465,37 @@ preview that is gone or has expired, the item says instead that the place
 can no longer be viewed. A reply, written there or
 with `toon feedback`, reaches a submitter who sent with their account, under
 "Mijn feedback" (my feedback) in the button, with your name.
+
+### New feedback in Mattermost
+
+A site admin can have every new feedback item posted in a Mattermost channel,
+where the organisation running Toon allows that Mattermost server. Paste an
+incoming webhook under "Mattermost-kanaal" (Mattermost channel) on the
+"Feedback" tab, or let the CLI make it:
+
+```bash
+toon site mattermost team-aurora/website                       # what is set now
+toon site mattermost team-aurora/website \
+  https://mattermost.example.org/aurora/channels/site-feedback # set this channel
+```
+
+The link is the one "Copy link" on the channel gives. The CLI asks for a
+Mattermost access token of your own, without showing it, makes the webhook
+with it and gives Toon the address. The token goes to Mattermost only and is
+not stored. In a script, set it in `MATTERMOST_TOKEN`: there is no flag for
+it, because an argument ends up in the shell history. You need:
+
+- the role `admin` on the site;
+- in Mattermost, membership of the channel and the right to manage incoming
+  webhooks in the team, which by default only team and system admins have;
+- a Mattermost server that has incoming webhooks and personal access tokens
+  turned on.
+
+`--language nl` or `--language en` sets the language of the posts, by default
+the one you chose in Toon. A site that already has a channel keeps it unless
+you pass `--replace`; the old webhook then stays in Mattermost until you
+remove it there. Exit codes as for every command: `0` set, `1` refused or
+unreachable, `2` wrong usage or no token.
+
+A post holds the comment, without who sent it, for everyone in the channel,
+and stays there after the feedback is deleted in Toon.

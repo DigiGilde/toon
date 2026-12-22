@@ -1,0 +1,3 @@
+- `toon site mattermost` connects a site to a Mattermost channel from the terminal: it makes the incoming webhook with your own Mattermost token, which it asks for and does not store, and gives Toon the address. Without a channel link it shows what is set.
+- The `toon-feedback` skill sets that channel up with you, and keeps your Mattermost token out of the conversation.
+- `GET` and `PUT` on `/sites/{group}/{site}/feedback-webhook` accept the CLI token of `toon login`, and a webhook answer lists the hosts the operator allows in `allowedHosts`.
