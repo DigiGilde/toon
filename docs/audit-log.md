@@ -182,7 +182,9 @@ They are set in one PUT and so belong in one row, as with visibility.
 webhook that new feedback is posted to, set by a group admin and an effective
 site admin. Setting or replacing one writes `refs.group` (and `refs.site` for
 the site's), `refs.host` (the host of the URL), `refs.language` (`nl` or `en`,
-the language of the posts) and `refs.set` as `true`. Removing one writes only
+the language of the posts) and `refs.set` as `true`; the site's, set with a CLI
+token (`toon site mattermost`), also `refs.via` and `refs.cli_session`, as a
+creation does. Removing one writes only
 `refs.group` (and `refs.site`) and `refs.set` as `false`, and removing one
 that is not there writes no row. The URL is never in a row, not even in
 part: it is a secret, and whoever has it posts in the channel. Reading a

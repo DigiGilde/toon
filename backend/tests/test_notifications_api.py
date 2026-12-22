@@ -28,11 +28,13 @@ from toon.api.deploys import BearerOutsideDeploysMiddleware
 from toon.api.errors import register_error_handlers
 from toon.audit.log import AuditLog
 from toon.auth.sessions import CSRF_COOKIE, CSRF_HEADER, SessionStore
+from toon.cli import service as cli
 from toon.config import Settings
 from toon.constants import AccessBase, Role
 from toon.db import make_session_factory
 from toon.ingest.store import ContentStore
 from toon.models.audit import AuditLogEntry
+from toon.models.cli import CliSession
 from toon.models.identity import Group, GroupMember, Member, MemberLanguage, MemberStatus, PlatformRole, SiteMember
 from toon.models.notifications import FeedbackWebhook, GroupFeedbackEmail, SiteFeedbackEmail
 from toon.models.publication import Site
@@ -231,6 +233,20 @@ async def _set_language(factory, member: Member, language: MemberLanguage | None
     async with factory() as db:
         (await db.get(Member, member.id)).language = language
         await db.commit()
+
+
+async def _token(factory, member: Member) -> str:
+    """A CLI access token for this member, through the real device flow."""
+    async with factory() as db:
+        created = await cli.create_device_authorization(db, client_name="toon-cli", ip_truncated=None)
+    async with factory() as db:
+        await cli.decide(db, created.user_code, await db.get(Member, member.id), approve=True)
+    async with factory() as db:
+        return (await cli.exchange_device_code(db, created.device_code)).access_token
+
+
+def _bearer(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
 
 
 async def _put_choice(factory, world: World, member: Member, *, site: bool | None, group: bool | None) -> None:
@@ -591,6 +607,113 @@ async def test_a_webhook_on_an_unknown_group_or_site_is_404(client, app, world, 
     _problem(await client.get(route), 404, "UNKNOWN_SITE")
 
 
+# -- Webhooks: the CLI token on a site -----------------------------------------
+
+SITE_HOOK = WEBHOOK_ROUTES["site"]
+
+
+@pytest.mark.parametrize("caller", CALLERS)
+async def test_the_webhook_role_matrix_on_a_read_with_the_cli_token(client, factory, world, caller):
+    token = await _token(factory, getattr(world, caller))
+    response = await client.get(SITE_HOOK, headers=_bearer(token))
+    status, code = _webhook_expectation("site", caller)
+    if code:
+        _problem(response, status, code)
+    else:
+        assert response.status_code == 200, response.text
+
+
+@pytest.mark.parametrize("caller", CALLERS)
+async def test_the_webhook_role_matrix_on_a_write_with_the_cli_token(client, factory, world, caller):
+    token = await _token(factory, getattr(world, caller))
+    response = await client.put(SITE_HOOK, json={"url": URL}, headers=_bearer(token))
+    status, code = _webhook_expectation("site", caller)
+    assert HIDDEN_PATH not in response.text
+    if code:
+        _problem(response, status, code)
+        assert await _hooks(factory) == []
+        assert await _rows(factory, "site_feedback_webhook") == []
+    else:
+        assert response.status_code == 200, response.text
+        [hook] = await _hooks(factory)
+        assert (hook.url, hook.site_id, hook.set_by) == (URL, world.site.id, getattr(world, caller).id)
+
+
+async def test_a_webhook_set_with_the_cli_token_is_audited_as_cli_without_the_url(client, factory, world):
+    token = await _token(factory, world.site_admin)
+    await client.put(SITE_HOOK, json={"url": URL, "language": "nl"}, headers=_bearer(token))
+    async with factory() as db:
+        session = await db.scalar(select(CliSession).where(CliSession.member_id == world.site_admin.id))
+    [row] = await _rows(factory, "site_feedback_webhook")
+    assert row.refs == {
+        "group": "team",
+        "site": "docs",
+        "host": "mattermost.example.org",
+        "language": "nl",
+        "set": True,
+        "via": "cli",
+        "cli_session": str(session.id),
+    }
+
+
+async def test_a_refused_url_with_the_cli_token_is_not_stored_or_repeated(client, factory, world):
+    token = await _token(factory, world.admin)
+    url = f"https://elders.example.org/hooks/{HIDDEN_PATH}"
+    response = await client.put(SITE_HOOK, json={"url": url}, headers=_bearer(token))
+    _problem(response, 422, "WEBHOOK_HOST_NOT_ALLOWED")
+    assert HIDDEN_PATH not in response.text
+    assert await _hooks(factory) == []
+
+
+async def test_a_field_a_newer_cli_may_send_is_ignored(client, factory, world):
+    token = await _token(factory, world.admin)
+    response = await client.put(SITE_HOOK, json={"url": URL, "fromANewerCli": 1}, headers=_bearer(token))
+    assert response.status_code == 200, response.text
+    assert len(await _hooks(factory)) == 1
+
+
+@pytest.mark.parametrize("method", ["get", "put"])
+@pytest.mark.parametrize("bearer", ["eyJhbGciOiJSUzI1NiJ9.e30.c2ln", "tooncli_abc_def", ""])
+async def test_another_bearer_on_the_site_webhook_is_401_also_beside_a_session(
+    client, app, factory, world, method, bearer
+):
+    """A CI ID token, an unknown CLI token and an empty one; the session that
+    rides along does not rescue any of them."""
+    headers = _login(client, app, world.admin) | _bearer(bearer)
+    kwargs = {"json": {"url": URL}} if method == "put" else {}
+    response = await getattr(client, method)(SITE_HOOK, headers=headers, **kwargs)
+    _problem(response, 401, "TOKEN_INVALID")
+    assert HIDDEN_PATH not in response.text
+    assert await _hooks(factory) == []
+
+
+@pytest.mark.parametrize("method", ["get", "put"])
+async def test_the_cli_token_of_a_deactivated_admin_is_403(client, factory, world, method):
+    token = await _token(factory, world.admin)
+    async with factory() as db:
+        (await db.get(Member, world.admin.id)).status = MemberStatus.DEACTIVATED
+        await db.commit()
+    kwargs = {"json": {"url": URL}} if method == "put" else {}
+    response = await getattr(client, method)(SITE_HOOK, headers=_bearer(token), **kwargs)
+    _problem(response, 403, "MEMBER_NOT_ACTIVE")
+    assert await _hooks(factory) == []
+
+
+@pytest.mark.parametrize(
+    ("method", "route"),
+    [("delete", SITE_HOOK), *((method, WEBHOOK_ROUTES["group"]) for method in ("get", "put", "delete"))],
+)
+async def test_the_cli_token_removes_no_webhook_and_leaves_the_groups_alone(client, factory, world, method, route):
+    await _put_hook(factory, world, level="site")
+    await _put_hook(factory, world, level="group")
+    token = await _token(factory, world.admin)
+    kwargs = {"json": {"url": OTHER_URL}} if method == "put" else {}
+    response = await getattr(client, method)(route, headers=_bearer(token), **kwargs)
+    _problem(response, 401, "BEARER_NOT_ACCEPTED")
+    assert {hook.url for hook in await _hooks(factory)} == {URL}
+    assert len(await _hooks(factory)) == 2
+
+
 # -- Webhooks: an installation that has none ---------------------------------
 
 
@@ -602,6 +725,7 @@ async def test_an_installation_without_webhook_hosts_says_so_and_refuses_a_write
     read = await bare_client.get(WEBHOOK_ROUTES[level])
     assert read.status_code == 200
     assert read.json()["available"] is False
+    assert read.json()["allowedHosts"] == []
     assert read.json()["configured"] is False
     response = await bare_client.put(WEBHOOK_ROUTES[level], json={"url": URL}, headers=headers)
     _problem(response, 409, "WEBHOOKS_UNAVAILABLE")
@@ -711,10 +835,18 @@ async def test_a_refused_replacement_keeps_the_old_webhook(client, app, factory,
     assert await _rows(factory, "site_feedback_webhook") == []
 
 
-@pytest.mark.parametrize("body", [{}, {"url": 12}, {"url": URL, "extra": 1}, {"url": URL, "language": "fr"}])
-async def test_a_webhook_body_outside_the_contract_is_422_without_the_url(client, app, factory, world, body):
+@pytest.mark.parametrize(
+    ("level", "body"),
+    [
+        *((level, body) for level in WEBHOOK_ROUTES for body in ({}, {"url": 12}, {"url": URL, "language": "fr"})),
+        # The CLI sends the body of a site, so that one ignores a field it does
+        # not know: test_a_field_a_newer_cli_may_send_is_ignored below.
+        ("group", {"url": URL, "extra": 1}),
+    ],
+)
+async def test_a_webhook_body_outside_the_contract_is_422_without_the_url(client, app, factory, world, level, body):
     headers = _login(client, app, world.admin)
-    response = await client.put(WEBHOOK_ROUTES["site"], json=body, headers=headers)
+    response = await client.put(WEBHOOK_ROUTES[level], json=body, headers=headers)
     assert response.status_code == 422, response.text
     assert HIDDEN_PATH not in response.text
     assert await _hooks(factory) == []
@@ -811,6 +943,7 @@ async def test_a_group_or_site_without_a_webhook_reads_as_not_configured(client,
     response = await client.get(WEBHOOK_ROUTES[level])
     assert response.json() == {
         "available": True,
+        "allowedHosts": ["chat.example.org:8443", "mattermost.example.org"],
         "configured": False,
         "host": None,
         "language": None,

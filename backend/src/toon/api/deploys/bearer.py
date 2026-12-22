@@ -23,7 +23,8 @@ CLI_WHOAMI_PATH = "/-/api/v1/cli/whoami"
 GROUP_CREATE_PATH = "/-/api/v1/groups"
 _SITE_CREATE_PATH_RE = re.compile(r"^/-/api/v1/groups/[^/]+/sites$")
 _REPOSITORY_LINK_PATH_RE = re.compile(r"^/-/api/v1/sites/[^/]+/[^/]+/repository$")
-# Deleting a feedback item and the feedback settings stay session only.
+# Deleting a feedback item, the feedback settings, removing a webhook and a
+# group's webhook stay session only.
 _FEEDBACK_PATH = r"^/-/api/v1/sites/[^/]+/[^/]+/feedback"
 _FEEDBACK_CLI_ENDPOINTS = (
     ("GET", re.compile(_FEEDBACK_PATH + r"$")),
@@ -31,6 +32,8 @@ _FEEDBACK_CLI_ENDPOINTS = (
     ("GET", re.compile(_FEEDBACK_PATH + r"/[^/]+/screenshot$")),
     ("PUT", re.compile(_FEEDBACK_PATH + r"/[^/]+/status$")),
     ("POST", re.compile(_FEEDBACK_PATH + r"/[^/]+/replies$")),
+    ("GET", re.compile(_FEEDBACK_PATH + r"-webhook\Z")),
+    ("PUT", re.compile(_FEEDBACK_PATH + r"-webhook\Z")),
 )
 
 

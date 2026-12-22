@@ -4185,7 +4185,6 @@ SESSION_BODIES = [
     ("PUT", "/groups/{group_slug}/feedback-email", {"enabled": True}),
     ("PUT", "/sites/{group_slug}/{site_slug}/feedback-email", {"enabled": False}),
     ("PUT", "/groups/{group_slug}/feedback-webhook", {"url": "https://mattermost.example.org/hooks/a"}),
-    ("PUT", "/sites/{group_slug}/{site_slug}/feedback-webhook", {"url": "https://mattermost.example.org/hooks/b"}),
     ("POST", "/sites/{group_slug}/{site_slug}/invitees", {"identifier": "gast@example.nl"}),
     ("POST", "/sites/{group_slug}/{site_slug}/keys", {"label": "reviewers"}),
     ("PUT", "/sites/{group_slug}/{site_slug}/repository/site-id-required", {"siteIdRequired": True}),

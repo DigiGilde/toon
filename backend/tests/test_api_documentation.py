@@ -399,7 +399,7 @@ class TestSecurity:
             for method_, operation in path_part.items():
                 assert operation["security"], f"{method_} {path}"
 
-    def test_only_the_deploy_cli_session_creation_link_and_cli_feedback_endpoints_accept_a_token(
+    def test_only_the_deploy_cli_session_creation_link_webhook_and_cli_feedback_endpoints_accept_a_token(
         self, schema
     ) -> None:
         feedback = "/-/api/v1/sites/{group_slug}/{site_slug}/feedback"
@@ -422,6 +422,8 @@ class TestSecurity:
             (f"{feedback}/{{item_id}}/screenshot", "get"),
             (f"{feedback}/{{item_id}}/status", "put"),
             (f"{feedback}/{{item_id}}/replies", "post"),
+            (f"{feedback}-webhook", "get"),
+            (f"{feedback}-webhook", "put"),
         }
 
     def test_the_documented_token_endpoints_are_exactly_the_ones_the_middleware_lets_through(
