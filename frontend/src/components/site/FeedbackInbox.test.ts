@@ -48,7 +48,6 @@ function makeWrapper(props: Partial<Props> = {}) {
       status: 'open',
       where: 'all',
       previewRefs: null,
-      loaded: true,
       loading: false,
       failed: null,
       nextCursor: null,
@@ -65,20 +64,6 @@ function makeWrapper(props: Partial<Props> = {}) {
 function statusLabels(wrapper: ReturnType<typeof makeWrapper>): (string | undefined)[] {
   return wrapper.findAll('[data-testid="feedback-status"] nldd-toggle-button').map((choice) => choice.attributes('text'));
 }
-
-describe('FeedbackInbox: before the first page', () => {
-  it('holds the place with a loading message, and offers no filters yet', () => {
-    const wrapper = makeWrapper({ loaded: false, items: [], counts: NONE });
-
-    const holder = wrapper.find('[data-testid="feedback-first-load"]');
-    expect(holder.attributes('variant')).toBe('loading');
-    expect(holder.attributes('text')).toBe('Feedback laden');
-    expect(wrapper.find('[data-testid="feedback-status"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="feedback-list"]').exists()).toBe(false);
-    // Not "nothing yet" while nothing is known.
-    expect(wrapper.find('[data-testid="feedback-empty-none"]').exists()).toBe(false);
-  });
-});
 
 describe('FeedbackInbox: the rows', () => {
   it('shows one row per item that opens it, with the place, the comment and the status', async () => {

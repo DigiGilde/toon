@@ -32,6 +32,7 @@ import { usePageDrop } from '@/composables/fileDrop';
 import { goToDone } from '@/composables/publishedMark';
 import { isGroupAdmin, mayCreateSiteIn } from '@/composables/roles';
 import { stayOnNextMove } from '@/composables/routeAnnouncer';
+import { useSteadyPanel } from '@/composables/steadyPanel';
 import { useTabBarMenuInApp } from '@/composables/tabBarMenu';
 import { crumbOverview, setBreadcrumbs } from '@/composables/breadcrumbs';
 import { t, type MessageKey } from '@/i18n';
@@ -129,6 +130,8 @@ const TABS: readonly TabDefinition[] = [
 ];
 
 const currentTab = computed(() => TABS.find((tab) => tab.name === route.name));
+const panel = ref<HTMLElement | null>(null);
+useSteadyPanel(panel);
 
 function showTitle(): void {
   setDocumentTitle(detail.value?.group.name ?? groupSlug.value, currentTab.value?.path ? t(currentTab.value.labelKey) : null);
@@ -310,7 +313,7 @@ function onGroupChanged(group: Group): void {
       <nldd-spacer size="24"></nldd-spacer>
 
       <!-- Where focus goes when only the tab changes (routeAnnouncer.ts). -->
-      <div data-tab-panel>
+      <div ref="panel" data-tab-panel>
         <router-view v-slot="{ Component }">
           <component
             :is="Component"

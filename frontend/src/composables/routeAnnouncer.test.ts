@@ -223,34 +223,12 @@ describe('useRouteAnnouncer', () => {
     const router = makeRouter();
     await mountShell(router, '/team/website');
     document.querySelector<HTMLElement>('#to-versions')!.focus();
-    const panel = document.querySelector<HTMLElement>('[data-tab-panel]')!;
-    panel.scrollIntoView = vi.fn();
-    vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue({ top: 285 } as DOMRect);
     const options = focusOptions();
 
     await router.push('/team/website/versions');
     await flushPromises();
 
     expect(options).toEqual([{ preventScroll: true }]);
-    expect(panel.scrollIntoView).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['with focus on it', true],
-    ['without focus, as in Safari', false],
-  ])('scrolls to the start of the panel after a link from far down, %s', async (_name, focused) => {
-    const router = makeRouter();
-    await mountShell(router, '/team/website');
-    const panel = document.querySelector<HTMLElement>('[data-tab-panel]')!;
-    panel.scrollIntoView = vi.fn();
-    vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue({ top: -400 } as DOMRect);
-    if (focused) document.querySelector<HTMLElement>('#to-versions')!.focus();
-
-    await router.push('/team/website/versions');
-    await flushPromises();
-
-    expect(document.activeElement).toBe(focused ? panel : document.body);
-    expect(panel.scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
   it('lets a new page and a page inside a tab scroll to their heading', async () => {

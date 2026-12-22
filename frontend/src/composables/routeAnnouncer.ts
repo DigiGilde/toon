@@ -92,13 +92,11 @@ export function useRouteAnnouncer(router: Router) {
    * nothing about what was clicked, so focus is left alone there too.
    *
    * focus() scrolls a target that does not fit in the window to its top and
-   * takes the menu out of view, hence `preventScroll`. The page only scrolls
-   * when the panel starts above the window: the tab bar is out of view as
-   * well then, so it was a link further down that led here.
+   * takes the menu out of view, hence `preventScroll`. What the page does
+   * scroll on a change of tab is up to `useSteadyPanel`.
    */
   function settleOnTab(panel: HTMLElement, held: Element): void {
     if (!held.isConnected) moveFocus(panel, { preventScroll: true });
-    if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView();
   }
 
   const removeHook = router.afterEach((to, from, failure) => {

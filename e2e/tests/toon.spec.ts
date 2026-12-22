@@ -301,6 +301,107 @@ test.describe.serial('Toon E2E (spec 13)', () => {
     await page.close();
   });
 
+  test('choosing a tab keeps the scroll position, also with a slow server and a short tab', async () => {
+    const page = await adminContext.newPage();
+    await page.route('**/-/api/**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await route.continue();
+    });
+    const y = 130;
+    /** Records every scroll position and the highest place of the footer from here on. */
+    const record = () =>
+      page.evaluate(() => {
+        const seen = { positions: new Set<number>(), footer: Infinity };
+        Object.assign(window, { seen });
+        const footer = document.querySelector('nldd-page-footer')!;
+        const look = () => {
+          if ((window as unknown as { seen: unknown }).seen !== seen) return;
+          seen.positions.add(Math.round(window.scrollY));
+          seen.footer = Math.min(seen.footer, Math.round(footer.getBoundingClientRect().bottom));
+          requestAnimationFrame(look);
+        };
+        look();
+      });
+    const expectNothingMoved = async (tab: string) => {
+      await expect(page.getByTestId(tab)).toHaveAttribute('current');
+      // Longer than the slowest load: what comes in last may not move it either.
+      await page.waitForTimeout(1000);
+      const seen = await page.evaluate(() => {
+        const { positions, footer } = (window as unknown as { seen: { positions: Set<number>; footer: number } }).seen;
+        return { positions: [...positions], footer };
+      });
+      expect(seen.positions, tab).toEqual([y]);
+      // The footer never comes up from the bottom of the window.
+      expect(seen.footer, tab).toBeGreaterThanOrEqual(page.viewportSize()!.height);
+    };
+    const openScrolled = async (path: string, tab: string) => {
+      await page.goto(`${ADMIN_URL}${path}`);
+      await expect(page.getByTestId(tab)).toHaveAttribute('current');
+      await expect
+        .poll(() =>
+          page.evaluate((to) => {
+            window.scrollTo(0, to);
+            return Math.round(window.scrollY);
+          }, y),
+        )
+        .toBe(y);
+    };
+
+    for (const { path, height, tabs, before } of [
+      {
+        path: `${SITE_PATH}/access`,
+        height: 900,
+        tabs: ['tab-access', 'tab-versions', 'tab-feedback', 'tab-previews', 'tab-access'],
+        before: 'tab-versions',
+      },
+      {
+        path: `/${GROUP}/-/settings`,
+        height: 600,
+        tabs: ['tab-settings', 'tab-members', 'tab-sites', 'tab-settings'],
+        before: 'tab-members',
+      },
+    ]) {
+      await page.setViewportSize({ width: 1280, height });
+      const [first, ...others] = tabs as [string, ...string[]];
+      await openScrolled(path, first);
+      for (const tab of others) {
+        await record();
+        await page.getByTestId(tab).click();
+        await expectNothingMoved(tab);
+      }
+      await record();
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('Enter');
+      await expectNothingMoved(before);
+      await record();
+      await page.goBack();
+      await expectNothingMoved(first);
+      await record();
+      await page.goForward();
+      await expectNothingMoved(before);
+    }
+
+    // From the menu behind the bar, on a narrow window.
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openScrolled(`${SITE_PATH}/access`, 'tab-access');
+    await record();
+    await page.getByTestId('site-tabs').getByRole('button').press('Enter');
+    // Playwright scrolls to an item it clicks while the menu still opens.
+    await expect(page.getByTestId('site-tabs').locator('nldd-menu-item').first()).toBeFocused();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(`${ADMIN_URL}${SITE_PATH}/settings`);
+    await expectNothingMoved('tab-settings');
+
+    // Back at the top a short tab leaves nothing of the height behind.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${ADMIN_URL}${SITE_PATH}/access`);
+    await expect(page.getByTestId('tab-access')).toHaveAttribute('current');
+    await page.getByTestId('tab-previews').click();
+    await expect(page.locator('[data-tab-panel]')).toHaveAttribute('style', '');
+    await page.close();
+  });
+
   test('the skip link puts the focus on the content', async () => {
     const page = await adminContext.newPage();
     await page.goto(`${ADMIN_URL}${SITE_PATH}`);
