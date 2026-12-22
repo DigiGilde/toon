@@ -9,7 +9,7 @@
       "url": "https://github.com/DigiGilde/toon/issues",
       "email": "digigilde@rijksoverheid.nl"
     },
-    "version": "1.6.0"
+    "version": "1.7.0"
   },
   "servers": [
     {
@@ -11053,7 +11053,7 @@
               }
             ],
             "title": "Highlighturl",
-            "description": "The address of the page with a fragment that makes the feedback widget scroll to the place and mark it. That only works where Toon adds the widget to the page. Elsewhere the address just opens the page. `null` for `page` items."
+            "description": "The address of the page with a fragment that makes the feedback widget scroll to the place and mark it, after it puts `page.fragment` back in the address, so that a slide deck opens on the slide. That only works where Toon adds the widget to the page. Elsewhere the address just opens the page. `null` for `page` items."
           },
           "replies": {
             "items": {
@@ -11285,6 +11285,21 @@
             "description": "Title of the page as the browser had it, or `null` if there was none.",
             "examples": [
               "Aan de slag"
+            ]
+          },
+          "fragment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fragment",
+            "description": "Where on the page the item was given: the fragment of the page's address with its `#`, such as `#/7` for slide 7 of a slide deck, or `null`. Only a fragment that names a place is kept: up to 64 letters, digits and `/_.~-`, never one with `=`, `&`, `?` or `%`.",
+            "examples": [
+              "#/7"
             ]
           },
           "url": {
