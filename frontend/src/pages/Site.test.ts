@@ -320,19 +320,10 @@ describe('Site: content origin', () => {
     expect(publicHref).toBe(`${MOCK_CONTENT_BASE}/team-aurora/website/`);
     expect(publicHref).not.toContain(window.location.origin);
 
-    // Versies: viewing sits in the row menu, so the URL only shows up
-    // from what the action opens.
-    const open = vi.fn();
-    vi.stubGlobal('open', open);
     await router.push('/team-aurora/website/versions');
     await untilIdle();
-    wrapper
-      .find('[data-testid="view-versie-0"]')
-      .element.dispatchEvent(new CustomEvent('select'));
-    expect(open).toHaveBeenCalledWith(
+    expect(wrapper.find('[data-testid="view-versie-0"]').attributes('href')).toBe(
       `${MOCK_CONTENT_BASE}/team-aurora/website/_version/versie-0/`,
-      '_blank',
-      'noopener',
     );
 
     await router.push('/team-aurora/website/previews');

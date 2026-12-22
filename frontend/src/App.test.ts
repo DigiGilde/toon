@@ -490,7 +490,9 @@ describe('App', () => {
     expect(router.currentRoute.value.fullPath).toBe('/-/profile');
 
     const sessions = withText(app, 'nldd-menu-group nldd-menu-item', 'Gekoppelde CLI-sessies')!;
-    sessions.element.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    sessions.element.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }),
+    );
     await flushPromises();
 
     expect(router.currentRoute.value.fullPath).toBe('/-/sessions');
@@ -512,21 +514,6 @@ describe('App', () => {
     // Not intercepted, so the browser opens the href itself (new tab).
     expect(event.defaultPrevented).toBe(false);
     expect(router.currentRoute.value.fullPath).toBe('/');
-  });
-
-  it('navigates with the space bar, which otherwise only scrolls on a link', async () => {
-    const app = await mountApp();
-
-    const groups = withText(app, 'nldd-menu[slot="popup"] nldd-menu-item', 'Groepen')!;
-    groups.element.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
-    await flushPromises();
-    expect(router.currentRoute.value.fullPath).toBe('/-/groups');
-
-    // Other keys stay with the component itself.
-    const overview = withText(app, 'nldd-menu[slot="popup"] nldd-menu-item', 'Overzicht')!;
-    overview.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
-    await flushPromises();
-    expect(router.currentRoute.value.fullPath).toBe('/-/groups');
   });
 
   it('offers the same list in the overflow slot of the toolbar item', async () => {

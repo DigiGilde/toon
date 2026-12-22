@@ -98,7 +98,6 @@ export const siteEn: Record<keyof typeof siteNl, string> = {
   'site.versions.marker.live': 'Is live now',
   'site.versions.marker.notLive': 'Is not live',
   'site.versions.view': 'View',
-  'site.versions.view.details': 'new tab',
   'site.versions.setLive': 'Make this version live',
   'site.versions.origin.uploadBy': 'Uploaded by {name}',
   'site.versions.origin.upload': 'Uploaded by hand',

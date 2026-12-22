@@ -122,17 +122,6 @@ function onMenuClick(event: MouseEvent, choice: MenuChoice): void {
   void router.push(choice.path);
 }
 
-/**
- * NLDD renders an item with an href as an <a>: Enter activates natively (and
- * becomes a click), space only scrolls. This makes links and buttons behave
- * the same.
- */
-function onMenuKey(event: KeyboardEvent, choice: MenuChoice): void {
-  if (choice.path === undefined || event.key !== ' ') return;
-  event.preventDefault();
-  void router.push(choice.path);
-}
-
 /** Only the action item does anything on select; a navigation item is a link. */
 function onMenuChoice(choice: MenuChoice): void {
   if (choice.path === undefined) logout();
@@ -203,7 +192,6 @@ function logout(): void {
                     :icon="choice.icon"
                     :href="choice.path"
                     @click="onMenuClick($event as MouseEvent, choice)"
-                    @keydown="onMenuKey($event as KeyboardEvent, choice)"
                   ></nldd-menu-item>
                   <!-- A group rather than a bare separator: it draws that line
                        itself AND names what the second half is about. Who you are
@@ -227,7 +215,6 @@ function logout(): void {
                       :icon="choice.icon"
                       :href="choice.path"
                       @click="onMenuClick($event as MouseEvent, choice)"
-                      @keydown="onMenuKey($event as KeyboardEvent, choice)"
                       @select="onMenuChoice(choice)"
                     ></nldd-menu-item>
                   </nldd-menu-group>

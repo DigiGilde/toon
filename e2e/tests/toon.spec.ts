@@ -460,6 +460,39 @@ test.describe.serial('Toon E2E (spec 13)', () => {
     await contentPage.close();
   });
 
+  test('a link in a menu follows the space bar, and a version opens in a new tab', async () => {
+    const page = await adminContext.newPage();
+    await page.goto(`${ADMIN_URL}${SITE_PATH}/versions`);
+    await page.getByTestId(`version-${versionId1}`).locator('nldd-icon-button').click();
+    const opened = adminContext.waitForEvent('page');
+    const versionUrl = `${CONTENT_URL}${SITE_PATH}/_version/${versionId1}/`;
+    const asked = adminContext.waitForEvent('request', (request) => request.url() === versionUrl);
+    await page.getByTestId(`view-${versionId1}`).click();
+    // The content host asks this tab to log in first, so the address it asked
+    // for is what counts here.
+    expect((await asked).isNavigationRequest()).toBe(true);
+    await (await opened).close();
+    await expect(page).toHaveURL(`${ADMIN_URL}${SITE_PATH}/versions`);
+
+    // Space on a link is the design system's doing; that it stays inside the
+    // SPA is the menu's.
+    await page.evaluate(() => Object.assign(window, { stillHere: true }));
+    const sessions = page.locator('nldd-menu-item[href="/-/sessions"]').first();
+    await page.getByRole('button', { name: 'Menu', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    // The menu opens in steps, and takes keys once its first item has focus.
+    await expect(page.locator('nldd-toolbar nldd-menu-item').first()).toBeFocused();
+    // Log out is the last item, and the sessions stand above it.
+    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowUp');
+    await expect(sessions).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(page).toHaveURL(`${ADMIN_URL}/-/sessions`);
+    await expect(sessions).toBeHidden();
+    expect(await page.evaluate(() => 'stillHere' in window)).toBe(true);
+    await page.close();
+  });
+
   test('deploy a preview via the deploy API with a CLI token', async () => {
     const access = await adminFetch(adminPage, 'PUT', `${API}/sites/${GROUP}/${SITE}/access`, {
       base: 'public',

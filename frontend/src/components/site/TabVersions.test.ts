@@ -51,25 +51,25 @@ describe('TabVersions: states', () => {
     expect(marker('versie-0').attributes('accessible-label')).toBe('Staat niet live');
   });
 
-  it('opens a version in a new tab, and says so', async () => {
+  it('links to a version in a new tab, and does nothing of its own on select', async () => {
     const open = vi.fn();
     vi.stubGlobal('open', open);
 
     const wrapper = makeWrapper();
     await untilIdle();
 
-    // WCAG 3.2.5: announce a new window before it opens.
-    expect(wrapper.find('[data-testid="view-versie-0"]').attributes('details')).toBe(
-      'nieuw tabblad',
+    const view = wrapper.find('[data-testid="view-versie-0"]');
+    expect(view.attributes('href')).toBe(
+      'https://sites.toon.test/team-aurora/website/_version/versie-0/',
     );
+    // The item announces the new tab itself (WCAG 3.2.5), so a note would say it twice.
+    expect(view.attributes('target')).toBe('_blank');
+    expect(view.attributes('details')).toBeUndefined();
 
     await runAction(wrapper, 'view-versie-0');
 
-    expect(open).toHaveBeenCalledWith(
-      'https://sites.toon.test/team-aurora/website/_version/versie-0/',
-      '_blank',
-      'noopener',
-    );
+    // The link opens the version; a second window beside it would be one too many.
+    expect(open).not.toHaveBeenCalled();
   });
 
   it('renders the version list as box-tinted', async () => {

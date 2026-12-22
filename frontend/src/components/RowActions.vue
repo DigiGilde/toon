@@ -27,7 +27,11 @@ export interface RowAction {
   details?: string;
   /** Distinguishes this action in tests and in the DOM. */
   testid?: string;
-  run: () => void;
+  /** Where the action goes, for one that is a link rather than a deed. */
+  href?: string;
+  /** Where the link opens; with '_blank' the item says so to a screen reader itself. */
+  target?: '_blank';
+  run?: () => void;
 }
 
 /**
@@ -93,8 +97,10 @@ const props = defineProps<{
         :icon="action.icon"
         :details="action.details"
         :destructive="action.destructive || undefined"
+        :href="action.href"
+        :target="action.target"
         :data-testid="action.testid"
-        @select="action.run()"
+        @select="action.run?.()"
       ></nldd-menu-item>
     </nldd-menu>
   </nldd-icon-button>

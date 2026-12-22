@@ -1,0 +1,1 @@
+- "View" in the menu of a version is a link, so it can be copied or opened with the middle mouse button.
