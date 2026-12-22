@@ -461,7 +461,7 @@ jobs:
           # repo@digest only.
           runtime="$(grep -oE '^FROM docker\.io/library/python(:[^@ ]+)?@sha256:[0-9a-f]{64}' \
             containers/toon/Containerfile | tail -1 | cut -d' ' -f2 | sed -E 's/:[^@/]+@/@/')"
-          nginx="$(grep -oE '^FROM docker\.io/nginxinc/nginx-unprivileged(:[^@ ]+)?@sha256:[0-9a-f]{64}' \
+          nginx="$(grep -oE '^FROM docker\.io/nginx/nginx-unprivileged(:[^@ ]+)?@sha256:[0-9a-f]{64}' \
             containers/nginx-dev/Containerfile | tail -1 | cut -d' ' -f2 | sed -E 's/:[^@/]+@/@/')"
           if [ -z "$runtime" ] || [ -z "$nginx" ]; then
             echo "Base image not found: is the FROM line still as expected?" >&2
