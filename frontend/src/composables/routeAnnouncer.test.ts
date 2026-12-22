@@ -172,6 +172,59 @@ describe('useRouteAnnouncer', () => {
     expect(status()).toBe('Een site - Versies - Toon');
   });
 
+  /** The options of every focus() from here on, in order. */
+  function focusOptions(): (FocusOptions | undefined)[] {
+    const options: (FocusOptions | undefined)[] = [];
+    const focus = HTMLElement.prototype.focus;
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement, given) {
+      options.push(given);
+      focus.call(this, given);
+    });
+    return options;
+  }
+
+  it('leaves the scroll position alone when only the tab changes', async () => {
+    const router = makeRouter();
+    await mountShell(router, '/team/website');
+    const panel = document.querySelector<HTMLElement>('[data-tab-panel]')!;
+    panel.scrollIntoView = vi.fn();
+    vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue({ top: 285 } as DOMRect);
+    const options = focusOptions();
+
+    await router.push('/team/website/versions');
+    await flushPromises();
+
+    expect(options).toEqual([{ preventScroll: true }]);
+    expect(panel.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('scrolls to the start of the panel when a link from far down leads to another tab', async () => {
+    const router = makeRouter();
+    await mountShell(router, '/team/website');
+    const panel = document.querySelector<HTMLElement>('[data-tab-panel]')!;
+    panel.scrollIntoView = vi.fn();
+    vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue({ top: -400 } as DOMRect);
+
+    await router.push('/team/website/versions');
+    await flushPromises();
+
+    expect(document.activeElement).toBe(panel);
+    expect(panel.scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a new page and a page inside a tab scroll to their heading', async () => {
+    const router = makeRouter();
+    await mountShell(router, '/team/website/versions');
+    const options = focusOptions();
+
+    await router.push('/team/website/feedback/fb-1');
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    await router.push('/groups');
+    await flushPromises();
+
+    expect(options).toEqual([undefined, undefined]);
+  });
+
   it('moves focus to the heading of a page inside a tab once it names its item', async () => {
     const router = makeRouter();
     await mountShell(router, '/team/website/versions');
