@@ -51,7 +51,7 @@ async function copy(text: string, copied: string, fallback: string): Promise<voi
 <template>
   <nldd-container layout="stack" gap="16">
     <nldd-container layout="stack" gap="4">
-      <nldd-text size="sm">{{ t('site.secretLink.withCode') }}</nldd-text>
+      <nldd-text size="sm"><p>{{ t('site.secretLink.withCode') }}</p></nldd-text>
       <nldd-text>
         <p>
           <nldd-link :href="fullLink" target="_blank" :data-testid="`${prefix}-link`">{{
@@ -60,7 +60,7 @@ async function copy(text: string, copied: string, fallback: string): Promise<voi
         </p>
       </nldd-text>
       <nldd-text size="sm">
-        {{ t('site.secretLink.withCode.hint') }}
+        <p>{{ t('site.secretLink.withCode.hint') }}</p>
       </nldd-text>
       <nldd-button
         appearance="primary"
@@ -80,7 +80,7 @@ async function copy(text: string, copied: string, fallback: string): Promise<voi
     </nldd-container>
 
     <nldd-container layout="stack" gap="4">
-      <nldd-text size="sm">{{ t('site.secretLink.withoutCode') }}</nldd-text>
+      <nldd-text size="sm"><p>{{ t('site.secretLink.withoutCode') }}</p></nldd-text>
       <nldd-text>
         <p>
           <nldd-link
@@ -91,12 +91,12 @@ async function copy(text: string, copied: string, fallback: string): Promise<voi
           >
         </p>
       </nldd-text>
-      <nldd-text size="sm">{{ t('site.secretLink.code') }}</nldd-text>
+      <nldd-text size="sm"><p>{{ t('site.secretLink.code') }}</p></nldd-text>
       <nldd-text>
         <p><code :data-testid="`${prefix}-code`">{{ code }}</code></p>
       </nldd-text>
       <nldd-text size="sm">
-        {{ t('site.secretLink.withoutCode.hint') }}
+        <p>{{ t('site.secretLink.withoutCode.hint') }}</p>
       </nldd-text>
       <nldd-button-group orientation="horizontal">
         <nldd-button

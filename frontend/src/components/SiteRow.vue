@@ -68,7 +68,7 @@ const siteHref = computed(
       ></nldd-badge>
     </nldd-cell>
     <nldd-title-cell :supporting-text="site.slug">
-      <nldd-link :href="siteHref" size="inherit">{{ site.title }}</nldd-link>
+      <p><nldd-link :href="siteHref" size="inherit">{{ site.title }}</nldd-link></p>
     </nldd-title-cell>
     <!-- The badge is marked decorative and the full label stands beside it for
          a screen reader, so the extras are heard once rather than the base

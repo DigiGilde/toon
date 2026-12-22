@@ -393,14 +393,16 @@ onMounted(() => {
           :aria-sort="ariaSort(column.key)"
           :hide-below="column.key === 'name' ? undefined : 'md'"
         >
-          <button type="button" class="sort-header" @click="sortOn(column)">
-            <strong>{{ column.label }}</strong>
-            <!-- The arrow is decoration: aria-sort already announces the order,
-                 and a screen reader would otherwise read it twice. -->
-            <span aria-hidden="true" class="sort-header__arrow">{{
-              sortKey === column.key ? (direction === 'ascending' ? '↑' : '↓') : ''
-            }}</span>
-          </button>
+          <p>
+            <button type="button" class="sort-header" @click="sortOn(column)">
+              <strong>{{ column.label }}</strong>
+              <!-- The arrow is decoration: aria-sort already announces the order,
+                   and a screen reader would otherwise read it twice. -->
+              <span aria-hidden="true" class="sort-header__arrow">{{
+                sortKey === column.key ? (direction === 'ascending' ? '↑' : '↓') : ''
+              }}</span>
+            </button>
+          </p>
         </nldd-text-cell>
         <!-- Named but not shown: a word above one icon button says nothing a
              reader needs, and at this column width it broke across two lines.
@@ -408,7 +410,7 @@ onMounted(() => {
              name is an axe violation (empty-table-header) and leaves a screen
              reader announcing the menu cell with no column to hang it on. -->
         <nldd-text-cell horizontal-alignment="right">
-          <nldd-visually-hidden>{{ t('admin.column.actions') }}</nldd-visually-hidden>
+          <p><nldd-visually-hidden>{{ t('admin.column.actions') }}</nldd-visually-hidden></p>
         </nldd-text-cell>
       </nldd-table-row>
 

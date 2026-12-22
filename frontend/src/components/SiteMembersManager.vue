@@ -359,13 +359,15 @@ async function onRemove(row: Row): Promise<void> {
     >
       <nldd-container layout="stack" gap="8">
         <nldd-text size="sm">
-          {{ inheritedNote[0]
-          }}<nldd-link
-            :href="groupPath(group, '/-/members')"
-            size="inherit"
-            data-testid="members-to-group"
-          >{{ t('admin.siteMembers.inherited.link', { group: groupName }) }}</nldd-link
-          >{{ inheritedNote[1] }}
+          <p>
+            {{ inheritedNote[0]
+            }}<nldd-link
+              :href="groupPath(group, '/-/members')"
+              size="inherit"
+              data-testid="members-to-group"
+            >{{ t('admin.siteMembers.inherited.link', { group: groupName }) }}</nldd-link
+            >{{ inheritedNote[1] }}
+          </p>
         </nldd-text>
 
         <nldd-table
@@ -411,7 +413,7 @@ async function onRemove(row: Row): Promise<void> {
                one icon button says nothing, and a columnheader without a name
                is an axe violation. -->
           <nldd-text-cell horizontal-alignment="right">
-            <nldd-visually-hidden>{{ t('admin.column.actions') }}</nldd-visually-hidden>
+            <p><nldd-visually-hidden>{{ t('admin.column.actions') }}</nldd-visually-hidden></p>
           </nldd-text-cell>
         </nldd-table-row>
         <nldd-inline-dialog
@@ -450,7 +452,7 @@ async function onRemove(row: Row): Promise<void> {
                hence the container. -->
           <nldd-container v-if="startingList" slot="footer" padding="8">
             <nldd-text size="sm" data-testid="site-role-further-search">
-              {{ t('admin.siteMembers.form.searchFurther') }}
+              <p>{{ t('admin.siteMembers.form.searchFurther') }}</p>
             </nldd-text>
           </nldd-container>
         </template>

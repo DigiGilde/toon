@@ -304,7 +304,7 @@ function replyHelpOf(current: FeedbackDetail): string {
           <!-- The floor of a cell is 160px, and two of those do not fit at 320px. -->
           <nldd-text-cell min-width="120px" :text="`**${row.label}**`"></nldd-text-cell>
           <!-- The value in the slot: it can be the sender's own words. -->
-          <nldd-text-cell min-width="120px">{{ row.value }}<template v-if="row.unverified">&nbsp;<nldd-tag size="sm" :text="t('feedback.author.unverified')"></nldd-tag></template><span v-if="row.note" slot="supporting-text" :data-testid="`feedback-meta-${row.testid}-note`">{{ row.note }}<template v-if="row.link">{{ ' ' }}<nldd-link :href="row.link.href" target="_blank" :data-testid="`feedback-meta-${row.testid}-link`">{{ row.link.text }}</nldd-link></template></span></nldd-text-cell>
+          <nldd-text-cell min-width="120px"><p>{{ row.value }}<template v-if="row.unverified">&nbsp;<nldd-tag size="sm" :text="t('feedback.author.unverified')"></nldd-tag></template></p><nldd-text v-if="row.note" slot="supporting-text" :data-testid="`feedback-meta-${row.testid}-note`"><p>{{ row.note }}<template v-if="row.link">{{ ' ' }}<nldd-link :href="row.link.href" target="_blank" :data-testid="`feedback-meta-${row.testid}-link`">{{ row.link.text }}</nldd-link></template></p></nldd-text></nldd-text-cell>
         </nldd-list-item>
       </nldd-list>
 
@@ -328,15 +328,19 @@ function replyHelpOf(current: FeedbackDetail): string {
               size="md"
               :data-testid="`feedback-reply-${message.id}`"
             >
-              <nldd-text-cell>
-                <span slot="overline">{{
-                  t('feedback.thread.byline', {
-                    author: replyAuthor(message),
-                    date: formatTimestamp(message.createdAt),
-                  })
-                }}</span>
+              <nldd-cell width="full">
+                <nldd-text size="xs">
+                  <p>
+                    {{
+                      t('feedback.thread.byline', {
+                        author: replyAuthor(message),
+                        date: formatTimestamp(message.createdAt),
+                      })
+                    }}
+                  </p>
+                </nldd-text>
                 <FeedbackMarkdown :text="message.body" />
-              </nldd-text-cell>
+              </nldd-cell>
             </nldd-list-item>
           </nldd-list>
         </nldd-container>

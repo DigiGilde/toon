@@ -38,7 +38,7 @@ describe('TabPreviews: states', () => {
 
     const row = wrapper.find('[data-testid="preview-pr-42"]');
     expect(row.exists()).toBe(true);
-    const link = row.find('nldd-title-cell > nldd-link:not([slot])');
+    const link = row.find('nldd-title-cell > p > nldd-link');
     expect(link.text()).toBe('pr-42');
     // The API returns a content path; the link belongs absolute on the content host.
     expect(link.attributes('href')).toBe(

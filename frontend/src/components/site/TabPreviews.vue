@@ -196,19 +196,23 @@ async function remove(preview: Preview): Promise<void> {
             min-width="120px"
             :overline="t('site.previews.accessOverline', { access: accessText(preview) })"
           >
-            <nldd-link :href="previewUrl(preview)" target="_blank" size="inherit">{{
-              preview.ref
-            }}</nldd-link>
+            <p>
+              <nldd-link :href="previewUrl(preview)" target="_blank" size="inherit">{{
+                preview.ref
+              }}</nldd-link>
+            </p>
             <!-- Only while there is open feedback: a zero would be one more
                  line on every preview, with nothing behind it to do. -->
-            <nldd-link
-              v-if="preview.openFeedbackCount > 0"
-              slot="supporting-text"
-              :href="feedbackHref(preview)"
-              :data-testid="`preview-feedback-${preview.ref}`"
-              @click="follow($event, feedbackHref(preview))"
-              >{{ feedbackText(preview) }}</nldd-link
-            >
+            <nldd-text v-if="preview.openFeedbackCount > 0" slot="supporting-text">
+              <p>
+                <nldd-link
+                  :href="feedbackHref(preview)"
+                  :data-testid="`preview-feedback-${preview.ref}`"
+                  @click="follow($event, feedbackHref(preview))"
+                  >{{ feedbackText(preview) }}</nldd-link
+                >
+              </p>
+            </nldd-text>
           </nldd-title-cell>
           <!-- A long ref or the feedback link wraps in a narrow window and
                would otherwise touch the dates beside it. -->

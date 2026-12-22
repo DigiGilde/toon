@@ -437,7 +437,7 @@ async function change(): Promise<void> {
               <nldd-text-cell
                 :supporting-text="t('address.previous.until', { date: lastRedirectDay(previous.redirectsUntil) })"
               >
-                <code translate="no">{{ short(previous.slug) }}</code>
+                <nldd-text><p><code translate="no">{{ short(previous.slug) }}</code></p></nldd-text>
               </nldd-text-cell>
               <nldd-cell v-if="canChange" width="fit-content">
                 <nldd-button
