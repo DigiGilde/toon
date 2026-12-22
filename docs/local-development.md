@@ -446,7 +446,7 @@ just dev         # runs the backend locally with uvicorn (reload on)
 just seed        # fills the running dev stack with sample content
 just test        # runs the backend and CLI test suites (Testcontainers, see below)
 just test-cli    # runs only the CLI tests (cli/tests)
-just lint        # ruff check on backend/src, backend/tests and cli/
+just lint        # ruff check on backend/src, backend/tests and cli/, nldd lint on frontend/
 just coverage    # the four suites with coverage
 ```
 

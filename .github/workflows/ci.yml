@@ -260,6 +260,12 @@ jobs:
         working-directory: frontend
         run: npm run typecheck
 
+      # An attribute, slot or element the design system no longer has renders
+      # nothing, and neither the type check nor a test notices.
+      - name: Lint the design system markup
+        working-directory: frontend
+        run: npm run lint
+
       # Must be before the tests: the CSP gate reads frontend/dist/index.html.
       - name: Build
         working-directory: frontend
