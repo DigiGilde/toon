@@ -273,7 +273,7 @@ test.describe.serial('Toon E2E (spec 13)', () => {
       await page.getByTestId(tab).click();
       const panel = page.locator('[data-tab-panel]');
       await expect(panel).toBeFocused();
-      await expect(page.getByRole('status').filter({ hasText: ' - Toon' })).toHaveCount(1);
+      await expect(page.getByTestId('route-announcer')).toContainText(' - Toon');
       expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0);
       await expect(page.locator('nldd-toolbar')).toBeInViewport({ ratio: 1 });
 
