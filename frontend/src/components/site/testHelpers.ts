@@ -29,16 +29,45 @@ export function fireDetailEvent(
   element.dispatchEvent(new CustomEvent(name, { detail, bubbles: false }));
 }
 
-/**
- * Drains the macrotask queue as well. FileReader and CompressionStream do not
- * report back in a microtask, so `untilIdle` alone is too early for anything that
- * packs a drop.
- */
-export async function untilQuiet(rounds = 20): Promise<void> {
+/** Settles once every archive that was started is compressed, see `untilQuiet`. */
+let compressed: Promise<unknown> = Promise.resolve();
+
+const NativeCompressionStream = globalThis.CompressionStream;
+
+/** The real thing, that also tells when its last bytes are out. */
+globalThis.CompressionStream = class {
+  readonly writable: WritableStream;
+  readable!: ReadableStream;
+
+  constructor(format: CompressionFormat) {
+    const native = new NativeCompressionStream(format);
+    this.writable = native.writable;
+    const finished = new Promise<void>((resolve) => {
+      this.readable = native.readable.pipeThrough(new TransformStream({ flush: () => resolve() }));
+    });
+    compressed = Promise.all([compressed, finished]);
+  }
+} as unknown as typeof CompressionStream;
+
+async function drain(rounds: number): Promise<void> {
   for (let i = 0; i < rounds; i += 1) {
     await new Promise((ready) => setTimeout(ready, 0));
     await flushPromises();
   }
+}
+
+/**
+ * Drains the macrotask queue as well. FileReader does not report back in a
+ * microtask, so `untilIdle` alone is too early for anything that packs a drop.
+ *
+ * Compressing happens on a thread of its own, and on a busy machine that
+ * takes longer than any number of rounds. So it is waited for by itself, and
+ * what it sets off is drained after that.
+ */
+export async function untilQuiet(rounds = 20): Promise<void> {
+  await drain(rounds);
+  await compressed;
+  await drain(rounds);
 }
 
 /** A tree as it gets dropped: a folder is an object, a file is a File. */
