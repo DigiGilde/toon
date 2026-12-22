@@ -274,9 +274,11 @@ function logout(): void {
 
       <!-- nldd-page draws the main landmark itself in its shadow root; an own
            <main> around this would produce a second, nested main. This block is
-           only the skip link's target, and tabindex really puts focus on it
-           instead of only the scroll position. -->
-      <div id="main-content" tabindex="-1">
+           only the skip link's target. No tabindex: the skip link sets one
+           for as long as it needs it, and with a lasting one this block takes
+           the focus of every click on a button in Safari. A menu then gives
+           focus back to it, which scrolls the page. -->
+      <div id="main-content">
         <router-view />
       </div>
       <nldd-page-footer slot="footer">

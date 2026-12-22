@@ -32,6 +32,11 @@ const SlowPage = defineComponent({
 
 const Tab = (name: string) => defineComponent({ render: () => h('p', name) });
 
+/** The first tab, with a link in its content to another one. */
+const FirstTab = defineComponent({
+  render: () => h('p', [h('a', { href: '/team/website/versions', id: 'to-versions' }, 'Versies')]),
+});
+
 /** A page inside a tab whose heading names its item, once that has loaded. */
 const SlowItem = defineComponent({
   setup() {
@@ -45,6 +50,7 @@ const SitePage = defineComponent({
   render: () =>
     h('div', [
       h('h1', 'Een site'),
+      h('button', { id: 'tab' }, 'Versies'),
       h('div', { 'data-tab-panel': '' }, [h(RouterView)]),
     ]),
 });
@@ -61,7 +67,7 @@ function makeRouter(): Router {
         path: '/:group/:site',
         component: SitePage,
         children: [
-          { path: '', component: Tab('overzicht') },
+          { path: '', component: FirstTab },
           { path: 'versions', component: Tab('versies') },
           { path: 'feedback/:item', component: SlowItem, meta: { panelHeading: true } },
         ],
@@ -159,16 +165,46 @@ describe('useRouteAnnouncer', () => {
     expect(document.activeElement!.textContent).toBe('Groepen');
   });
 
-  it('moves focus to the tab panel, not the heading, when only the tab changes', async () => {
+  it('leaves focus on the chosen tab and announces the title', async () => {
     const router = makeRouter();
     await mountShell(router, '/team/website');
     document.title = 'Een site - Versies - Toon';
+    const tab = document.querySelector<HTMLElement>('#tab')!;
+    tab.focus();
+
+    await router.push('/team/website/versions');
+    await flushPromises();
+
+    expect(document.activeElement).toBe(tab);
+    expect(status()).toBe('Een site - Versies - Toon');
+  });
+
+  it('moves focus to the panel when the link that had it left with the old tab', async () => {
+    const router = makeRouter();
+    await mountShell(router, '/team/website');
+    document.title = 'Een site - Versies - Toon';
+    document.querySelector<HTMLElement>('#to-versions')!.focus();
 
     await router.push('/team/website/versions');
     await flushPromises();
 
     const panel = document.querySelector('[data-tab-panel]');
     expect(document.activeElement).toBe(panel);
+    expect(panel!.getAttribute('tabindex')).toBe('-1');
+    expect(status()).toBe('Een site - Versies - Toon');
+  });
+
+  it('leaves focus alone when nothing had it, as after a click on a link in Safari', async () => {
+    const router = makeRouter();
+    await mountShell(router, '/team/website');
+    document.title = 'Een site - Versies - Toon';
+    const options = focusOptions();
+
+    await router.push('/team/website/versions');
+    await flushPromises();
+
+    expect(options).toEqual([]);
+    expect(document.activeElement).toBe(document.body);
     expect(status()).toBe('Een site - Versies - Toon');
   });
 
@@ -186,6 +222,7 @@ describe('useRouteAnnouncer', () => {
   it('leaves the scroll position alone when only the tab changes', async () => {
     const router = makeRouter();
     await mountShell(router, '/team/website');
+    document.querySelector<HTMLElement>('#to-versions')!.focus();
     const panel = document.querySelector<HTMLElement>('[data-tab-panel]')!;
     panel.scrollIntoView = vi.fn();
     vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue({ top: 285 } as DOMRect);
@@ -198,17 +235,21 @@ describe('useRouteAnnouncer', () => {
     expect(panel.scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it('scrolls to the start of the panel when a link from far down leads to another tab', async () => {
+  it.each([
+    ['with focus on it', true],
+    ['without focus, as in Safari', false],
+  ])('scrolls to the start of the panel after a link from far down, %s', async (_name, focused) => {
     const router = makeRouter();
     await mountShell(router, '/team/website');
     const panel = document.querySelector<HTMLElement>('[data-tab-panel]')!;
     panel.scrollIntoView = vi.fn();
     vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue({ top: -400 } as DOMRect);
+    if (focused) document.querySelector<HTMLElement>('#to-versions')!.focus();
 
     await router.push('/team/website/versions');
     await flushPromises();
 
-    expect(document.activeElement).toBe(panel);
+    expect(document.activeElement).toBe(focused ? panel : document.body);
     expect(panel.scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
