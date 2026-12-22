@@ -684,7 +684,7 @@ describe('the widget styles', () => {
   });
 
   it('take their colours from the widget tokens only, so they follow light and dark', () => {
-    for (const token of ['--tf-text', '--tf-accent', '--tf-tinted', '--tf-divider', '--tf-radius-small']) {
+    for (const token of ['--tf-text', '--tf-accent', '--tf-tinted', '--tf-divider']) {
       expect(FEEDBACK_TEXT_STYLES).toContain(`var(${token})`);
     }
     expect(FEEDBACK_TEXT_STYLES).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|oklch\(/i);

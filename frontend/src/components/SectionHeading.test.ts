@@ -30,6 +30,7 @@ describe('SectionHeading', () => {
 
     expect(wrapper.find('h1').exists()).toBe(true);
     expect(wrapper.find('nldd-title').attributes('size')).toBe('display-1');
-    expect(wrapper.find('span[slot="supporting-text"] code').text()).toBe('toon login');
+    // The design system styles code in a p of a title, not in a span.
+    expect(wrapper.find('p[slot="supporting-text"] code').text()).toBe('toon login');
   });
 });
