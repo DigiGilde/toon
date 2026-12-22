@@ -407,9 +407,9 @@ describe('Overview', () => {
     }
 
     function sheet(label: string): HTMLElement {
-      const el = wrapper!.find(`nldd-sheet[accessible-label="${label}"]`);
-      expect(el.exists(), `sheet "${label}" is missing`).toBe(true);
-      return el.element as HTMLElement;
+      const found = wrapper!.findAll('nldd-sheet').find((s) => s.find('h2').text() === label);
+      expect(found, `sheet "${label}" is missing`).toBeDefined();
+      return found!.element as HTMLElement;
     }
 
     function titles(): string[] {
@@ -1060,7 +1060,8 @@ describe('Overview: publish button in an empty group', () => {
       });
       vi.mocked(toonApi.setAccess).mockImplementation(async (_g, _s, a) => ({ ...site, access: a }));
       vi.mocked(toonApi.upload).mockResolvedValue({ versionId: 'v1' });
-      const root = wrapper!.find('nldd-sheet[accessible-label="Zet een site online"]').element as HTMLElement;
+      const root = wrapper!.findAll('nldd-sheet').find((s) => s.find('h2').text() === 'Zet een site online')!
+        .element as HTMLElement;
       const field = (name: string) => [...root.querySelectorAll('nldd-text-field')].find((el) => (el as never as { name: string }).name === name)!;
       field('group-name').dispatchEvent(new CustomEvent('input', { detail: { value: 'Nieuw' } }));
       root.querySelector('nldd-file-field')!.dispatchEvent(

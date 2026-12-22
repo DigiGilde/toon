@@ -1924,7 +1924,7 @@ test.describe.serial('site feedback', () => {
     const screenshot = adminPage.getByTestId('feedback-screenshot').locator('img');
     await expect(screenshot).toBeVisible();
     await expect.poll(() => screenshot.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-    await adminPage.getByTestId('feedback-sheet-close').click();
+    await adminPage.getByTestId('feedback-sheet').getByRole('button', { name: 'Close' }).click();
     await expect(adminPage.getByTestId('feedback-screenshot')).toBeHidden();
 
     // The account item: the team replies, then resolves it. A reply typed
@@ -2608,7 +2608,7 @@ test.describe.serial('site feedback', () => {
     // Its address would only open the neutral 404 now: a line says so instead.
     const removed = await adminFetch(adminPage, 'DELETE', `${API}/sites/${GROUP}/${SITE}/previews/${PREVIEW_REF}`);
     expect(removed.status, removed.text).toBe(204);
-    await teamPage.getByTestId('feedback-sheet-close').click();
+    await teamPage.getByTestId('feedback-sheet').getByRole('button', { name: 'Sluiten' }).click();
     await teamPage.getByRole('radio', { name: /^Alles/ }).click();
     await row.click();
     await expect(teamPage.getByTestId('feedback-view-gone')).toHaveText(

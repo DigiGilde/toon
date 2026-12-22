@@ -61,14 +61,18 @@ async function makeWrapper(path: string) {
 
 /** The sheets on the page; only "Zet een site online" belongs there. */
 function sheetLabels(wrapper: ReturnType<typeof mount>): string[] {
-  return wrapper.findAll('nldd-sheet').map((s) => s.attributes('accessible-label') ?? '');
+  return wrapper.findAll('nldd-sheet').map((s) => s.find('h2').text());
+}
+
+function publishSheet(wrapper: ReturnType<typeof mount>) {
+  return wrapper.findAll('nldd-sheet').find((s) => s.find('h2').text() === 'Zet een site online')!;
 }
 
 /** Picks a file in the publish sheet, the way nldd-file-field reports it. */
 function chooseFile(wrapper: ReturnType<typeof mount>, name: string): void {
   const file = new File(['<h1>hoi</h1>'], name, { type: 'text/html' });
   fireDetailEvent(
-    wrapper.find('nldd-sheet[accessible-label="Zet een site online"] nldd-file-field').element,
+    publishSheet(wrapper).find('nldd-file-field').element,
     'change',
     { files: [file] },
   );
@@ -486,7 +490,7 @@ describe('Group: put a site online', () => {
 
     // The group is known, so the sheet does not ask for it; the address is
     // there, built from the content origin out of /me.
-    const sheet = wrapper.find('nldd-sheet[accessible-label="Zet een site online"]');
+    const sheet = publishSheet(wrapper);
     expect(sheet.find('nldd-dropdown').exists()).toBe(false);
 
     chooseFile(wrapper, 'documentatie.zip');
@@ -571,7 +575,7 @@ describe('Group: put a site online', () => {
     useAddActions().requestNewSite();
     await untilIdle();
 
-    expect(wrapper.findAll('nldd-sheet[accessible-label="Zet een site online"]')).toHaveLength(1);
+    expect(sheetLabels(wrapper).filter((label) => label === 'Zet een site online')).toHaveLength(1);
     expect(router.currentRoute.value.fullPath).toBe('/team-aurora/-/members');
   });
 });

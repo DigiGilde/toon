@@ -182,10 +182,7 @@ watch(editing, async (shown) => {
 /** What waits for the sheet to be gone, as `afterClose` does for the dialog. */
 let afterSheetClose: (() => void) | null = null;
 
-/**
- * The close button and the sheet itself both end up here, the button first and
- * the sheet once it is gone. Closing is cancelling: what was typed goes.
- */
+/** The sheet is gone, however it closed. Closing is cancelling: what was typed goes. */
 function sheetClosed(): void {
   editing.value = false;
   typed.value = '';
@@ -460,26 +457,21 @@ async function change(): Promise<void> {
             <nldd-sheet
               ref="sheet"
               placement="right"
-              :accessible-label="t(`address.sheet.title.${kind}`)"
               :data-testid="`${testPrefix}-sheet`"
               @close="sheetClosed"
             >
-              <!-- nldd-page brings the scroller the sheet expects; see PublishSheet. -->
-              <nldd-page>
+              <!-- The page, its bar and the title as in PublishSheet. -->
+              <nldd-page sticky-header>
+                <nldd-top-title-bar
+                  slot="header"
+                  :text="t(`address.sheet.title.${kind}`)"
+                  :dismiss-text="t('address.sheet.close')"
+                  :heading-level="2"
+                  :collapse-anchor="`${testPrefix}-sheet-title`"
+                ></nldd-top-title-bar>
                 <nldd-container padding="24" gap="16">
-                  <nldd-title size="display-4">
+                  <nldd-title :id="`${testPrefix}-sheet-title`" size="display-4">
                     <h2>{{ t(`address.sheet.title.${kind}`) }}</h2>
-                    <!-- Close belongs at the top right, not up against the primary
-                         button (NLDD guideline: give the way out physical distance). -->
-                    <nldd-button
-                      slot="end"
-                      appearance="neutral-transparent"
-                      size="sm"
-                      :text="t('address.sheet.close')"
-                      type="button"
-                      :data-testid="`${testPrefix}-close`"
-                      @click="sheetClosed"
-                    ></nldd-button>
                   </nldd-title>
 
                   <nldd-banner

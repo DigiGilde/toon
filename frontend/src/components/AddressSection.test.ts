@@ -98,6 +98,10 @@ async function openForm(wrapper: Wrapper, kind = 'site'): Promise<void> {
 }
 
 /** The sheet is gone: its own close button, Escape, or the end of a change. */
+function titleBar(wrapper: Wrapper) {
+  return wrapper.find('nldd-sheet > nldd-page > nldd-top-title-bar');
+}
+
 async function closeSheet(wrapper: Wrapper): Promise<void> {
   await wrapper.find('nldd-sheet').trigger('close');
   await untilIdle();
@@ -328,7 +332,7 @@ describe('AddressSection (site): the sheet', () => {
     expect(button.attributes('appearance')).toBe('secondary');
     expect(button.attributes('type')).toBe('button');
     expect(button.element.closest('nldd-sheet')).toBeNull();
-    for (const testid of ['form', 'public', 'close', 'change']) {
+    for (const testid of ['form', 'public', 'change']) {
       expect(wrapper.find(`[data-testid="site-address-${testid}"]`).element.closest('nldd-sheet')).not.toBeNull();
     }
     expect(statusLine(wrapper).element.closest('nldd-sheet')).toBeNull();
@@ -349,7 +353,7 @@ describe('AddressSection (site): the sheet', () => {
       expect(spies.shown()).toBe(1);
       const sheet = wrapper.find('nldd-sheet');
       expect(sheet.attributes('placement')).toBe('right');
-      expect(sheet.attributes('accessible-label')).toBe('Adres van de site wijzigen');
+      expect(titleBar(wrapper).attributes('text')).toBe('Adres van de site wijzigen');
       expect(sheet.find('h2').text()).toBe('Adres van de site wijzigen');
       // nldd-page brings the scroller the sheet expects.
       expect(wrapper.find('nldd-sheet > nldd-page').exists()).toBe(true);
@@ -373,30 +377,17 @@ describe('AddressSection (site): the sheet', () => {
     expect(document.body.querySelector('nldd-sheet')).toBeNull();
   });
 
-  it('closes with a button in the title bar, set apart from the primary action', async () => {
-    const spies = sheetSpies();
-    try {
-      const wrapper = await editing(siteProps());
+  it('has a title bar with the way out, which takes the title over once the heading scrolls away', async () => {
+    const wrapper = await editing(siteProps());
 
-      const close = wrapper.find('[data-testid="site-address-close"]');
-      expect(close.attributes('slot')).toBe('end');
-      expect(close.attributes('appearance')).toBe('neutral-transparent');
-      expect(close.attributes('text')).toBe('Sluiten');
-      expect(close.attributes('type')).toBe('button');
-      expect(close.element.parentElement?.tagName.toLowerCase()).toBe('nldd-title');
-      await close.trigger('click');
-      await untilIdle();
-
-      expect(spies.hidden()).toBe(1);
-    } finally {
-      spies.restore();
-    }
+    const bar = titleBar(wrapper);
+    expect(bar.attributes('slot')).toBe('header');
+    expect(bar.attributes('dismiss-text')).toBe('Sluiten');
+    expect(bar.attributes('heading-level')).toBe('2');
+    expect(wrapper.find(`#${bar.attributes('collapse-anchor')}`).find('h2').text()).toBe('Adres van de site wijzigen');
   });
 
-  it.each([
-    ['its close button', (wrapper: Wrapper) => wrapper.find('[data-testid="site-address-close"]').trigger('click')],
-    ['Escape, which closes the sheet itself', (wrapper: Wrapper) => wrapper.find('nldd-sheet').trigger('close')],
-  ])('cancels on %s: forgets what was typed and its verdict, and gives the focus back to the button', async (_how, close) => {
+  it('cancels when the sheet closes: forgets what was typed and its verdict, and gives the focus back to the button', async () => {
     const wrapper = await editing(siteProps());
     type(wrapper, 'handboek');
     await submit(wrapper);
@@ -406,8 +397,7 @@ describe('AddressSection (site): the sheet', () => {
     expect(serverText(wrapper)).not.toBe('');
     const focus = vi.spyOn(HTMLElement.prototype, 'focus');
 
-    await close(wrapper);
-    await untilIdle();
+    await closeSheet(wrapper);
 
     expect(field(wrapper).attributes('value')).toBe('');
     expect(field(wrapper).attributes('invalid')).toBeUndefined();

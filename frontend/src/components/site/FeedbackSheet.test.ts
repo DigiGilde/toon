@@ -150,11 +150,16 @@ describe('FeedbackSheet: the page of the item', () => {
     expect(overflow.getAttribute('href')).toBe(href);
   });
 
-  it('sits at the end of the toolbar right under the title, which keeps only the close button at its end', async () => {
+  it('sits at the end of the toolbar right under the title, with the way out in the title bar', async () => {
     const wrapper = await opened('fb-1');
 
     const title = wrapper.find('nldd-title');
-    expect(title.findAll('[slot="end"]').map((end) => end.attributes('data-testid'))).toEqual(['feedback-sheet-close']);
+    const bar = wrapper.find('nldd-sheet > nldd-page > nldd-top-title-bar');
+    expect(bar.attributes('slot')).toBe('header');
+    expect(bar.attributes('text')).toBe(title.find('h2').text());
+    expect(bar.attributes('dismiss-text')).toBe('Sluiten');
+    expect(bar.attributes('heading-level')).toBe('2');
+    expect(bar.attributes('collapse-anchor')).toBe(title.attributes('id'));
     const item = title.element.nextElementSibling!;
     expect(item.getAttribute('data-testid')).toBe('feedback-item');
     expect(item.firstElementChild!.getAttribute('data-testid')).toBe('feedback-actions');
@@ -994,13 +999,12 @@ describe('FeedbackSheet: loading and closing', () => {
     expect(wrapper.find('[data-testid="feedback-reply"]').attributes('value')).toBe('');
   });
 
-  it('says it is closing from its own button and from the sheet itself', async () => {
+  it('says it is closing when the sheet closes', async () => {
     const wrapper = await opened('fb-1');
 
-    await wrapper.find('[data-testid="feedback-sheet-close"]').trigger('click');
     wrapper.find('[data-testid="feedback-sheet"]').element.dispatchEvent(new Event('close'));
 
-    expect(wrapper.emitted('close')).toHaveLength(2);
+    expect(wrapper.emitted('close')).toHaveLength(1);
   });
 
   it('keeps showing the item while the sheet closes', async () => {

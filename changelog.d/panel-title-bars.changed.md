@@ -1,0 +1,2 @@
+- Every side panel has a title bar with a Close button that stays in view while you scroll, and shows the title once the heading is out of sight.
+- The New group panel closes with Close at the top, and no longer has a Cancel button.
