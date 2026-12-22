@@ -59,6 +59,16 @@ function whenPresent(selector: string, found: (element: HTMLElement) => void): (
 }
 
 /**
+ * focus() scrolls a target that does not fit in the window to its top, which
+ * takes the menu and the tab bar out of view. The panel only scrolls when its
+ * start has gone out at the top, after a move from far down another tab.
+ */
+function focusPanel(panel: HTMLElement): void {
+  panel.focus({ preventScroll: true });
+  if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView();
+}
+
+/**
  * Makes a navigation inside the SPA noticeable without sight (WCAG 2.4.3 and
  * 4.1.3): without this, focus stays on the link that was clicked, which has
  * just left the page, and a screen reader says nothing about where it landed.
@@ -73,13 +83,13 @@ export function useRouteAnnouncer(router: Router) {
   let stopWaiting: () => void = () => undefined;
   let frame = 0;
 
-  function arrive(element: HTMLElement): void {
+  function arrive(element: HTMLElement, focus: () => void): void {
     // A heading or panel is no control: it takes focus only from a script.
     element.setAttribute('tabindex', '-1');
-    element.focus();
+    focus();
     // A heading in an nldd-title that has not drawn its slot yet is not
     // rendered, and takes no focus: once more when it has, a frame later.
-    if (document.activeElement !== element) frame = requestAnimationFrame(() => element.focus());
+    if (document.activeElement !== element) frame = requestAnimationFrame(focus);
     message.value = document.title;
   }
 
@@ -89,10 +99,13 @@ export function useRouteAnnouncer(router: Router) {
     const stay = stayOnce;
     stayOnce = false;
     if (failure || from === START_LOCATION || stay) return;
-    const selector = to.meta.panelHeading ? PANEL_HEADING : isTabChange(to, from) ? TAB_PANEL : PAGE_HEADING;
+    const toPanel = !to.meta.panelHeading && isTabChange(to, from);
+    const selector = to.meta.panelHeading ? PANEL_HEADING : toPanel ? TAB_PANEL : PAGE_HEADING;
     // The page is only rendered once the route change has been flushed.
     void nextTick(() => {
-      stopWaiting = whenPresent(selector, arrive);
+      stopWaiting = whenPresent(selector, (element) =>
+        arrive(element, () => (toPanel ? focusPanel(element) : element.focus())),
+      );
     });
   });
 

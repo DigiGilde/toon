@@ -261,6 +261,29 @@ test.describe.serial('Toon E2E (spec 13)', () => {
     expect(await body(apiOnContent)).toBe(NEUTRAL_404);
   });
 
+  test('choosing a tab leaves the menu in view, with the focus on the panel', async () => {
+    const page = await adminContext.newPage();
+    // Too low for a panel to fit, which is when focus() scrolls to it.
+    await page.setViewportSize({ width: 1280, height: 400 });
+    for (const [path, tab] of [
+      [`/${GROUP}`, 'tab-members'],
+      [SITE_PATH, 'tab-access'],
+    ]) {
+      await page.goto(`${ADMIN_URL}${path}`);
+      await page.getByTestId(tab).click();
+      const panel = page.locator('[data-tab-panel]');
+      await expect(panel).toBeFocused();
+      await expect(page.getByRole('status').filter({ hasText: ' - Toon' })).toHaveCount(1);
+      expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0);
+      await expect(page.locator('nldd-toolbar')).toBeInViewport({ ratio: 1 });
+
+      await page.keyboard.press('Tab');
+      expect(await panel.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+      await expect(panel).not.toBeFocused();
+    }
+    await page.close();
+  });
+
   test('second version live; old version via _version only for group members', async () => {
     const upload = await uploadViaSession(adminPage, GROUP, SITE, distV2);
     expect(upload.status).toBe(201);
