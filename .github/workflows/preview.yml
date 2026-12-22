@@ -33,8 +33,8 @@ on:
 env:
   ZADCTL_VERSION: 0.14.1
   ZADCTL_SHA256: 65a0f0f6b9e518d00ec217db2703509fff6c3a9ddc94d570bcd3e46fbbe9b70c
-  # haproxy-redirect 2026.10.24, by the digest of its index.
-  PROXY_IMAGE: ghcr.io/rijksictgilde/haproxy-redirect@sha256:aaa29f56e3aa039f576d9f90ab43f5cb38542707aa211f88c464d57c96d87775
+  # haproxy-redirect 2026.12.0, by the digest of its index.
+  PROXY_IMAGE: ghcr.io/rijksictgilde/haproxy-redirect@sha256:02e968db8e7d68495c2b9afbba53a9032ba235f2103e60e43135c9bf39d21286
   # The comment is found again by this whole first line, a visible heading:
   # a hidden marker shows up raw wherever a comment is quoted or forwarded.
   HEADING: '### Preview of this pull request on ZAD'

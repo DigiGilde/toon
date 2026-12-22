@@ -2,4 +2,4 @@
 # A Containerfile so Dependabot bumps the tag and the digest together.
 # Merging a bump changes nothing on ZAD: docs/deploying-on-zad.md §12 has the
 # commands. Roll out when you merge, so this line stays what runs.
-FROM ghcr.io/rijksictgilde/haproxy-redirect:2026.10.24@sha256:aaa29f56e3aa039f576d9f90ab43f5cb38542707aa211f88c464d57c96d87775
+FROM ghcr.io/rijksictgilde/haproxy-redirect:2026.12.0@sha256:02e968db8e7d68495c2b9afbba53a9032ba235f2103e60e43135c9bf39d21286
