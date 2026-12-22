@@ -54,8 +54,17 @@ const props = defineProps<{
 
 const slots = useSlots();
 
-/** The cap on a reply in the API. */
+/**
+ * The cap on a reply in the API, which counts code points where the field
+ * counts UTF-16 units: the field is never the looser one.
+ */
 const REPLY_MAX_LENGTH = 5000;
+
+/**
+ * From here on the field counts. Below it the field gets no `maxlength`: on its
+ * own that would cut off a paste.
+ */
+const REPLY_COUNT_FROM = 0.9 * REPLY_MAX_LENGTH;
 
 // One state for the life of this view: the sheet or the page keeps it.
 const {
@@ -333,7 +342,8 @@ function replyHelpOf(current: FeedbackDetail): string {
             <nldd-multi-line-text-field
               name="feedback-reply"
               required
-              :maxlength="REPLY_MAX_LENGTH"
+              :maxlength="reply.length >= REPLY_COUNT_FROM ? REPLY_MAX_LENGTH : undefined"
+              counter
               :value="reply"
               :readonly="replyBusy || undefined"
               :invalid="replyEmpty || replyError !== null || undefined"

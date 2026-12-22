@@ -26,6 +26,18 @@ import { t } from '@/i18n';
 /** The same shape the API refuses in a reason. */
 const EMAIL_SHAPE = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 
+/**
+ * The cap on a reason in the API, which counts code points where the field
+ * counts UTF-16 units: the field is never the looser one.
+ */
+const REASON_MAX_LENGTH = 10_000;
+
+/**
+ * From here on the field counts. Below it the field gets no `maxlength`: on its
+ * own that would cut off a paste.
+ */
+const REASON_COUNT_FROM = 0.9 * REASON_MAX_LENGTH;
+
 type Mode = 'pause' | 'resume';
 
 const status = auditPurgeHoldStatus();
@@ -210,6 +222,8 @@ async function confirm(): Promise<void> {
             input-id="audit-purge-reason"
             name="reason"
             :rows="3"
+            :maxlength="reason.length >= REASON_COUNT_FROM ? REASON_MAX_LENGTH : undefined"
+            counter
             :value="reason"
             :invalid="reasonHasEmail || reasonRefusal !== '' || reasonEmpty || undefined"
             :unmet="

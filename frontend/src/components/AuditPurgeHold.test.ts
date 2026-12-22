@@ -145,6 +145,26 @@ describe('AuditPurgeHold', () => {
       );
     });
 
+    it('counts a reason only from the last tenth of the limit', async () => {
+      const wrapper = await mountWith(RUNNING);
+      const { element } = wrapper.find('[data-testid="audit-purge-reason"]');
+      // Without a limit there is no count, and nothing that cuts off a paste.
+      expect(property(element, 'counter')).toBe(true);
+      expect(property(element, 'maxlength')).toBe('');
+
+      type(wrapper, 'a'.repeat(8999));
+      await flushPromises();
+      expect(property(element, 'maxlength')).toBe('');
+
+      type(wrapper, 'a'.repeat(9000));
+      await flushPromises();
+      expect(property(element, 'maxlength')).toBe(10_000);
+
+      type(wrapper, 'a'.repeat(8999));
+      await flushPromises();
+      expect(property(element, 'maxlength')).toBe('');
+    });
+
     it('says the retention in English', async () => {
       _setLocaleForTest('en');
       const wrapper = await mountWith(RUNNING);

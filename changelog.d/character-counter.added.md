@@ -1,0 +1,2 @@
+- The reply to feedback and the reason for pausing the audit purge show how many characters are left once a text comes near the limit.
+- A pasted reply to feedback that is too long is no longer cut off: the field says how many characters are too many.
