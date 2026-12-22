@@ -20,7 +20,6 @@ defineProps<{ summary: string; summaryTestid?: string }>();
 <style scoped>
 .disclosure {
   border: var(--semantics-surfaces-highlight-border-width) solid var(--semantics-surfaces-tinted-highlight-border-color);
-  border-radius: var(--semantics-surfaces-corner-radius);
   background: var(--semantics-surfaces-tinted-background-color);
 }
 
@@ -37,7 +36,6 @@ defineProps<{ summary: string; summaryTestid?: string }>();
   outline: var(--semantics-focus-ring-outline);
   outline-offset: var(--semantics-focus-ring-outline-offset);
   box-shadow: var(--semantics-focus-ring-box-shadow);
-  border-radius: var(--semantics-surfaces-corner-radius);
 }
 
 .disclosure-content {

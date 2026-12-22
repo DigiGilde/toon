@@ -33,7 +33,6 @@ ${ROOT} em { font-style: italic; }
 ${ROOT} code {
   padding: 0 4px;
   border: 1px solid var(--tf-divider);
-  border-radius: var(--tf-radius-small);
   background: var(--tf-tinted);
   font-family: ${MONO};
   font-size: 14px;
@@ -43,14 +42,13 @@ ${ROOT} pre {
   overflow-x: auto;
   padding: 8px 12px;
   border: 1px solid var(--tf-divider);
-  border-radius: var(--tf-radius-small);
   background: var(--tf-tinted);
   font-size: 14px;
   line-height: 20px;
   white-space: pre;
   overflow-wrap: normal;
 }
-${ROOT} pre code { padding: 0; border: 0; border-radius: 0; background: none; font-size: inherit; }
+${ROOT} pre code { padding: 0; border: 0; background: none; font-size: inherit; }
 /* --tf-field, not --tf-divider: the bar is what tells a quote from the text. */
 ${ROOT} blockquote { padding: 0 0 0 12px; border-left: 4px solid var(--tf-field); }
 ${ROOT} a { color: var(--tf-accent); text-decoration: underline; overflow-wrap: anywhere; }

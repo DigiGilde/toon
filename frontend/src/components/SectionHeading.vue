@@ -22,6 +22,6 @@ withDefaults(
   <nldd-title :size="`display-${size}` as const">
     <component :is="`h${level}`" :id="id">{{ text }}</component>
     <span v-if="intro" slot="supporting-text">{{ intro }}</span>
-    <span v-else-if="$slots.intro" slot="supporting-text"><slot name="intro" /></span>
+    <p v-else-if="$slots.intro" slot="supporting-text"><slot name="intro" /></p>
   </nldd-title>
 </template>

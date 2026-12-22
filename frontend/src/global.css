@@ -1,14 +1,7 @@
-/* nldd-shell and most NLDD layout components use height: 100%; that
-   requires the ancestors (html, body, #app) to have a height as well, or the
-   whole app collapses to height 0 and you get an empty page. */
-html,
-body,
+/* nldd-shell is as high as its parent. The design system gives html and body
+   that height, but does not know the element Vue mounts on. */
 #app {
   height: 100%;
-}
-
-body {
-  margin: 0;
 }
 
 /* The work width: the column that gets worked in, the same size on every page.
@@ -17,8 +10,8 @@ body {
    rem, so the size grows with the text size.
 
    The cap hangs on the design system's body token, so it holds for the whole
-   page: the page sections, the toolbar (which reads the token, see the
-   .toolbar CSS in App.vue) and the footer. That way the brand, the h1 and the
+   page: the page sections, the one around the toolbar included, and the
+   footer. That way the brand, the h1 and the
    tables start on the same x, and the tables and the footer links end on the
    same right edge; capping the content alone would have left the brand at the
    old 1280, drifting away from the h1. */
@@ -64,13 +57,4 @@ nldd-text-cell,
 nldd-title-cell,
 nldd-description-cell {
   --context-content-secondary-color: var(--context-content-color, var(--semantics-content-color));
-}
-
-/* The one documented exception to composing with components only: a
-   63-character slug has no break opportunity, so in a dialog or a validation
-   item it would scroll the page sideways at 320 px (WCAG 1.4.10). Let it wrap
-   anywhere instead. */
-nldd-modal-dialog,
-nldd-validation-item {
-  overflow-wrap: anywhere;
 }

@@ -324,7 +324,7 @@ describe('App', () => {
     expect(brand.findAll('[aria-hidden="true"]')).toHaveLength(2);
   });
 
-  it('hangs the toolbar in a wrapper, since the bar does not draw its own gutter', async () => {
+  it('hangs the toolbar in a section, since the bar does not draw its own gutter', async () => {
     const app = await mountApp();
 
     // The header slot stacks two things: the status bar at full width, and
@@ -333,11 +333,10 @@ describe('App', () => {
     expect(header.exists()).toBe(true);
     expect([...header.element.children].map((c) => c.tagName.toLowerCase())).toEqual([
       'nldd-status-bar',
-      'div',
+      'nldd-simple-section',
     ]);
 
-    const wrap = header.find('.toolbar');
-    expect(wrap.exists()).toBe(true);
+    const wrap = header.find('nldd-simple-section');
     // With the bar itself in the header slot, the wordmark starts at x=0 and
     // the left half of its focus ring falls off screen.
     const bar = wrap.find('nldd-toolbar');
@@ -351,20 +350,6 @@ describe('App', () => {
     expect(toolbar).toBeTruthy();
     // "Toon werkbalk" sounds like an order. A name is only needed beside a second toolbar.
     expect(toolbar?.hasAttribute('aria-label')).toBe(false);
-  });
-
-  // jsdom computes no layout, so whether the wordmark really sits at the same x
-  // as the h1 cannot be measured here; what can, is that the gutter comes from
-  // the same tokens as the page sections and the footer, not from a loose
-  // number.
-  it('derives the toolbar gutter from the page section tokens', () => {
-    const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'App.vue'), 'utf-8');
-    const style = source.slice(source.indexOf('<style'));
-
-    expect(style).toContain('--semantics-page-sections-body-max-width');
-    for (const step of ['sm', 'md', 'lg']) {
-      expect(style).toContain(`--semantics-page-sections-${step}-margin-inline`);
-    }
   });
 
   // Waggle fixes its menu button in place with a shadow under it; here the

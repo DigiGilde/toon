@@ -166,7 +166,8 @@ function logout(): void {
           :text="t('beta.bar')"
           data-testid="beta-banner"
         ></nldd-status-bar>
-        <div class="toolbar">
+        <!-- The section gives the bar the gutter and the width of the page below it. -->
+        <nldd-simple-section padding-block="8">
           <nldd-toolbar>
             <!-- The whole wordmark sits in the media slot and there is no
                  `text`: with both, the T would be read twice ("[T] Toon"). The
@@ -265,7 +266,7 @@ function logout(): void {
               </nldd-menu-group>
             </nldd-toolbar-item>
           </nldd-toolbar>
-        </div>
+        </nldd-simple-section>
       </div>
 
       <!-- Before the skip link's target, like the status bar: it is about the
@@ -339,42 +340,6 @@ function logout(): void {
 </template>
 
 <style scoped>
-/* A page section and the footer draw their own gutter; nldd-toolbar does not,
-   so the wordmark started at x=0 and the left half of its focus ring fell off
-   screen. This is the composition nldd-top-navigation-bar uses internally: the
-   wrapper measures itself, the bar inside carries the page-section margin and
-   is capped at the body width, and is centred. That puts the wordmark at the
-   same x as the h1, the group headings and the lists, and runs the bar to the
-   same right edge as the tables and the footer. */
-.toolbar {
-  display: flex;
-  container-type: inline-size;
-  justify-content: center;
-  /* Room above and below the bar, the way regelrecht puts its toolbar in an
-     nldd-container with padding. Without this the wordmark sticks to the edge
-     of the viewport and its focus ring falls off screen. */
-  padding-block: var(--primitives-space-8);
-}
-
-.toolbar > nldd-toolbar {
-  min-width: 0;
-  flex: 1 1 auto;
-  max-width: var(--semantics-page-sections-body-max-width);
-  margin-inline: var(--semantics-page-sections-sm-margin-inline);
-}
-
-@container (min-width: 641px) and (max-width: 1007px) {
-  .toolbar > nldd-toolbar {
-    margin-inline: var(--semantics-page-sections-md-margin-inline);
-  }
-}
-
-@container (min-width: 1008px) {
-  .toolbar > nldd-toolbar {
-    margin-inline: var(--semantics-page-sections-lg-margin-inline);
-  }
-}
-
 /* The block with the "T" followed by "oon": together one wordmark, [T]oon. The
    typeface is the one of the title nldd-toolbar-title would draw itself, so the
    wordmark sits in the row as if it were the title. */

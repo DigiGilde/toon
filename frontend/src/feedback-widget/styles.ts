@@ -33,8 +33,6 @@ export const STYLES = `
   --tf-critical: #b72c20;
   --tf-divider: #e2e6ec;
   --tf-field: #556273;
-  --tf-radius: 0px;
-  --tf-radius-small: 0px;
 }
 @media (prefers-color-scheme: dark) {
   :host {
@@ -55,6 +53,8 @@ export const STYLES = `
   :host { display: none !important; }
 }
 *, *::before, *::after { box-sizing: border-box; }
+/* Safari on iOS rounds these by itself. */
+button, input, textarea { border-radius: 0; }
 [hidden] { display: none !important; }
 .region, .panel, .overlay, .bar, .pins, .floating {
   font-family: ${FONT};
@@ -90,7 +90,6 @@ export const STYLES = `
   margin: 0;
   padding: 10px 18px 10px 14px;
   border: 0;
-  border-radius: var(--tf-radius-small);
   background: var(--tf-accent);
   color: var(--tf-on-accent);
   font: 600 16px/24px ${FONT};
@@ -117,7 +116,6 @@ export const STYLES = `
   padding: 16px;
   background: var(--tf-surface);
   border: 1px solid var(--tf-divider);
-  border-radius: var(--tf-radius);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
 }
 @supports (height: 100dvh) {
@@ -131,7 +129,6 @@ export const STYLES = `
     width: auto;
     max-width: none;
     max-height: 85vh;
-    border-radius: var(--tf-radius) var(--tf-radius) 0 0;
   }
   @supports (height: 100dvh) {
     .panel { max-height: 85dvh; }
@@ -156,7 +153,6 @@ export const STYLES = `
   margin: 0 -8px 0 0;
   padding: 0;
   border: 0;
-  border-radius: var(--tf-radius-small);
   background: transparent;
   color: var(--tf-text);
   cursor: pointer;
@@ -175,7 +171,6 @@ export const STYLES = `
   margin: 0;
   padding: 10px 12px;
   border: 0;
-  border-radius: var(--tf-radius-small);
   background: transparent;
   color: var(--tf-accent);
   font: 400 16px/24px ${FONT};
@@ -209,7 +204,6 @@ a { color: var(--tf-accent); text-decoration: underline; }
   margin: 0 0 8px;
   padding: 8px 12px;
   border: 2px solid var(--tf-accent);
-  border-radius: var(--tf-radius-small);
   background: var(--tf-surface);
   color: var(--tf-accent);
   font: 600 16px/24px ${FONT};
@@ -228,7 +222,6 @@ a { color: var(--tf-accent); text-decoration: underline; }
   margin: 0;
   padding: 8px;
   border: 2px solid var(--tf-field);
-  border-radius: var(--tf-radius-small);
   background: var(--tf-surface);
   color: var(--tf-text);
   font: 16px/24px ${FONT};
@@ -262,7 +255,7 @@ textarea.field { min-height: 120px; resize: vertical; }
 .alert { margin: 12px 0 8px; }
 .error .icon, .alert .icon { margin: 2px 0 0; }
 .error:empty, .alert:empty { display: none; }
-.block { margin: 16px 0 0; padding: 12px; background: var(--tf-tinted); border-radius: var(--tf-radius-small); }
+.block { margin: 16px 0 0; padding: 12px; background: var(--tf-tinted); }
 .quote {
   margin: 4px 0 12px;
   padding: 4px 12px;
@@ -278,7 +271,6 @@ textarea.field { min-height: 120px; resize: vertical; }
   height: auto;
   margin: 8px 0;
   border: 1px solid var(--tf-field);
-  border-radius: var(--tf-radius-small);
 }
 .notice { margin: 12px 0 0; font-size: 14px; line-height: 20px; }
 .list { margin: 0; padding: 0; list-style: none; }
@@ -286,7 +278,6 @@ textarea.field { min-height: 120px; resize: vertical; }
   margin: 0 0 12px;
   padding: 12px;
   border: 1px solid var(--tf-divider);
-  border-radius: var(--tf-radius-small);
 }
 .meta { margin: 0 0 4px; font-size: 14px; line-height: 20px; font-weight: 600; }
 .replies { margin: 8px 0; padding: 0 0 0 12px; list-style: none; border-left: 2px solid var(--tf-divider); }
@@ -344,7 +335,6 @@ textarea.field { min-height: 120px; resize: vertical; }
   padding: 8px 12px;
   background: var(--tf-surface);
   border: 2px solid var(--tf-accent);
-  border-radius: var(--tf-radius-small);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
   cursor: auto;
 }
@@ -439,7 +429,6 @@ textarea.field { min-height: 120px; resize: vertical; }
   padding: 12px;
   background: var(--tf-surface);
   border: 1px solid var(--tf-divider);
-  border-radius: var(--tf-radius);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
 }
 @supports (height: 100dvh) {

@@ -155,7 +155,6 @@ defineExpose({ field, handOver, clearField });
 .dropzone {
   border: var(--semantics-drop-targets-border-width) dashed
     var(--semantics-drop-targets-is-available-border-color);
-  border-radius: var(--semantics-surfaces-corner-radius);
   padding: var(--primitives-space-16);
 }
 

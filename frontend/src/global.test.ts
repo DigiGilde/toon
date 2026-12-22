@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 
 // Vitest stubs CSS imports, so read from disk. The path is anchored to
 // the project root, where vitest runs from.
-const css = readFileSync(resolve(process.cwd(), 'src/global.css'), 'utf8');
 const richText = readFileSync(
   resolve(process.cwd(), 'node_modules/@nldd/design-system/dist/css/rich-text.css'),
   'utf8',
@@ -21,13 +20,5 @@ describe('Global style', () => {
     )?.[1];
     expect(headings).toMatch(/(^|\s)hyphens:\s*auto/);
     expect(headings).toMatch(/overflow-wrap:\s*anywhere/);
-  });
-
-  it('lets a long address wrap inside a dialog and a validation item', () => {
-    // A 63 character slug has no break opportunity, so at 320px it would
-    // scroll the page sideways (WCAG 1.4.10).
-    expect(css).toMatch(
-      /nldd-modal-dialog,\s*nldd-validation-item\s*{[^}]*overflow-wrap:\s*anywhere/,
-    );
   });
 });
