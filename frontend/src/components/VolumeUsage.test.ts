@@ -52,13 +52,19 @@ describe('VolumeUsage', () => {
     expect(wrapper.find('nldd-list').exists()).toBe(false);
   });
 
-  it('shows used and free, not the reserve, and no site', async () => {
+  it('shows used, available and total, not the reserve, and no site', async () => {
     const wrapper = await mountWith(volume());
 
-    expect(texts(wrapper, 'nldd-text-cell')).toEqual(['500 MiB van 1 GiB', '524 MiB']);
-    expect(texts(wrapper, 'nldd-title-cell')).toEqual(['In gebruik', 'Vrij']);
+    expect(texts(wrapper, 'nldd-text-cell')).toEqual(['500 MiB', '524 MiB', '1 GiB']);
+    expect(texts(wrapper, 'nldd-title-cell')).toEqual(['In gebruik', 'Beschikbaar', 'Totaal']);
     expect(wrapper.find('nldd-banner').exists()).toBe(false);
     expect(property(wrapper.findAll('nldd-text-cell')[1]!.element, 'color')).toBe('content');
+  });
+
+  it('counts only what can be used as the total, so the rows add up', async () => {
+    const wrapper = await mountWith(volume({ freeBytes: 508 * MIB }));
+
+    expect(texts(wrapper, 'nldd-text-cell')).toEqual(['500 MiB', '508 MiB', '1.008 MiB']);
   });
 
   it('warns in red when a deploy of the maximum size would no longer fit', async () => {
