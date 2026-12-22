@@ -462,7 +462,7 @@ describe('TabVersions: previous versions kept', () => {
     expect(row.element.parentElement?.getAttribute('data-testid')).toBe('retention-box');
     expect(row.findAll('nldd-spacer-cell').map((cell) => cell.attributes('size'))).toEqual(['24', '12']);
     expect(row.find('nldd-form-field').attributes('label')).toBe('Aantal vorige versies');
-    expect(row.find('nldd-form-field-help-text').text()).toBe('0 bewaart alle versies.');
+    expect(row.find('nldd-form-field').attributes('help-text')).toBe('0 bewaart alle versies.');
     expect(field(wrapper).attributes('value')).toBe('3');
   });
 

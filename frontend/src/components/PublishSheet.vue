@@ -735,15 +735,15 @@ useSheetOpen(
                   {{ slugServerError }}
                 </nldd-validation-item>
               </nldd-validation-list>
-              <nldd-form-field-help-text>
-                <span v-if="addressKnown" data-testid="publish-address"
+              <nldd-text slot="help-text">
+                <p v-if="addressKnown" data-testid="publish-address"
                   >{{ addressSentence.before }}<strong>{{ address }}</strong
-                  >{{ addressSentence.after }}</span
+                  >{{ addressSentence.after }}</p
                 >
-                <span v-else data-testid="publish-address-empty">
+                <p v-else data-testid="publish-address-empty">
                   {{ t('publish.sheet.address.empty') }}
-                </span>
-              </nldd-form-field-help-text>
+                </p>
+              </nldd-text>
             </nldd-form-field>
 
             <!-- Publishing fixes who may look; choosing that belongs on screen
@@ -800,28 +800,30 @@ useSheetOpen(
                  twice either, because _applyAccessibleLabel only writes to a
                  control with `accessibleLabel` or a native input, and a switch
                  field is neither. -->
-            <nldd-form-section
-              :text="t('publish.sheet.extras.heading')"
-              :supporting-text="t('publish.sheet.extras.hint')"
-            >
-              <nldd-form-field>
+            <nldd-form-section>
+              <nldd-title
+                slot="header"
+                size="display-5"
+                :heading-level="3"
+                :text="t('publish.sheet.extras.heading')"
+                :supporting-text="t('publish.sheet.extras.hint')"
+              ></nldd-title>
+              <nldd-form-field :help-text="keysHint()">
                 <nldd-switch-field
                   :label="keysLabel()"
                   :checked="effectiveAccess.keys || undefined"
                   data-testid="publish-exception-keys"
                   @change="toggleKeys"
                 ></nldd-switch-field>
-                <nldd-form-field-help-text>{{ keysHint() }}</nldd-form-field-help-text>
               </nldd-form-field>
 
-              <nldd-form-field>
+              <nldd-form-field :help-text="inviteesHint()">
                 <nldd-switch-field
                   :label="inviteesLabel()"
                   :checked="effectiveAccess.invitees || undefined"
                   data-testid="publish-exception-invitees"
                   @change="toggleInvitees"
                 ></nldd-switch-field>
-                <nldd-form-field-help-text>{{ inviteesHint() }}</nldd-form-field-help-text>
               </nldd-form-field>
 
               <nldd-inline-dialog

@@ -154,7 +154,9 @@ function chooseIdentity(identity: FeedbackIdentity): void {
       </nldd-rich-text>
 
       <template v-else>
-        <nldd-form-field>
+        <nldd-form-field
+          :help-text="!settings.enabled ? t('feedback.settings.enabled.off') : undefined"
+        >
           <nldd-switch-field
             :label="t('feedback.settings.enabled')"
             :checked="settings.enabled || undefined"
@@ -162,9 +164,6 @@ function chooseIdentity(identity: FeedbackIdentity): void {
             data-testid="feedback-enabled"
             @change="toggleEnabled"
           ></nldd-switch-field>
-          <nldd-form-field-help-text v-if="!settings.enabled">
-            {{ t('feedback.settings.enabled.off') }}
-          </nldd-form-field-help-text>
         </nldd-form-field>
 
         <nldd-container v-if="settings.enabled" layout="stack" gap="8">
@@ -208,7 +207,7 @@ function chooseIdentity(identity: FeedbackIdentity): void {
           </nldd-list>
         </nldd-container>
 
-        <nldd-form-field v-if="settings.enabled">
+        <nldd-form-field v-if="settings.enabled" :help-text="liveHint">
           <nldd-switch-field
             :label="t('feedback.settings.live')"
             :checked="settings.live || undefined"
@@ -216,7 +215,6 @@ function chooseIdentity(identity: FeedbackIdentity): void {
             data-testid="feedback-live"
             @change="toggleLive"
           ></nldd-switch-field>
-          <nldd-form-field-help-text>{{ liveHint }}</nldd-form-field-help-text>
         </nldd-form-field>
 
         <nldd-banner

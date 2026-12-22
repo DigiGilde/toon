@@ -203,11 +203,7 @@ describe('TabAccess: the base', () => {
 function helpTextBeside(control: Element): string {
   const field = control.closest('nldd-form-field');
   expect(field, 'the switch has no nldd-form-field around it').not.toBeNull();
-  expect(
-    control.querySelector('nldd-form-field-help-text'),
-    'the help text sits inside the switch, where it never renders',
-  ).toBeNull();
-  return field!.querySelector(':scope > nldd-form-field-help-text')?.textContent ?? '';
+  return field!.getAttribute('help-text') ?? '';
 }
 
 describe('TabAccess: the two exceptions', () => {

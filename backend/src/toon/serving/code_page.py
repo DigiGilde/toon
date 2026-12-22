@@ -76,7 +76,6 @@ input[type="text"] {
   margin-top: 0.25rem;
   padding: 0.5em;
   border: 1px solid var(--toon-line);
-  border-radius: 0.25em;
   background: var(--toon-ground);
   color: var(--toon-text);
   font: inherit;

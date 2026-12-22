@@ -51,6 +51,25 @@ describe('the feedback editor', () => {
     expect([from, to]).toEqual([0, 3]);
   });
 
+  it('describes the text itself with the elements it is given, and with nothing once they go', async () => {
+    const editor = await mounted('abc');
+    const description = document.createElement('p');
+    document.body.append(description);
+    editor.describedByParts = [description];
+    await editor.updateComplete;
+    expect(view(editor).contentDOM.ariaDescribedByElements).toEqual([description]);
+    editor.describedByParts = [];
+    await editor.updateComplete;
+    expect(view(editor).contentDOM.ariaDescribedByElements ?? []).toEqual([]);
+  });
+
+  it('leaves ==text== alone, which the feedback text does not render', async () => {
+    const editor = await mounted('a ==b== c', 100);
+    expect(editor.noTextHighlight).toBe(true);
+    editor.toggleTextHighlight();
+    expect(editor.value).toBe('a ==b== c');
+  });
+
   it('says whether a list or message of its own shows', async () => {
     const editor = await mounted('abc');
     expect(editor.showsPopup()).toBe(false);

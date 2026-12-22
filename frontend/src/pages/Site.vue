@@ -214,7 +214,7 @@ function afterRemoval(): void {
     <template v-else-if="site">
       <!--
         Vertical rhythm of the site page and all its tabs, one scale. Taken
-        from the design system's form spacing (dist/css/form-section.css): every
+        from the design system's form spacing (dist/css/form.css): every
         step stands for one relation, so equal relations get equal distance.
 
           4   a value and the line that explains it

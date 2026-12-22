@@ -552,12 +552,12 @@ describe('FeedbackSheet: by role', () => {
 describe('FeedbackSheet: replying', () => {
   it('tells the team whether the sender can read a reply at all', async () => {
     const named = await opened('fb-1');
-    expect(named.find('[data-testid="feedback-reply-form"] nldd-form-field-help-text').text()).toBe(
+    expect(named.find('[data-testid="feedback-reply-form"] nldd-form-field').attributes('help-text')).toBe(
       'Deze feedback kwam zonder account binnen, dus de indiener ziet je reactie niet.',
     );
 
     const account = await opened('fb-2');
-    expect(account.find('[data-testid="feedback-reply-form"] nldd-form-field-help-text').text()).toBe(
+    expect(account.find('[data-testid="feedback-reply-form"] nldd-form-field').attributes('help-text')).toBe(
       'De indiener ziet je reactie, met je naam, in de feedbackknop onder Mijn feedback.',
     );
   });
@@ -1360,7 +1360,7 @@ describe('FeedbackSheet: in English', () => {
     expect(wrapper.find('[data-testid="feedback-mark-seen"]').attributes('text')).toBe('Mark as seen');
     expect(meta(wrapper, 'viewport').find('nldd-text-cell').attributes('text')).toBe('**Window size**');
     expect(metaValue(wrapper, 'viewport')).toBe('1280 by 800 pixels');
-    expect(wrapper.find('[data-testid="feedback-reply-form"] nldd-form-field-help-text').text()).toBe(
+    expect(wrapper.find('[data-testid="feedback-reply-form"] nldd-form-field').attributes('help-text')).toBe(
       'This feedback came in without an account, so the submitter does not see your reply.',
     );
   });
@@ -1374,7 +1374,7 @@ describe('FeedbackSheet: in English', () => {
     );
 
     const account = await opened('fb-2');
-    expect(account.find('[data-testid="feedback-reply-form"] nldd-form-field-help-text').text()).toBe(
+    expect(account.find('[data-testid="feedback-reply-form"] nldd-form-field').attributes('help-text')).toBe(
       'The submitter sees your reply, with your name, in the feedback button under My feedback.',
     );
   });

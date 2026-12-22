@@ -528,15 +528,16 @@ describe('SiteMembersManager (granting a role)', () => {
   it('states in the form that a site role only widens access', () => {
     const wrapper = mountComponent({});
 
-    const section = wrapper.find('nldd-form-section');
-    expect(section.attributes('supporting-text')).toContain('verbreedt alleen');
-    expect(section.attributes('supporting-text')).toContain('bij de groep');
+    const heading = wrapper.find('nldd-form-section > nldd-title[slot="header"]');
+    expect(heading.attributes('heading-level')).toBe('3');
+    expect(heading.attributes('supporting-text')).toContain('verbreedt alleen');
+    expect(heading.attributes('supporting-text')).toContain('bij de groep');
   });
 
   it('says in the hint what the list holds and what typing adds to it', () => {
     const help = mountComponent({})
-      .find('nldd-form-field[label="Naam of e-mailadres"] > nldd-form-field-help-text')
-      .text();
+      .find('nldd-form-field[label="Naam of e-mailadres"]')
+      .attributes('help-text');
 
     expect(help).toContain('begint met de leden van deze groep');
     expect(help).toContain('ook buiten de groep');

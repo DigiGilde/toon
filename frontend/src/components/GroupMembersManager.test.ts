@@ -130,10 +130,10 @@ function comboBox(wrapper: Wrapper) {
 }
 
 /** The help text under the role picker, scoped so the identifier field's own
- *  help text (also an nldd-form-field-help-text) is not picked up instead. */
+ *  help text (an attribute on the field) is not picked up instead. */
 function roleHelpText(wrapper: Wrapper): string {
   return wrapper
-    .find('nldd-form-field[label="Rol"] > nldd-form-field-help-text')
+    .find('nldd-form-field[label="Rol"] > nldd-text[slot="help-text"]')
     .text();
 }
 
@@ -918,8 +918,8 @@ describe('GroupMembersManager (error)', () => {
 describe('GroupMembersManager (what the field reaches)', () => {
   it('says that typing searches the platform and that a member is not choosable', () => {
     const help = mountComponent({})
-      .find('nldd-form-field[label="Naam of e-mailadres"] > nldd-form-field-help-text')
-      .text();
+      .find('nldd-form-field[label="Naam of e-mailadres"]')
+      .attributes('help-text');
 
     expect(help).toContain('Vanaf twee letters');
     expect(help).toContain('Wie al lid is, staat er met die vermelding bij.');

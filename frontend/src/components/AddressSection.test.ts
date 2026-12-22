@@ -720,12 +720,12 @@ describe('AddressSection (site): the form', () => {
   it('has no help text while the field is empty', async () => {
     const wrapper = await editing(siteProps());
 
-    expect(wrapper.find('nldd-form-field-help-text').exists()).toBe(false);
+    expect(wrapper.find('nldd-text[slot="help-text"]').exists()).toBe(false);
   });
 
   it('says in the help text what the address will be, from the first character on, as it is typed', async () => {
     const wrapper = await editing(siteProps());
-    const help = () => wrapper.find('nldd-form-field-help-text');
+    const help = () => wrapper.find('nldd-text[slot="help-text"]');
 
     type(wrapper, 'Hand');
     await untilIdle();
@@ -1760,7 +1760,7 @@ describe('AddressSection (group)', () => {
     type(wrapper, 'aurora', 'group');
     await untilIdle();
 
-    const help = wrapper.find('nldd-form-field-help-text');
+    const help = wrapper.find('nldd-text[slot="help-text"]');
     expect(help.text()).toBe('Het nieuwe adres wordt aurora');
     expect(help.find('code').attributes('translate')).toBe('no');
   });

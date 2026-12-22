@@ -400,24 +400,22 @@ function keyActions(key: Key): RowAction[] {
             data-testid="exceptions-pointless"
           ></nldd-banner>
 
-          <nldd-form-field>
+          <nldd-form-field :help-text="keysHint()">
             <nldd-switch-field
               :label="keysLabel()"
               :checked="access?.keys || undefined"
               data-testid="exception-keys"
               @change="toggleKeys"
             ></nldd-switch-field>
-            <nldd-form-field-help-text>{{ keysHint() }}</nldd-form-field-help-text>
           </nldd-form-field>
 
-          <nldd-form-field>
+          <nldd-form-field :help-text="inviteesHint()">
             <nldd-switch-field
               :label="inviteesLabel()"
               :checked="access?.invitees || undefined"
               data-testid="exception-invitees"
               @change="toggleInvitees"
             ></nldd-switch-field>
-            <nldd-form-field-help-text>{{ inviteesHint() }}</nldd-form-field-help-text>
           </nldd-form-field>
         </nldd-container>
       </section>
@@ -522,11 +520,19 @@ function keyActions(key: Key): RowAction[] {
           <nldd-box>
             <nldd-container layout="stack" padding="16">
               <nldd-form data-testid="key-form" @submit.prevent="createKey">
-                <nldd-form-section
-                  :text="t('publish.access.keys.form.heading')"
-                  :supporting-text="t('publish.access.keys.form.hint')"
-                >
-                  <nldd-form-field :label="t('publish.access.keys.form.label')" optional>
+                <nldd-form-section>
+                  <nldd-title
+                    slot="header"
+                    size="display-5"
+                    :heading-level="3"
+                    :text="t('publish.access.keys.form.heading')"
+                    :supporting-text="t('publish.access.keys.form.hint')"
+                  ></nldd-title>
+                  <nldd-form-field
+                    :label="t('publish.access.keys.form.label')"
+                    optional
+                    :help-text="t('publish.access.keys.form.labelHelp')"
+                  >
                     <nldd-text-field
                       name="key-label"
                       :value="keyLabel"
@@ -535,9 +541,6 @@ function keyActions(key: Key): RowAction[] {
                       data-testid="key-label"
                       @input="keyLabel = inputValue($event)"
                     ></nldd-text-field>
-                    <nldd-form-field-help-text>
-                      {{ t('publish.access.keys.form.labelHelp') }}
-                    </nldd-form-field-help-text>
                     <nldd-validation-list>
                       <nldd-validation-item id="key-server">
                         {{ keyError }}
@@ -567,15 +570,15 @@ function keyActions(key: Key): RowAction[] {
                       </select>
                     </nldd-dropdown>
                   </nldd-form-field>
-                  <nldd-form-actions>
-                    <nldd-button
-                      appearance="primary"
-                      type="submit"
-                      :text="t('publish.access.keys.form.submit')"
-                      data-testid="key-create"
-                    ></nldd-button>
-                  </nldd-form-actions>
                 </nldd-form-section>
+                <nldd-form-actions>
+                  <nldd-button
+                    appearance="primary"
+                    type="submit"
+                    :text="t('publish.access.keys.form.submit')"
+                    data-testid="key-create"
+                  ></nldd-button>
+                </nldd-form-actions>
               </nldd-form>
             </nldd-container>
           </nldd-box>
@@ -633,10 +636,14 @@ function keyActions(key: Key): RowAction[] {
           <nldd-box>
             <nldd-container layout="stack" padding="16">
               <nldd-form data-testid="invitee-form" @submit.prevent="addInvitee">
-                <nldd-form-section
-                  :text="t('publish.access.invitees.form.heading')"
-                  :supporting-text="t('publish.access.invitees.form.hint')"
-                >
+                <nldd-form-section>
+                  <nldd-title
+                    slot="header"
+                    size="display-5"
+                    :heading-level="3"
+                    :text="t('publish.access.invitees.form.heading')"
+                    :supporting-text="t('publish.access.invitees.form.hint')"
+                  ></nldd-title>
                   <nldd-form-field :label="t('publish.access.invitees.form.email')">
                     <nldd-text-field
                       type="email"
@@ -659,15 +666,15 @@ function keyActions(key: Key): RowAction[] {
                       </nldd-validation-item>
                     </nldd-validation-list>
                   </nldd-form-field>
-                  <nldd-form-actions>
-                    <nldd-button
-                      appearance="primary"
-                      type="submit"
-                      :text="t('publish.access.invitees.form.submit')"
-                      data-testid="invitee-add"
-                    ></nldd-button>
-                  </nldd-form-actions>
                 </nldd-form-section>
+                <nldd-form-actions>
+                  <nldd-button
+                    appearance="primary"
+                    type="submit"
+                    :text="t('publish.access.invitees.form.submit')"
+                    data-testid="invitee-add"
+                  ></nldd-button>
+                </nldd-form-actions>
               </nldd-form>
             </nldd-container>
           </nldd-box>

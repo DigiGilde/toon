@@ -76,7 +76,6 @@ button {
   margin-top: 1rem;
   padding: 0.6em 1.2em;
   border: 0;
-  border-radius: 0.25em;
   background: var(--toon-brand);
   color: var(--toon-brand-contrast);
   font: inherit;

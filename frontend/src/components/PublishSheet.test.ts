@@ -233,7 +233,7 @@ describe('PublishSheet (the file drives the rest)', () => {
     const { wrapper } = mountComponent();
 
     const field = wrapper.find('nldd-form-field[label="Bestand of map"]');
-    const help = field.find('nldd-form-field-help-text').text();
+    const help = field.attributes('help-text');
     expect(help).toContain('.zip');
     expect(help).toContain('.tar.gz');
     expect(help).toContain('map');
@@ -1573,10 +1573,9 @@ describe('PublishSheet (dragging)', () => {
 
     for (const id of ['publish-exception-keys', 'publish-exception-invitees']) {
       const control = wrapper.find(`[data-testid="${id}"]`).element;
-      expect(control.querySelector('nldd-form-field-help-text')).toBeNull();
       const field = control.closest('nldd-form-field');
       expect(field, `${id} has no nldd-form-field around it`).not.toBeNull();
-      expect(field!.querySelector(':scope > nldd-form-field-help-text')?.textContent).toBeTruthy();
+      expect(field!.getAttribute('help-text')).toBeTruthy();
     }
   });
 });
@@ -1590,7 +1589,7 @@ describe('PublishSheet (the same upload block as on a site)', () => {
     expect(zone.find('nldd-form-field[label="Bestand of map"]').exists()).toBe(true);
     expect(zone.find('[data-testid="upload-input"]').exists()).toBe(true);
     expect(zone.find('nldd-validation-list').exists()).toBe(true);
-    expect(zone.find('nldd-form-field-help-text').exists()).toBe(true);
+    expect(zone.find('nldd-form-field').attributes('help-text')).toBeTruthy();
     expect(zone.find('nldd-button-group > [data-testid="upload-folder"]').exists()).toBe(true);
     expect(zone.find('[data-testid="upload-folder-input"]').exists()).toBe(true);
   });

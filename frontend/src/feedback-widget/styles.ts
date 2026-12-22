@@ -33,8 +33,8 @@ export const STYLES = `
   --tf-critical: #b72c20;
   --tf-divider: #e2e6ec;
   --tf-field: #556273;
-  --tf-radius: 10px;
-  --tf-radius-small: 6px;
+  --tf-radius: 0px;
+  --tf-radius-small: 0px;
 }
 @media (prefers-color-scheme: dark) {
   :host {
@@ -90,7 +90,7 @@ export const STYLES = `
   margin: 0;
   padding: 10px 18px 10px 14px;
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--tf-radius-small);
   background: var(--tf-accent);
   color: var(--tf-on-accent);
   font: 600 16px/24px ${FONT};
@@ -278,7 +278,7 @@ textarea.field { min-height: 120px; resize: vertical; }
   height: auto;
   margin: 8px 0;
   border: 1px solid var(--tf-field);
-  border-radius: 4px;
+  border-radius: var(--tf-radius-small);
 }
 .notice { margin: 12px 0 0; font-size: 14px; line-height: 20px; }
 .list { margin: 0; padding: 0; list-style: none; }

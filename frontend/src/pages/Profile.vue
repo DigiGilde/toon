@@ -117,23 +117,27 @@ onMounted(() => {
         <nldd-container layout="stack" gap="8">
           <SectionHeading id="heading-account" :text="t('profile.account.heading')" :intro="t('profile.account.hint')" />
           <nldd-list appearance="box-tinted" :accessible-label="t('profile.account.heading')">
+            <!-- The floor of a cell is 160px, and two of those do not fit at 320px. -->
             <nldd-list-item size="md" data-testid="profile-name">
               <nldd-text-cell
+                min-width="120px"
                 :text="`**${t('profile.account.name')}**`"
               ></nldd-text-cell>
-              <nldd-text-cell :text="name"></nldd-text-cell>
+              <nldd-text-cell min-width="120px" :text="name"></nldd-text-cell>
             </nldd-list-item>
             <nldd-list-item size="md" data-testid="profile-email">
               <nldd-text-cell
+                min-width="120px"
                 :text="`**${t('profile.account.email')}**`"
               ></nldd-text-cell>
-              <nldd-text-cell :text="email"></nldd-text-cell>
+              <nldd-text-cell min-width="120px" :text="email"></nldd-text-cell>
             </nldd-list-item>
             <nldd-list-item size="md" data-testid="profile-role">
               <nldd-text-cell
+                min-width="120px"
                 :text="`**${t('profile.account.role')}**`"
               ></nldd-text-cell>
-              <nldd-text-cell :text="platformRole"></nldd-text-cell>
+              <nldd-text-cell min-width="120px" :text="platformRole"></nldd-text-cell>
             </nldd-list-item>
           </nldd-list>
         </nldd-container>

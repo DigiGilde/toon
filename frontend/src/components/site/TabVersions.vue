@@ -364,7 +364,11 @@ async function setLive(version: Version): Promise<void> {
           <nldd-spacer-cell size="24"></nldd-spacer-cell>
           <nldd-spacer-cell size="12"></nldd-spacer-cell>
           <nldd-cell width="full">
-            <nldd-form-field class="retention-field" :label="t('site.versions.keep.count.label')">
+            <nldd-form-field
+              class="retention-field"
+              :label="t('site.versions.keep.count.label')"
+              :help-text="t('site.versions.keep.count.help')"
+            >
               <nldd-text-field
                 name="retention-count"
                 keyboard="numeric"
@@ -377,9 +381,6 @@ async function setLive(version: Version): Promise<void> {
                 @input="editRetention($event)"
                 @change="commitRetention(storage, $event)"
               ></nldd-text-field>
-              <nldd-form-field-help-text>
-                {{ t('site.versions.keep.count.help') }}
-              </nldd-form-field-help-text>
               <nldd-validation-list>
                 <nldd-validation-item id="retention-invalid">
                   {{ retentionError }}

@@ -95,6 +95,7 @@ defineExpose({ field, handOver, clearField });
     <nldd-form-field
       :label="t('publish.upload.field.label')"
       :supporting-label="t('publish.upload.field.hint')"
+      :help-text="t('publish.upload.field.help')"
     >
       <nldd-file-field
         ref="field"
@@ -115,9 +116,6 @@ defineExpose({ field, handOver, clearField });
           {{ t('publish.upload.field.required') }}
         </nldd-validation-item>
       </nldd-validation-list>
-      <nldd-form-field-help-text>
-        {{ t('publish.upload.field.help') }}
-      </nldd-form-field-help-text>
     </nldd-form-field>
 
     <UploadFeedback :step="step" :progress="progress" :ready="ready" :error="error" />

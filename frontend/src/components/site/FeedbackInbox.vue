@@ -269,7 +269,9 @@ defineExpose({ focusItem });
             :data-testid="`feedback-${item.id}`"
             @click="emit('open', item)"
           >
-            <nldd-text-cell>
+            <!-- The floor of a cell is 160px, which does not fit at 320px beside
+                 the two tags. In Dutch they leave 67px. -->
+            <nldd-text-cell min-width="64px">
               <span slot="overline">{{ placeText(item) }}</span>
               {{ excerpt(feedbackPlainText(item.comment)) }}
               <!-- On one line: a line break in the template would cost the

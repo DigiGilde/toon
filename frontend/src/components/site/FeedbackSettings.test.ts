@@ -47,8 +47,9 @@ function summary(): string {
 function liveHint(wrapper: ReturnType<typeof makeWrapper>): string | undefined {
   return wrapper
     .find('[data-testid="feedback-live"]')
-    .element.parentElement?.querySelector('nldd-form-field-help-text')
-    ?.textContent?.trim();
+    .element.closest('nldd-form-field')
+    ?.getAttribute('help-text')
+    ?.trim();
 }
 
 /** A site without previews: the mock counts them from its list. */
@@ -124,10 +125,7 @@ describe('FeedbackSettings: for an admin', () => {
     const live = wrapper.find('[data-testid="feedback-live"]');
     expect(live.attributes('label')).toBe('Ook op de live site');
     expect(live.attributes('checked')).toBeUndefined();
-    // The help text sits in the form field, beside the switch, not inside it.
-    expect(live.element.parentElement?.querySelector('nldd-form-field-help-text')?.textContent?.trim()).toBe(
-      'Anders alleen op previews.',
-    );
+    expect(liveHint(wrapper)).toBe('Anders alleen op previews.');
   });
 
   it('hides the other two choices while feedback is off, and says what turning it on does', async () => {
@@ -137,7 +135,7 @@ describe('FeedbackSettings: for an admin', () => {
     expect(wrapper.find('[data-testid="feedback-enabled"]').attributes('checked')).toBeUndefined();
     expect(wrapper.find('[data-testid="feedback-identity"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="feedback-live"]').exists()).toBe(false);
-    expect(wrapper.find('nldd-form-field-help-text').text()).toBe(
+    expect(wrapper.find('nldd-form-field').attributes('help-text')).toBe(
       'Zet je dit aan, dan krijgen de previews van deze site de feedbackknop.',
     );
   });
