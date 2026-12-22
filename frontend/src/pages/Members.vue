@@ -383,10 +383,12 @@ onMounted(() => {
       :sm-columns="COLUMNS_SM"
     >
       <nldd-table-row slot="header">
-        <!-- The design system has no sortable header, so the control is a plain
-             button inside the header cell. aria-sort belongs on the element
-             carrying role="columnheader", and nldd-table puts that role on the
-             nldd-text-cell itself, so it goes here rather than on the button. -->
+        <!-- Sorting by clicking a header is deliberate, although the design system
+             leaves it to a control outside the table. It has no sortable header,
+             so the control is a plain button inside the header cell. aria-sort
+             belongs on the element carrying role="columnheader", and nldd-table
+             puts that role on the nldd-text-cell itself, so it goes here rather
+             than on the button. -->
         <nldd-text-cell
           v-for="column in SORTABLE"
           :key="column.key"

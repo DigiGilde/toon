@@ -8,6 +8,10 @@
  * real gesture on a real input, and WCAG 2.2 (2.5.7 Dragging Movements) requires
  * a path without a dragging movement.
  *
+ * nldd-file-field can take a folder by itself (`directory`), and leaving that
+ * out is deliberate: it only takes a drop on the field, while here the whole
+ * sheet and the pages behind it are drop targets.
+ *
  * It renders no form of its own, because the sheet has to keep this inside its
  * one form. The `actions` slot lands in the button group beside the folder
  * button, and the `chosen` slot right under the field.
@@ -133,8 +137,7 @@ defineExpose({ field, handOver, clearField });
       </nldd-button-group>
     </nldd-form-actions>
 
-    <!-- nldd-file-field wraps its own input and offers no directory mode; this
-         one is opened by the button above and never seen. -->
+    <!-- Opened by the button above and never seen. -->
     <input
       ref="folderInput"
       type="file"
