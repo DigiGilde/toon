@@ -160,6 +160,33 @@ function addItems(count: number): void {
   }
 }
 
+describe('TabFeedback: the first load', () => {
+  it.each([
+    ['the previews', '/previews'],
+    ['the list', '/feedback'],
+  ])('says it is loading and shows neither part until %s are there too', async (_name, last) => {
+    let answer!: () => void;
+    const waiting = new Promise<void>((resolve) => (answer = resolve));
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (new URL(String(input), 'https://toon.test').pathname.endsWith(last)) await waiting;
+      return backend.fetch(input, init);
+    });
+    const wrapper = await loaded();
+
+    const holder = wrapper.find('[data-testid="feedback-first-load"]');
+    expect(holder.attributes('variant')).toBe('loading');
+    expect(holder.attributes('text')).toBe('Feedback laden');
+    expect(wrapper.findAll('h2')).toHaveLength(0);
+    // Not "nothing yet" while nothing is known.
+    expect(wrapper.find('[data-testid="feedback-empty-none"]').exists()).toBe(false);
+
+    answer();
+    await untilIdle();
+    expect(wrapper.find('[data-testid="feedback-first-load"]').exists()).toBe(false);
+    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(['Feedback verzamelen', 'Ontvangen feedback']);
+  });
+});
+
 describe('TabFeedback: the list', () => {
   it('shows the open items first, newest first, with the counts, under the settings', async () => {
     const wrapper = await loaded();

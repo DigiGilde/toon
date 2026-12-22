@@ -1,5 +1,7 @@
 import { onMounted, ref, watch, type WatchSource } from 'vue';
 
+import { usePanelLoad } from '@/composables/steadyPanel';
+
 /**
  * The load scaffold of a page or tab: a `loading` flag, the `error` of the
  * last attempt, a first load on mount and a new one whenever `deps` change.
@@ -10,7 +12,8 @@ import { onMounted, ref, watch, type WatchSource } from 'vue';
  * `loading` or `error` and swallows a failure: for refreshing behind content
  * that must not be torn down. A quiet reload gives way to a loud one started
  * after it, never the other way round. `enabled` skips loading while the
- * input is not there yet.
+ * input is not there yet. Inside a tab the first load keeps the panel at its
+ * height, see `useSteadyPanel`.
  */
 export function useLoader<T>(
   fetch: () => Promise<T>,
@@ -41,7 +44,8 @@ export function useLoader<T>(
     }
   }
 
-  onMounted(() => reload());
+  const steadyWhile = usePanelLoad();
+  onMounted(() => steadyWhile(reload()));
   if (deps) watch(deps, () => reload());
 
   return { loading, error, reload };

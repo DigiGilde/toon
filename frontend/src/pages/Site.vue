@@ -10,6 +10,7 @@ import { stayOnNextMove } from '@/composables/routeAnnouncer';
 import { useTabBarMenuInApp } from '@/composables/tabBarMenu';
 import { useLoader } from '@/composables/loader';
 import { groupPath } from '@/composables/slug';
+import { useSteadyPanel } from '@/composables/steadyPanel';
 import { SITE_GROUP, siteNotFound } from '@/composables/siteGroup';
 import { setDocumentTitle } from '@/title';
 import { t } from '@/i18n';
@@ -177,6 +178,8 @@ const TABS = computed<readonly TabDefinition[]>(() => [
 
 /** The tab of the route, also for a page that belongs to a tab (`meta.tab`). */
 const currentTab = computed(() => TABS.value.find((tab) => tab.name === route.name || tab.name === route.meta.tab));
+const panel = ref<HTMLElement | null>(null);
+useSteadyPanel(panel);
 
 // The site name is the distinguishing part, so it comes first; the tab is
 // dropped on the overview, where it would only repeat the page itself.
@@ -249,7 +252,7 @@ function afterRemoval(): void {
       <nldd-spacer size="24"></nldd-spacer>
 
       <!-- Where focus goes when only the tab changes (routeAnnouncer.ts). -->
-      <div data-tab-panel>
+      <div ref="panel" data-tab-panel>
         <router-view v-slot="{ Component }">
           <component
             :is="Component"

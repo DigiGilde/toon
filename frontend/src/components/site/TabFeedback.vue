@@ -55,7 +55,7 @@ const inbox = ref<InstanceType<typeof FeedbackInbox> | null>(null);
 
 const canEdit = ref(false);
 const canAdmin = ref(false);
-/** The roles have arrived. Until then the settings say nothing rather than the wrong thing. */
+/** The roles have arrived. Until then the tab waits rather than say the wrong thing. */
 const ready = ref(false);
 /** The site's previews, read with the tab: null while they are not in, or when that read failed. */
 const previews = ref<Preview[] | null>(null);
@@ -272,9 +272,17 @@ function settingsSaved(site: Site): void {
 <template>
   <Notices ref="notices" />
 
-  <nldd-container layout="stack" gap="24">
+  <!-- The two parts appear together: the settings sit on top, and would push
+       the list down when they came in after it. -->
+  <nldd-inline-dialog
+    v-if="!ready || (!loaded && !error)"
+    variant="loading"
+    :text="t('feedback.loading')"
+    data-testid="feedback-first-load"
+  ></nldd-inline-dialog>
+
+  <nldd-container v-else layout="stack" gap="24">
     <FeedbackSettings
-      v-if="ready"
       :group="group"
       :site="site"
       :can-admin="canAdmin"
@@ -294,7 +302,6 @@ function settingsSaved(site: Site): void {
       :items="items"
       :counts="counts"
       :preview-refs="previewRefs"
-      :loaded="loaded"
       :loading="loading"
       :failed="error"
       :next-cursor="nextCursor"

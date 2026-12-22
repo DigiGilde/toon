@@ -43,8 +43,6 @@ const props = defineProps<{
    * the preview they were given on.
    */
   previewRefs: string[] | null;
-  /** The first page has arrived. */
-  loaded: boolean;
   /** A page that replaces the list is on its way. */
   loading: boolean;
   /**
@@ -158,7 +156,7 @@ defineExpose({ focusItem });
            page loads, and the focus has to stay on the filter just chosen.
            Toggle buttons rather than a segmented control: they wrap onto a
            second row at 320 px, where a segment cuts its label short. -->
-      <nldd-container v-if="loaded && total > 0" layout="stack" gap="8">
+      <nldd-container v-if="total > 0" layout="stack" gap="8">
         <nldd-toggle-button-group
           type="radio"
           :accessible-label="t('feedback.inbox.status.label')"
@@ -196,16 +194,9 @@ defineExpose({ focusItem });
         </nldd-form-field>
       </nldd-container>
 
-      <nldd-inline-dialog
-        v-if="!loaded"
-        variant="loading"
-        :text="t('feedback.loading')"
-        data-testid="feedback-first-load"
-      ></nldd-inline-dialog>
-
       <!-- Stays mounted and switches on complete: every remount restarts the
            second it waits before it shows itself. -->
-      <nldd-activity-indicator v-else :text="t('feedback.loading')" :complete="!loading || undefined">
+      <nldd-activity-indicator :text="t('feedback.loading')" :complete="!loading || undefined">
         <nldd-inline-dialog
           v-if="failed"
           variant="alert"
