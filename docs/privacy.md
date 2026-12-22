@@ -202,10 +202,11 @@ it, all in the tables above:
   an inbox is forwarded and kept outside Toon's retention.
 - **The Mattermost post.** It carries the comment, without the name or the
   email address of the submitter, into the channel that the site or group
-  admin chose by setting the webhook. What is posted stays in the channel
+  admin chose by setting the webhook, in the interface or with
+  `toon site mattermost`. What is posted stays in the channel
   after the item is deleted in Toon, whether by an admin, by its submitter or
   by the retention purge, and Toon cannot take it back. The admin who sets a
-  webhook decides where the text goes, and the interface says so. The
+  webhook decides where the text goes, and the interface and the CLI say so. The
   organisation running Toon covers this in its own privacy statement, as it
   does the collection of feedback itself.
 

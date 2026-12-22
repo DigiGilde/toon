@@ -226,6 +226,14 @@ toon site link team-aurora/docs minbzk/website --live-branch main
 It prints the site id the workflow names beside the site (`site-id` in
 the action, `--site-id` or `TOON_SITE_ID` for the CLI).
 
+To post new feedback on a site in a Mattermost channel, as site admin and
+with your own Mattermost token, which the CLI asks for and does not store
+(§10 of `docs/publishing.md`):
+
+```bash
+toon site mattermost team-aurora/docs https://mattermost.example.org/aurora/channels/site-feedback
+```
+
 Deleting groups and sites, unlinking and managing members stays in the admin.
 
 From a checkout of this repository the same commands run without

@@ -1004,8 +1004,8 @@ the CSRF double submit against `__Host-toon-csrf`. A `Bearer` Authorization
 header is accepted on the two deploy endpoints (§8), on the two CLI session
 endpoints (`DELETE /cli/session`, `GET /cli/whoami`) and, with a CLI access
 token only, on the admin routes that create a group or a site, link a
-repository, and read, mark and answer feedback (§16.11). A CI ID token there
-is a 401 (`TOKEN_INVALID`). A middleware answers 401 to any other request
+repository, read, mark and answer feedback (§16.11), and read and set the
+Mattermost webhook of a site (§16.16). A CI ID token there is a 401 (`TOKEN_INVALID`). A middleware answers 401 to any other request
 carrying a Bearer, matched on the method and the exact path shape.
 Deploy tokens no longer exist: a Bearer is either a CI ID token or a CLI access
 token (§8). The feedback widget API on the content host authenticates with a
@@ -1198,8 +1198,8 @@ calling by hand (the audit lookups and the IP reveal), so a stray key is a
 client mistake or an attempt to set what the route does not offer. A body a
 separately distributed client sends ignores an unknown field instead: the CLI
 (creating a group or a site, linking a repository, the `toon login` device flow
-and logout, setting the status of a feedback item and replying to one) may run
-a different version than the server, and a newer CLI may send a field an older
+and logout, setting the status of a feedback item, replying to one and setting
+the Mattermost webhook of a site) may run a different version than the server, and a newer CLI may send a field an older
 server does not know yet.
 
 The OpenAPI schema and a self-hosted docs
@@ -2831,7 +2831,9 @@ under ZAD's budget of 5000 a day for the whole project). At the cap, every
 waiting email moves to the next day, one warning says so for the whole
 installation, and Mattermost goes on.
 
-**The API.** Session only, CSRF on every write, tag `Feedback`:
+**The API.** An admin session, CSRF on every write, tag `Feedback`. The CLI
+token is accepted on `GET` and `PUT` of a site's webhook, and on nothing else
+here:
 
 | Method and path | Minimum role | Audit action |
 |---|---|---|
@@ -2845,10 +2847,22 @@ Reads are not audited. An email choice answers with the choice at that
 level, whether email applies there, which level decides (`site`, `group`,
 `profile` or `default`), and `available`. A write on an installation
 without email is 409 `FEEDBACK_EMAIL_UNAVAILABLE`. A webhook answers with
-`available`, `configured`, `host`, `language`, `setAt` and, on a site, the
-group's host. A write without listed hosts is 409 `WEBHOOKS_UNAVAILABLE`, a
+`available`, `allowedHosts`, `configured`, `host`, `language`, `setAt` and, on
+a site, the group's host. A write without listed hosts is 409 `WEBHOOKS_UNAVAILABLE`, a
 refused URL 422 `WEBHOOK_URL_INVALID` or `WEBHOOK_HOST_NOT_ALLOWED`.
 Removing a webhook that is not there is a 204 without an audit row.
+
+**The CLI.** `toon site mattermost GROUP/SITE [CHANNEL-LINK]` shows where a
+site posts, or makes the webhook and sets it (TDR-0019). With a link it reads
+the site's webhook from Toon first, so a missing role, a server that is not in
+`allowedHosts` or a channel already set (without `--replace`) stops it before
+a token is asked for. Then, with the member's own Mattermost token, it looks
+up the channel (`GET /teams/name/{team}/channels/name/{channel}`) and makes an
+incoming webhook locked to it (`POST /hooks/incoming`), and gives Toon its
+address. A webhook Toon refuses is removed from Mattermost again. After a lost
+connection or a 5xx it stays, since Toon may have stored it, and the CLI says
+how to check. The webhook of a group and removing one stay in the admin
+interface.
 
 **The admin interface.** The profile page, the group page and the site's
 Feedback tab each have the member's own email choice, with what applies
@@ -2860,7 +2874,9 @@ Code: `notifications/` (`job.py`, `recipients.py`, `mail.py`,
 `mattermost.py`, `webhooks.py`, `content.py`, `texts.py`),
 `api/admin/notifications.py`, `models/notifications.py`, `config.py`,
 `main.py`, `alembic/versions/0012_feedback_notifications.py`,
-`frontend/src/components/FeedbackEmailChoice.vue`, `FeedbackWebhook.vue`.
+`frontend/src/components/FeedbackEmailChoice.vue`, `FeedbackWebhook.vue`,
+`cli/toon_cli/mattermost.py`.
 Guarded by: `test_notifications.py`, `test_notifications_job.py`,
 `test_notifications_api.py`, `test_config.py`, `test_migrations.py`,
-`test_app_integration.py`, and the component tests beside them.
+`test_app_integration.py`, `cli/tests/test_mattermost.py`, and the component
+tests beside them.
