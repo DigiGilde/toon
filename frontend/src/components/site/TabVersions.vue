@@ -365,7 +365,6 @@ async function setLive(version: Version): Promise<void> {
           <nldd-spacer-cell size="12"></nldd-spacer-cell>
           <nldd-cell width="full">
             <nldd-form-field
-              class="retention-field"
               :label="t('site.versions.keep.count.label')"
               :help-text="t('site.versions.keep.count.help')"
             >
@@ -391,30 +390,7 @@ async function setLive(version: Version): Promise<void> {
         </nldd-list-item>
       </nldd-list>
 
-      <!--
-        The skeleton shows the shape of the rows to come straight away; the
-        indicator around it waits 1000 ms on its own (timing="delay") and only
-        then dims the skeleton behind it.
-      -->
-      <nldd-activity-indicator v-if="loading" :text="t('site.versions.loading')">
-        <nldd-list type="form" appearance="box-tinted" aria-hidden="true" data-testid="versions-skeleton">
-          <nldd-list-item v-for="row in 3" :key="row" size="md">
-            <nldd-cell width="fit-content">
-              <span class="skeleton__bar skeleton__bar--marker"></span>
-            </nldd-cell>
-            <nldd-spacer-cell size="12"></nldd-spacer-cell>
-            <nldd-cell width="full">
-              <span class="skeleton__text">
-                <span class="skeleton__bar skeleton__bar--timestamp"></span>
-                <span class="skeleton__bar skeleton__bar--origin"></span>
-              </span>
-            </nldd-cell>
-            <nldd-cell width="fit-content">
-              <span class="skeleton__bar skeleton__bar--actions"></span>
-            </nldd-cell>
-          </nldd-list-item>
-        </nldd-list>
-      </nldd-activity-indicator>
+      <nldd-activity-indicator v-if="loading" :text="t('site.versions.loading')"></nldd-activity-indicator>
 
       <nldd-inline-dialog
         v-else-if="liveVersions.length === 0"
@@ -471,57 +447,3 @@ async function setLive(version: Version): Promise<void> {
     </nldd-container>
   </section>
 </template>
-
-<style scoped>
-/*
- * nldd-cell lines its content up at the start and lets it shrink to its
- * minimum, which folds a form field to one word per line; the field takes the
- * width of the cell instead. It also moves up past the bottom padding of the
- * row around the options and the top padding of its own row (two list-item
- * paddings, which no size attribute removes), so it reads as part of the
- * custom option while the box keeps its normal padding.
- */
-.retention-field {
-  align-self: stretch;
-  margin-block-start: calc(-1 * var(--primitives-space-16));
-}
-
-/*
- * Hand-made skeleton: the design system ships no component for it. The blocks
- * stay static (no shimmer) and sit outside the accessibility tree; the
- * indicator around them carries the loading announcement.
- */
-.skeleton__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--primitives-space-6);
-}
-
-.skeleton__bar {
-  display: block;
-  border-radius: var(--primitives-corner-radius-xs);
-  background: var(--semantics-dividers-color);
-}
-
-.skeleton__bar--timestamp {
-  width: 10rem;
-  height: 1.25rem;
-}
-
-.skeleton__bar--origin {
-  width: 7rem;
-  height: 1rem;
-}
-
-.skeleton__bar--marker {
-  width: var(--primitives-space-12);
-  height: var(--primitives-space-12);
-  border-radius: var(--primitives-corner-radius-full);
-}
-
-.skeleton__bar--actions {
-  width: var(--primitives-space-32);
-  height: var(--primitives-space-32);
-  border-radius: var(--primitives-corner-radius-md);
-}
-</style>
