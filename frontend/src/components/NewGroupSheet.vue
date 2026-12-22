@@ -84,10 +84,6 @@ async function onSubmit(): Promise<void> {
   }
 }
 
-function onCancel(): void {
-  emit('update:open', false);
-}
-
 function onClose(): void {
   resetForm();
   emit('update:open', false);
@@ -102,13 +98,19 @@ useSheetOpen(() => props.open, sheetEl);
     <nldd-sheet
       ref="sheetEl"
       placement="right"
-      :accessible-label="t('group.new.title')"
       @close="onClose"
     >
-      <!-- nldd-page brings the scroller the sheet expects; see PublishSheet. -->
-      <nldd-page>
+      <!-- The page, its bar and the title as in PublishSheet. -->
+      <nldd-page sticky-header>
+        <nldd-top-title-bar
+          slot="header"
+          :text="t('group.new.title')"
+          :dismiss-text="t('group.new.close')"
+          :heading-level="2"
+          collapse-anchor="new-group-sheet-title"
+        ></nldd-top-title-bar>
         <nldd-container padding="24" gap="16">
-          <SectionHeading :text="t('group.new.title')" />
+          <SectionHeading id="new-group-sheet-title" :text="t('group.new.title')" />
 
           <ErrorBanner v-if="error" :error="error" />
 
@@ -157,12 +159,6 @@ useSheetOpen(() => props.open, sheetEl);
 
             <nldd-form-actions>
               <nldd-button-group>
-                <nldd-button
-                  appearance="secondary"
-                  :text="t('group.new.cancel')"
-                  type="button"
-                  @click="onCancel"
-                ></nldd-button>
                 <nldd-button
                   :text="t('group.action.newGroup')"
                   appearance="primary"

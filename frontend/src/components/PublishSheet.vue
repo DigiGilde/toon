@@ -566,7 +566,6 @@ useSheetOpen(
     <nldd-sheet
       ref="sheetEl"
       placement="right"
-      :accessible-label="t('publish.sheet.heading')"
       class="publish-sheet"
       :class="{ 'publish-sheet--dragover': dropTargetActive }"
       @close="onClose"
@@ -579,21 +578,20 @@ useSheetOpen(
            with `--context-scroll-mode: nested`, so whatever it slots has to
            bring the scroller. Without the page a short viewport clips the
            form and the submit button cannot be reached. -->
-      <nldd-page>
+      <nldd-page sticky-header>
+        <!-- The bar cuts its title off at one line, so the whole title stands
+             in the content and the bar takes over once that scrolls away. The
+             sheet closes on the bar's `dismiss` by itself, and says `close`. -->
+        <nldd-top-title-bar
+          slot="header"
+          :text="t('publish.sheet.heading')"
+          :dismiss-text="t('publish.sheet.close')"
+          :heading-level="2"
+          collapse-anchor="publish-sheet-title"
+        ></nldd-top-title-bar>
         <nldd-container padding="24" gap="16">
-          <nldd-title size="display-4">
+          <nldd-title id="publish-sheet-title" size="display-4">
             <h2>{{ t('publish.sheet.heading') }}</h2>
-            <!-- Close belongs at the top right, not up against the primary
-                 button (NLDD guideline: give the way out physical distance). -->
-            <nldd-button
-              slot="end"
-              appearance="neutral-transparent"
-              size="sm"
-              :text="t('publish.sheet.close')"
-              type="button"
-              data-testid="publish-close"
-              @click="onClose"
-            ></nldd-button>
           </nldd-title>
 
           <nldd-banner

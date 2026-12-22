@@ -159,14 +159,16 @@ describe('NewGroupSheet', () => {
     expect(wrapper.emitted('update:open')).toBeUndefined();
   });
 
-  it('closes without creating when cancel is pressed', async () => {
-    const create = vi.fn();
-    const wrapper = mountComponent(create);
+  it('has the way out in the title bar, and one action under the form', () => {
+    const wrapper = mountComponent(vi.fn());
 
-    await wrapper.find('nldd-button[appearance="secondary"]').trigger('click');
-
-    expect(create).not.toHaveBeenCalled();
-    expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false]);
+    const bar = wrapper.find('nldd-sheet > nldd-page > nldd-top-title-bar');
+    expect(bar.attributes('slot')).toBe('header');
+    expect(bar.attributes('text')).toBe('Nieuwe groep');
+    expect(bar.attributes('dismiss-text')).toBe('Sluiten');
+    expect(bar.attributes('heading-level')).toBe('2');
+    expect(wrapper.find(`h2#${bar.attributes('collapse-anchor')}`).text()).toBe('Nieuwe groep');
+    expect(wrapper.findAll('nldd-form-actions nldd-button')).toHaveLength(1);
   });
 
   it('resets the form and closes when the sheet closes itself', async () => {

@@ -648,9 +648,9 @@ describe('TabFeedback: one item', () => {
 });
 
 describe('TabFeedback: an answer for an item that is no longer open', () => {
-  /** Closes the sheet with its own button and opens another row, as a hurried editor would. */
+  /** Closes the sheet and opens another row, as a hurried editor would. */
   async function closeAndOpen(wrapper: ReturnType<typeof makeWrapper>, id: string): Promise<void> {
-    await wrapper.find('[data-testid="feedback-sheet-close"]').trigger('click');
+    await wrapper.find('[data-testid="feedback-sheet"]').trigger('close');
     await untilIdle();
     await wrapper.find(`[data-testid="feedback-${id}"]`).trigger('click');
     await untilIdle();

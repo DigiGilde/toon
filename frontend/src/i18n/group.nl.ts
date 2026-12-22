@@ -54,13 +54,13 @@ export const groupNl = {
 
   // -- New group sheet -----------------------------------------------------
   'group.new.title': 'Nieuwe groep',
+  'group.new.close': 'Sluiten',
   'group.new.name.label': 'Naam',
   'group.new.name.required': 'Een naam',
   'group.new.slug.label': 'Slug (in de URL)',
   'group.new.slug.required': 'Een slug',
   'group.new.slug.pattern':
     'Alleen kleine letters, cijfers en koppeltekens, geen koppelteken aan begin of eind',
-  'group.new.cancel': 'Annuleren',
 
   // -- Group page: sites tab -----------------------------------------------
   'group.sites.heading': 'Sites',

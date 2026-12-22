@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /**
  * One feedback item beside the list, in a sheet: FeedbackItemView with a
- * title and a close button around it, and a way to the page of the item in
- * its toolbar. The
+ * title bar above it, and a way to the page of the item in its toolbar. The
  * sheet keeps the state of the item (feedbackItem.ts) for as long as the tab
  * is open, so a reply typed and not sent outlasts the sheet closing.
  */
@@ -106,22 +105,19 @@ function openPage(event: Event): void {
       data-testid="feedback-sheet"
       @close="emit('close')"
     >
-      <!-- nldd-page brings the scroller the sheet expects, as in PublishSheet. -->
-      <nldd-page>
+      <!-- The page, its bar and the title as in PublishSheet. -->
+      <nldd-page sticky-header>
+        <nldd-top-title-bar
+          v-if="shown"
+          slot="header"
+          :text="title"
+          :dismiss-text="t('feedback.sheet.close')"
+          :heading-level="2"
+          collapse-anchor="feedback-sheet-title"
+        ></nldd-top-title-bar>
         <nldd-container v-if="shown" padding="24" gap="16">
-          <nldd-title size="display-4">
+          <nldd-title id="feedback-sheet-title" size="display-4">
             <h2>{{ title }}</h2>
-            <!-- Close belongs at the top right, not up against the primary
-                 button (NLDD guideline: give the way out physical distance). -->
-            <nldd-button
-              slot="end"
-              appearance="neutral-transparent"
-              size="sm"
-              :text="t('feedback.sheet.close')"
-              type="button"
-              data-testid="feedback-sheet-close"
-              @click="emit('close')"
-            ></nldd-button>
           </nldd-title>
 
           <FeedbackItemView

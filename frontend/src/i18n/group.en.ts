@@ -53,13 +53,13 @@ export const groupEn: Record<keyof typeof groupNl, string> = {
 
   // -- New group sheet -----------------------------------------------------
   'group.new.title': 'New group',
+  'group.new.close': 'Close',
   'group.new.name.label': 'Name',
   'group.new.name.required': 'A name',
   'group.new.slug.label': 'Slug (in the URL)',
   'group.new.slug.required': 'A slug',
   'group.new.slug.pattern':
     'Only lowercase letters, digits and hyphens, no hyphen at the start or the end',
-  'group.new.cancel': 'Cancel',
 
   // -- Group page: sites tab -----------------------------------------------
   'group.sites.heading': 'Sites',

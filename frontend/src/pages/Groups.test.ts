@@ -257,7 +257,7 @@ describe('Groups', () => {
     await button.trigger('click');
     expect(wrapper.findComponent(NewGroupSheet).props('open')).toBe(true);
 
-    const form = wrapper.find('nldd-sheet[accessible-label="Nieuwe groep"]').element;
+    const form = wrapper.findAll('nldd-sheet').find((s) => s.find('h2').text() === 'Nieuwe groep')!.element;
     for (const [name, value] of [
       ['name', 'Team'],
       ['slug', 'team'],

@@ -1011,17 +1011,25 @@ describe('PublishSheet (getting stuck halfway)', () => {
 });
 
 describe('PublishSheet (closing and showing)', () => {
-  it('closes with a button set apart from the primary action and discards the form', async () => {
+  it('discards the form when the sheet closes', async () => {
     const { wrapper } = mountComponent();
 
     typeIn(wrapper, 'title', 'Halverwege');
-    await wrapper.find('[data-testid="publish-close"]').trigger('click');
+    await wrapper.find('nldd-sheet').trigger('close');
 
     expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false]);
     expect(wrapper.find('nldd-text-field[name="title"]').attributes('value')).toBe('');
-    // The way out sits in the heading, not up against "Zet online".
-    expect(wrapper.find('[data-testid="publish-close"]').attributes('slot')).toBe('end');
-    expect(wrapper.find('nldd-form-actions [data-testid="publish-close"]').exists()).toBe(false);
+  });
+
+  it('has the way out in the title bar, set apart from the primary action', () => {
+    const { wrapper } = mountComponent();
+
+    const bar = wrapper.find('nldd-sheet > nldd-page > nldd-top-title-bar');
+    expect(bar.attributes('slot')).toBe('header');
+    expect(bar.attributes('text')).toBe('Zet een site online');
+    expect(bar.attributes('dismiss-text')).toBe('Sluiten');
+    expect(bar.attributes('heading-level')).toBe('2');
+    expect(wrapper.find(`#${bar.attributes('collapse-anchor')}`).find('h2').text()).toBe('Zet een site online');
   });
 
   it('opens and closes the sheet itself via show and hide', async () => {
@@ -1374,7 +1382,7 @@ describe('PublishSheet (dragging)', () => {
     await wrapper.setProps({ open: true });
     await flushPromises();
 
-    await wrapper.find('[data-testid="publish-close"]').trigger('click');
+    await wrapper.find('nldd-sheet').trigger('close');
     expect(wrapper.find('[data-testid="drag-progress"]').exists()).toBe(false);
     finish({ kind: 'file', file: file('te-laat.zip') });
     await untilQuiet();
