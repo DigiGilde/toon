@@ -58,13 +58,11 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
+  width: 32px;
+  height: 32px;
   background: var(--docs-merk);
   color: var(--docs-merk-contrast);
-  font-size: 1.424rem;
-  line-height: 1;
+  font-weight: 700;
 }
 
 .docs-header__divider {
