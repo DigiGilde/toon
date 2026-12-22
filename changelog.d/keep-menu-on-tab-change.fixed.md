@@ -1,1 +1,1 @@
-- Choosing a tab of a site or a group no longer scrolls the menu out of view.
+- Choosing a tab of a site or a group no longer scrolls the menu out of view, and the keyboard focus stays on the tab.

@@ -261,26 +261,56 @@ test.describe.serial('Toon E2E (spec 13)', () => {
     expect(await body(apiOnContent)).toBe(NEUTRAL_404);
   });
 
-  test('choosing a tab leaves the menu in view, with the focus on the panel', async () => {
+  test('choosing a tab leaves the menu in view and the focus on the tab', async () => {
     const page = await adminContext.newPage();
     // Too low for a panel to fit, which is when focus() scrolls to it.
     await page.setViewportSize({ width: 1280, height: 400 });
+    const expectNothingMoved = async () => {
+      await expect(page.getByTestId('route-announcer')).toContainText(' - Toon');
+      expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0);
+      await expect(page.locator('nldd-toolbar')).toBeInViewport({ ratio: 1 });
+    };
     for (const [path, tab] of [
       [`/${GROUP}`, 'tab-members'],
       [SITE_PATH, 'tab-access'],
     ]) {
       await page.goto(`${ADMIN_URL}${path}`);
       await page.getByTestId(tab).click();
-      const panel = page.locator('[data-tab-panel]');
-      await expect(panel).toBeFocused();
-      await expect(page.getByTestId('route-announcer')).toContainText(' - Toon');
-      expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0);
-      await expect(page.locator('nldd-toolbar')).toBeInViewport({ ratio: 1 });
-
-      await page.keyboard.press('Tab');
-      expect(await panel.evaluate((element) => element.contains(document.activeElement))).toBe(true);
-      await expect(panel).not.toBeFocused();
+      await expect(page.getByTestId(tab)).toHaveAttribute('current');
+      await expectNothingMoved();
+      await expect(page.getByTestId(tab)).toBeFocused();
     }
+
+    // On a narrow window the tab comes from the menu behind the bar, and the
+    // focus goes back to the button of that menu.
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(`${ADMIN_URL}${SITE_PATH}`);
+    const more = page.getByTestId('site-tabs').getByRole('button');
+    await more.focus();
+    await page.keyboard.press('Enter');
+    // The menu opens in steps, and takes keys once its first tab has focus.
+    await expect(page.getByTestId('site-tabs').locator('nldd-menu-item').first()).toBeFocused();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(`${ADMIN_URL}${SITE_PATH}/settings`);
+    await expectNothingMoved();
+    await expect(more).toBeFocused();
+    await page.keyboard.press('Tab');
+    const inPanel = page.locator('[data-tab-panel]');
+    expect(await inPanel.evaluate((panel) => panel.contains(document.activeElement))).toBe(true);
+    await page.close();
+  });
+
+  test('the skip link puts the focus on the content', async () => {
+    const page = await adminContext.newPage();
+    await page.goto(`${ADMIN_URL}${SITE_PATH}`);
+    await expect(page.getByTestId('tab-overview')).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('nldd-skip-link')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#main-content')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('tab-overview')).toBeFocused();
     await page.close();
   });
 

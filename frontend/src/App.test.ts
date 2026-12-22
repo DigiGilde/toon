@@ -302,9 +302,9 @@ describe('App', () => {
     expect(property<string>(skipLink.element, 'text')).toBe('Direct naar de inhoud');
     const target = app.find('#main-content');
     expect(target.exists()).toBe(true);
-    // A div is not focusable, so without tabindex the skip link only moves the
-    // scroll position and focus stays at the top.
-    expect(target.attributes('tabindex')).toBe('-1');
+    // The skip link makes its target focusable for the moment. A lasting
+    // tabindex takes the focus of a click on a button in Safari.
+    expect(target.attributes('tabindex')).toBeUndefined();
   });
 
   it('renders the whole [T]oon brand as media of the toolbar title, without separate title text', async () => {
