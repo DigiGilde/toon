@@ -1436,7 +1436,8 @@ Code: `alembic/versions/`, `models/`. Guarded by:
   screenshot and on a text, consent and "Mijn feedback", hiding the button,
   the Feedback tab, the CLI and an axe check of the open widget
   (`e2e/tests/feedback.spec.ts`).
-- **Lint**: `just lint` runs `ruff check` over `src` and `tests`.
+- **Lint**: `just lint` runs `ruff check` over `src` and `tests`, and
+  `nldd lint`, the linter of the design system, over the frontend.
 - **Security**: the living checklist in `docs/security.md` carries the items of
   this document with their status. DPIA and a pentest are conditions for
   production.
