@@ -119,9 +119,9 @@ export const adminNl = {
   'admin.volume.heading': 'Contentvolume',
   'admin.volume.loading': 'Contentvolume wordt geladen...',
   'admin.volume.summary.label': 'Vulling van het contentvolume',
+  'admin.volume.total': 'Totaal',
   'admin.volume.used': 'In gebruik',
-  'admin.volume.used.value': '{used} van {total}',
-  'admin.volume.free': 'Vrij',
+  'admin.volume.available': 'Beschikbaar',
   'admin.volume.low.title': 'Weinig ruimte over op het contentvolume',
   'admin.volume.low.detail':
     'Een deploy van de maximale omvang ({maxDeploy}) zou het volume onder de reserve van {reserve} brengen. Maak ruimte vrij of vergroot het volume.',

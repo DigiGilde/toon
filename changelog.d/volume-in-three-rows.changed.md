@@ -1,0 +1,1 @@
+- The content volume on the platform page shows Used, Available and Total on rows of their own, and they add up.

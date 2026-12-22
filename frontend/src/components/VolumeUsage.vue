@@ -69,21 +69,26 @@ onMounted(async () => {
           <nldd-text-cell
             width="fit-content"
             horizontal-alignment="right"
-            :text="
-              t('admin.volume.used.value', {
-                used: formatBytes(volume.usedBytes),
-                total: formatBytes(volume.totalBytes),
-              })
-            "
+            :text="formatBytes(volume.usedBytes)"
           ></nldd-text-cell>
         </nldd-list-item>
         <nldd-list-item size="md">
-          <nldd-title-cell :text="t('admin.volume.free')"></nldd-title-cell>
+          <nldd-title-cell :text="t('admin.volume.available')"></nldd-title-cell>
           <nldd-text-cell
             width="fit-content"
             horizontal-alignment="right"
             :color="low ? 'critical' : 'content'"
             :text="formatBytes(volume.freeBytes)"
+          ></nldd-text-cell>
+        </nldd-list-item>
+        <!-- Not totalBytes: that counts blocks the file system never hands out,
+             and the three rows would not add up. -->
+        <nldd-list-item size="md">
+          <nldd-title-cell :text="t('admin.volume.total')"></nldd-title-cell>
+          <nldd-text-cell
+            width="fit-content"
+            horizontal-alignment="right"
+            :text="formatBytes(volume.usedBytes + volume.freeBytes)"
           ></nldd-text-cell>
         </nldd-list-item>
       </nldd-list>
