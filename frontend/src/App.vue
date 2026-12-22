@@ -173,7 +173,7 @@ function logout(): void {
                  min-width is the width of that wordmark: without it the title
                  shrinks below its own content on a narrow screen and the buttons
                  slide over it. -->
-            <nldd-toolbar-title slot="start" href="/" min-width="5.75rem">
+            <nldd-toolbar-title slot="start" href="/" min-width="5.25rem">
               <span slot="media" class="brand" role="img" :aria-label="t('shell.brand.label')">
                 <span class="brand__block" aria-hidden="true">T</span>
                 <span class="brand__word" aria-hidden="true">oon</span>
@@ -391,19 +391,15 @@ function logout(): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--primitives-space-40);
-  height: var(--primitives-space-40);
-  border-radius: var(--primitives-corner-radius-sm);
+  width: var(--primitives-space-32);
+  height: var(--primitives-space-32);
   /* The colour of the ribbon in the footer, which stays the same in both schemes.
      The accent tokens do not: in dark mode they follow the button. The content
      colour is white in both schemes. */
   background: var(--semantics-brand-ribbon-color);
   color: var(--semantics-content-on-accent-filled-color);
-  /* The letter stands apart from the wordmark: inside the block it fills the
-     space, beside it it reads as text. Without a size of its own it inherits
-     the wordmark size and swims in a block half again as large. */
-  font-size: var(--primitives-font-size-300);
-  font-weight: var(--primitives-font-weight-display-bold);
-  line-height: 1;
+  /* The size and line height are the wordmark's, so the T and "oon" share a
+     baseline. White on blue reads thinner than the word, hence the weight. */
+  font-weight: var(--primitives-font-weight-display-extra-bold);
 }
 </style>
