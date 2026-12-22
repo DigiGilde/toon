@@ -99,7 +99,6 @@ export const siteNl = {
   'site.versions.marker.live': 'Staat nu live',
   'site.versions.marker.notLive': 'Staat niet live',
   'site.versions.view': 'Bekijken',
-  'site.versions.view.details': 'nieuw tabblad',
   'site.versions.setLive': 'Zet deze versie live',
   'site.versions.origin.uploadBy': 'Geüpload door {name}',
   'site.versions.origin.upload': 'Handmatig geüpload',

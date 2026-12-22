@@ -210,18 +210,15 @@ function viewUrl(version: Version): string {
 /**
  * A new tab rather than same-tab navigation: the version lives on the content
  * host, so following it in place would drop you out of the admin interface.
- * nldd-menu-item can render an href as a real anchor, but without a target, so
- * opening happens from the handler. The "nieuw tabblad" note is there because
- * WCAG 3.2.5 asks for a warning before a window opens unannounced.
  */
 function actionsFor(version: Version): RowAction[] {
   const actions: RowAction[] = [
     {
       text: t('site.versions.view'),
       icon: 'external-link',
-      details: t('site.versions.view.details'),
       testid: `view-${version.id}`,
-      run: () => void window.open(viewUrl(version), '_blank', 'noopener'),
+      href: viewUrl(version),
+      target: '_blank',
     },
   ];
   if (!version.isLive) {
