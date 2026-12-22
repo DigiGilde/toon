@@ -1596,3 +1596,38 @@ one repository, add a step per site: each gets an issue of its own.
 The action works on GitHub Actions only. The endpoint behind it,
 `GET /-/api/v1/sites/{group}/{site}/feedback-counts`, takes an ID token from
 Forgejo Actions too (`docs/design.md` §16.11).
+
+### New feedback in Mattermost
+
+A site admin can have new feedback announced in a Mattermost channel,
+where the organisation running Toon allows that Mattermost server. Paste an
+incoming webhook on the "Feedback" tab, under "Feedbackinstellingen"
+(feedback settings), or let the CLI make it:
+
+```bash
+toon site mattermost team-aurora/website                       # what is set now
+toon site mattermost team-aurora/website \
+  https://mattermost.example.org/aurora/channels/site-feedback # set this channel
+```
+
+The link is the one "Copy link" on the channel gives. The CLI asks for a
+Mattermost access token of your own, without showing it, makes the webhook
+with it and gives Toon the address. The token goes to Mattermost only and is
+not stored. In a script, set it in `MATTERMOST_TOKEN`: there is no flag for
+it, because an argument ends up in the shell history. You need:
+
+- the role `admin` on the site;
+- in Mattermost, membership of the channel and the right to manage incoming
+  webhooks in the team, which by default only team and system admins have;
+- a Mattermost server that has incoming webhooks and personal access tokens
+  turned on.
+
+`--language nl` or `--language en` sets the language of the posts, by default
+the one you chose in Toon. A site that already has a channel keeps it unless
+you pass `--replace`; the old webhook then stays in Mattermost until you
+remove it there. Exit codes as for every command: `0` set, `1` refused or
+unreachable, `2` wrong usage or no token.
+
+A post holds the page, the kind of feedback and a link to Toon, not the text
+or who sent it. "Testbericht sturen" (send test message) under
+"Feedbackinstellingen" shows whether it arrives.

@@ -234,6 +234,14 @@ their web address with the other sites without the shielding.
 toon site shielding team-aurora/docs --off
 ```
 
+To post new feedback on a site in a Mattermost channel, as site admin and
+with your own Mattermost token, which the CLI asks for and does not store
+(§10 of `docs/publishing.md`):
+
+```bash
+toon site mattermost team-aurora/docs https://mattermost.example.org/aurora/channels/site-feedback
+```
+
 Deleting groups and sites, unlinking and managing members stays in the admin.
 
 From a checkout of this repository the same commands run without

@@ -201,10 +201,11 @@ it, all in the tables above:
   interface. It carries no comment and nothing about the submitter, because
   an inbox is forwarded and kept outside Toon's retention.
 - **The Mattermost post.** Metadata only, in the channel that the site or
-  group admin chose by setting the webhook: the title of the site and, per
-  item, the kind, the page, the live site or the preview, and a link into the
-  admin interface. It carries no comment and nothing about the submitter,
-  because a post stays in the channel after the item is deleted in Toon.
+  group admin chose by setting the webhook, in the interface or with
+  `toon site mattermost`: the title of the site and, per item, the kind, the
+  page, the live site or the preview, and a link into the admin interface. It
+  carries no comment and nothing about the submitter, because a post stays in
+  the channel after the item is deleted in Toon.
 
 The notices Toon keeps to send these hold ids only, and go 7 days after they
 are finished. An email over the daily limits waits for the next day and is finished
