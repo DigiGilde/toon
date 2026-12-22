@@ -4,8 +4,9 @@
 #
 # Three things keep the number of pull requests manageable.
 #
-# The application dependencies (backend, cli, frontend with e2e) get a group
-# for minor and patch plus a second group over the same patterns for major.
+# The Python dependencies (backend, cli and scripts) and the npm ones
+# (frontend with e2e) each get a group for minor and patch, across their
+# directories, plus a second group over the same patterns for major.
 # A dependency lands in the first group it matches; a major does not match
 # the minor-and-patch group, so without that second group it would come in a
 # pull request of its own per package. That broke the pair vitest and
@@ -57,7 +58,10 @@ updates:
       default-days: 7
 
   - package-ecosystem: uv
-    directory: /backend
+    directories:
+      - /backend
+      - /cli
+      - /scripts
     schedule:
       interval: weekly
       day: tuesday
@@ -68,74 +72,18 @@ updates:
       default-days: 7
       semver-major-days: 30
     groups:
-      backend:
+      python:
         patterns:
           - "*"
         update-types:
           - minor
           - patch
-      backend-major:
+      python-major:
         patterns:
           - "*"
         update-types:
           - major
-      backend-security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-
-  - package-ecosystem: uv
-    directory: /cli
-    schedule:
-      interval: weekly
-      day: wednesday
-      time: "06:00"
-      timezone: Europe/Amsterdam
-    open-pull-requests-limit: 5
-    cooldown:
-      default-days: 7
-      semver-major-days: 30
-    groups:
-      cli:
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
-      cli-major:
-        patterns:
-          - "*"
-        update-types:
-          - major
-      cli-security:
-        applies-to: security-updates
-        patterns:
-          - "*"
-
-  - package-ecosystem: uv
-    directory: /scripts
-    schedule:
-      interval: weekly
-      day: friday
-      time: "06:00"
-      timezone: Europe/Amsterdam
-    open-pull-requests-limit: 5
-    cooldown:
-      default-days: 7
-      semver-major-days: 30
-    groups:
-      scripts:
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
-      scripts-major:
-        patterns:
-          - "*"
-        update-types:
-          - major
-      scripts-security:
+      python-security:
         applies-to: security-updates
         patterns:
           - "*"
