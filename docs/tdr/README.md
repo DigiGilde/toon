@@ -103,3 +103,4 @@ next free number before it merges.
 | [0021](0021-public-content-answers-with-cors.md) | Public content answers with a CORS header, the rest never does | Accepted |
 | [0022](0022-repository-fetches-the-counts-of-open-feedback.md) | The repository fetches the counts of open feedback, Toon does not push | Accepted |
 | [0023](0023-notify-of-new-feedback.md) | Notify of new feedback by email and in Mattermost | Accepted |
+| [0024](0024-cli-sets-the-mattermost-channel.md) | The CLI sets the Mattermost channel, with a token Toon never sees | Accepted |
