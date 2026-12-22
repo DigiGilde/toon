@@ -1,0 +1,2 @@
+- The server runs on FastAPI 0.168 and HTTPX 0.29, with patch releases of Pydantic, pydantic-settings and python-multipart.
+- The CLI needs HTTPX 0.29, up from 0.28.
