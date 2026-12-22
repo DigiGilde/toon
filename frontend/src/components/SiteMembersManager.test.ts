@@ -216,14 +216,14 @@ describe('SiteMembersManager (two blocks)', () => {
     expect(siteRows(wrapper).map((row) => cellTexts(row)[0])).toEqual(['Bo Buiten', 'Zoë de Wit']);
   });
 
-  it('collapses the via-group block and states the count in the summary', () => {
+  it('collapses the via-group block and states the count in its heading', () => {
     const wrapper = mountComponent({ members: [viaGroup, siteOnly] });
 
     const block = details(wrapper);
-    expect(block.element.tagName.toLowerCase()).toBe('details');
+    expect(block.element.tagName.toLowerCase()).toBe('nldd-accordion-item');
     // Closed on load: open is not set on it.
     expect(block.attributes('open')).toBeUndefined();
-    expect(block.find('summary').text()).toBe('1 lid via de groep Team Aurora');
+    expect(block.attributes('text')).toBe('1 lid via de groep Team Aurora');
   });
 
   it('counts in the plural once more than one member comes in via the group', () => {
@@ -231,7 +231,7 @@ describe('SiteMembersManager (two blocks)', () => {
       members: [viaGroup, memberWith({ identifier: 'bea@voorbeeld.nl', groupRole: 'admin' })],
     });
 
-    expect(details(wrapper).find('summary').text()).toBe('2 leden via de groep Team Aurora');
+    expect(details(wrapper).attributes('text')).toBe('2 leden via de groep Team Aurora');
   });
 
   it('omits the block as long as no one comes in via the group', () => {

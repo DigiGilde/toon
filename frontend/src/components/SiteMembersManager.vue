@@ -28,7 +28,6 @@ import { groupPath } from '@/composables/slug';
 import { NOTE_SEPARATOR, useStartingList } from '@/composables/suggestionField';
 import { roleLabel, ROLES, ROLE_ICONS, siteRoleHint } from '@/format';
 import { t } from '@/i18n';
-import DisclosureBox from '@/components/DisclosureBox.vue';
 import { useConfirm } from '@/composables/confirm';
 
 const props = defineProps<{
@@ -351,48 +350,45 @@ async function onRemove(row: Row): Promise<void> {
 
 <template>
   <nldd-container layout="stack" gap="24">
-    <DisclosureBox
-      v-if="inherited.length > 0"
-      :summary="inheritedSummary"
-      summary-testid="members-via-group-summary"
-      data-testid="members-via-group"
-    >
-      <nldd-container layout="stack" gap="8">
-        <nldd-text size="sm">
-          <p>
-            {{ inheritedNote[0]
-            }}<nldd-link
-              :href="groupPath(group, '/-/members')"
-              size="inherit"
-              data-testid="members-to-group"
-            >{{ t('admin.siteMembers.inherited.link', { group: groupName }) }}</nldd-link
-            >{{ inheritedNote[1] }}
-          </p>
-        </nldd-text>
+    <nldd-accordion v-if="inherited.length > 0">
+      <nldd-accordion-item :text="inheritedSummary" data-testid="members-via-group">
+        <nldd-container layout="stack" gap="8">
+          <nldd-text size="sm">
+            <p>
+              {{ inheritedNote[0]
+              }}<nldd-link
+                :href="groupPath(group, '/-/members')"
+                size="inherit"
+                data-testid="members-to-group"
+              >{{ t('admin.siteMembers.inherited.link', { group: groupName }) }}</nldd-link
+              >{{ inheritedNote[1] }}
+            </p>
+          </nldd-text>
 
-        <nldd-table
-          :accessible-label="t('admin.siteMembers.inherited.table')"
-          data-testid="members-via-group-list"
-          :columns="COLUMNS_INHERITED"
-          :sm-columns="COLUMNS_INHERITED_SM"
-        >
-          <nldd-table-row slot="header">
-            <nldd-text-cell
-              :text="`**${t('admin.column.member')}**`"
-            ></nldd-text-cell>
-            <nldd-text-cell
-              :text="`**${t('admin.column.role')}**`"
-            ></nldd-text-cell>
-          </nldd-table-row>
-          <nldd-table-row v-for="row in inherited" :key="row.identifier">
-            <nldd-text-cell :text="row.name" :supporting-text="row.email"></nldd-text-cell>
-            <nldd-text-cell
-              :text="roleLabel(row.effectiveRole)"
-            ></nldd-text-cell>
-          </nldd-table-row>
-        </nldd-table>
-      </nldd-container>
-    </DisclosureBox>
+          <nldd-table
+            :accessible-label="t('admin.siteMembers.inherited.table')"
+            data-testid="members-via-group-list"
+            :columns="COLUMNS_INHERITED"
+            :sm-columns="COLUMNS_INHERITED_SM"
+          >
+            <nldd-table-row slot="header">
+              <nldd-text-cell
+                :text="`**${t('admin.column.member')}**`"
+              ></nldd-text-cell>
+              <nldd-text-cell
+                :text="`**${t('admin.column.role')}**`"
+              ></nldd-text-cell>
+            </nldd-table-row>
+            <nldd-table-row v-for="row in inherited" :key="row.identifier">
+              <nldd-text-cell :text="row.name" :supporting-text="row.email"></nldd-text-cell>
+              <nldd-text-cell
+                :text="roleLabel(row.effectiveRole)"
+              ></nldd-text-cell>
+            </nldd-table-row>
+          </nldd-table>
+        </nldd-container>
+      </nldd-accordion-item>
+    </nldd-accordion>
 
     <nldd-container layout="stack" gap="16">
       <nldd-table

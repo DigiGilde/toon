@@ -65,7 +65,7 @@ describe('TabMembers', () => {
     const wrapper = makeWrapper();
     await untilIdle();
 
-    expect(wrapper.find('[data-testid="members-via-group"]').find('summary').text()).toBe(
+    expect(wrapper.find('[data-testid="members-via-group"]').attributes('text')).toBe(
       '2 leden via de groep Team Aurora',
     );
     expect(inheritedNames(wrapper)).toEqual(['Bea Heerder', 'Ada Vermeer']);
@@ -101,7 +101,7 @@ describe('TabMembers', () => {
 
     expect(siteRowTexts(wrapper)).toEqual([['Wim Weg', 'Redacteur']]);
     expect(inheritedNames(wrapper)).toContain('Zoë de Wit');
-    expect(wrapper.find('[data-testid="members-via-group"]').find('summary').text()).toBe(
+    expect(wrapper.find('[data-testid="members-via-group"]').attributes('text')).toBe(
       '3 leden via de groep Team Aurora',
     );
   });
