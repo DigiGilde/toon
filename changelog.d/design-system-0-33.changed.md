@@ -1,4 +1,0 @@
-- The admin interface follows version 0.33 of the design system: buttons, fields and boxes have square corners.
-- The feedback button and panel on published sites, the code page and the consent page have square corners too.
-- The T in the Toon wordmark is as large as the rest of the name, in the admin and on the API docs page.
-- The admin interface runs on Vue 3.5.47 and Vue Router 5.7.

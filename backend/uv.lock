@@ -1375,7 +1375,7 @@ wheels = [
 
 [[package]]
 name = "toon-api"
-version = "2026.11.20"
+version = "2026.12.22"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },

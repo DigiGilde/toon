@@ -14,6 +14,37 @@ write a fragment and the rest of the model are in
 
 Merged but not released yet: the fragments in [changelog.d/](changelog.d/README.md).
 
+## [2026.12.22]
+
+### Added
+
+- The reply to feedback and the reason for pausing the audit purge show how many characters are left once a text comes near the limit.
+- A pasted reply to feedback that is too long is no longer cut off: the field says how many characters are too many.
+- Feedback on a slide deck or another page that keeps its place in the address, such as `#/7`, records that place: "Show on the site" opens the deck on that slide, the Feedback tab and `toon feedback` show it, and under "My feedback" a pin shows only on its own slide.
+
+### Changed
+
+- The Versions tab loads with the same indicator as the other tabs, and the code of a secret link looks like code elsewhere in the admin.
+- The admin interface follows version 0.33 of the design system: buttons, fields and boxes have square corners.
+- The feedback button and panel on published sites, the code page and the consent page have square corners too.
+- The T in the Toon wordmark is as large as the rest of the name, in the admin and on the API docs page.
+- The admin interface runs on Vue 3.5.47 and Vue Router 5.7.
+- The suggestions under "Name or email address" show the typed letters in bold.
+- The server runs on FastAPI 0.168 and HTTPX 0.29, with patch releases of Pydantic, pydantic-settings and python-multipart.
+- The CLI needs HTTPX 0.29, up from 0.28.
+- "View" in the menu of a version is a link, so it can be copied or opened with the middle mouse button.
+- The content volume on the platform page shows Used, Available and Total on rows of their own, and they add up.
+
+### Fixed
+
+- Choosing a tab of a site or a group no longer scrolls the page, also when the tab takes a moment to load, and the keyboard focus stays on the tab.
+- The breadcrumb path on a site's pages shows the site's name instead of its address.
+
+### Security
+
+- The container image moves to a patched Python base, closing HIGH advisories in glibc,
+  OpenSSL, zstd, zlib and shadow-utils.
+
 ## [2026.11.20]
 
 ### Added
@@ -484,7 +515,8 @@ The first tagged version: what ran in production on 30 September 2026.
 - Deployment on ZAD as one component, from an image that is scanned by
   Trivy and carries SBOM and provenance attestations.
 
-[Unreleased]: https://github.com/DigiGilde/toon/compare/v2026.11.20...HEAD
+[Unreleased]: https://github.com/DigiGilde/toon/compare/v2026.12.22...HEAD
+[2026.12.22]: https://github.com/DigiGilde/toon/compare/v2026.11.20...v2026.12.22
 [2026.11.20]: https://github.com/DigiGilde/toon/compare/v2026.11.15...v2026.11.20
 [2026.11.15]: https://github.com/DigiGilde/toon/compare/v2026.11.11...v2026.11.15
 [2026.11.11]: https://github.com/DigiGilde/toon/compare/v2026.11.4...v2026.11.11

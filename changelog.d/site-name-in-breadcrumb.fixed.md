@@ -1,1 +1,0 @@
-- The breadcrumb path on a site's pages shows the site's name instead of its address.
