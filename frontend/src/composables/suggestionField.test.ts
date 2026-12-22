@@ -1,12 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
 
-import {
-  keepEverySuggestion,
-  openSuggestionMenu,
-  useMenuEmptyState,
-  useStartingList,
-} from './suggestionField';
+import { openSuggestionMenu, useLateRows, useStartingList } from './suggestionField';
 
 /** jsdom has no Popover API, so the type says what the element really has. */
 type Menu = HTMLElement & { showPopover?: () => void; filter?: (query: string) => void };
@@ -40,12 +35,6 @@ afterEach(() => {
   field = null;
 });
 
-describe('keepEverySuggestion', () => {
-  it('keeps every row, because the server already left the rest out', () => {
-    expect(keepEverySuggestion()).toBe(true);
-  });
-});
-
 describe('openSuggestionMenu', () => {
   it('opens the slotted menu of the field it is handed', () => {
     const { box, opened } = comboBox();
@@ -65,36 +54,44 @@ describe('openSuggestionMenu', () => {
   });
 });
 
-describe('useMenuEmptyState', () => {
-  /** A combo box whose menu records the queries it was recounted with. */
-  function withEmptyState(withMenu = true) {
+describe('useLateRows', () => {
+  /** A combo box whose menu records what it was filtered with. */
+  function withLateRows({ menu: withMenu = true, defined = true } = {}) {
     const box = document.createElement('div');
     const filter = vi.fn();
     if (withMenu) {
       const menu = document.createElement('nldd-menu') as Menu;
-      menu.filter = filter;
+      if (defined) menu.filter = filter;
       box.append(menu);
     }
     document.body.append(box);
     field = box;
     const rows = ref<string[]>([]);
+    const query = ref('');
     const scope = effectScope();
-    scope.run(() => useMenuEmptyState(ref(box), () => rows.value));
+    scope.run(() =>
+      useLateRows(
+        ref(box),
+        () => rows.value,
+        () => query.value,
+      ),
+    );
     stop = () => scope.stop();
-    return { rows, filter };
+    return { rows, query, filter };
   }
 
-  it('recounts on an empty query, which narrows nothing away', async () => {
-    const { rows, filter } = withEmptyState();
+  it('marks the typed text in an answer and hides none of its rows', async () => {
+    const { rows, query, filter } = withLateRows();
 
+    query.value = 'tim';
     rows.value = ['tim@example.org'];
     await nextTick();
 
-    expect(filter).toHaveBeenCalledWith('');
+    expect(filter).toHaveBeenCalledExactlyOnceWith('tim', { hide: false });
   });
 
-  it('recounts an answer of the same size as the one before it', async () => {
-    const { rows, filter } = withEmptyState();
+  it('catches up on an answer of the same size as the one before it', async () => {
+    const { rows, filter } = withLateRows();
 
     rows.value = ['tim@example.org'];
     await nextTick();
@@ -104,8 +101,8 @@ describe('useMenuEmptyState', () => {
     expect(filter).toHaveBeenCalledTimes(2);
   });
 
-  it('shrugs off a field that holds no menu to recount', async () => {
-    const { rows, filter } = withEmptyState(false);
+  it.each([{ menu: false }, { defined: false }])('shrugs off a menu that is not there yet: %o', async (options) => {
+    const { rows, filter } = withLateRows(options);
 
     rows.value = ['tim@example.org'];
     await nextTick();

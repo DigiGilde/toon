@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick } from 'vue';
 
 import { ApiError } from '@/api/client';
 import type { MemberSuggestion, Role } from '@/api/types';
@@ -60,6 +60,24 @@ describe('useMemberAddForm: the field', () => {
 
     expect(form.newLabel.value).toBe('ad');
     expect(form.newIdentifier.value).toBe('');
+  });
+
+  it('marks what is typed in the rows, and nothing once one is picked', async () => {
+    const filter = vi.fn();
+    const { form } = mountForm({ search: () => Promise.resolve([ADA]), starting: () => [ADA] });
+    const field = document.createElement('div');
+    field.append(Object.assign(document.createElement('nldd-menu'), { filter }));
+    form.identifierField.value = field;
+
+    // One list makes way for the other, so the rows are new on both sides.
+    form.onIdentifierInput(detail('verm'));
+    await nextTick();
+    expect(filter).toHaveBeenLastCalledWith('verm', { hide: false });
+
+    form.onIdentifierChange(detail('ada@voorbeeld.nl'));
+    form.newLabel.value = '';
+    await nextTick();
+    expect(filter).toHaveBeenLastCalledWith('', { hide: false });
   });
 
   it('ignores the bare native events that bubble out of the inner field', () => {

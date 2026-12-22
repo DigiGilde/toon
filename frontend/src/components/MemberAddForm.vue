@@ -6,7 +6,6 @@
  * owns the list.
  */
 import type { MemberSuggestion } from '@/api/types';
-import { keepEverySuggestion } from '@/composables/suggestionField';
 import type { useMemberAddForm } from '@/composables/memberAddForm';
 import { ROLES, roleLabel } from '@/format';
 
@@ -74,6 +73,7 @@ const {
               name="identifier"
               :placeholder="labels.placeholder"
               required
+              no-filter
               :value="newIdentifier"
               :text="newLabel"
               :invalid="emptyField || undefined"
@@ -82,7 +82,6 @@ const {
             >
               <nldd-menu
                 :empty-text="emptyText"
-                :filterFn.prop="keepEverySuggestion"
                 :data-testid="`${testidPrefix}-suggestions`"
               >
                 <slot name="menu-footer" />
@@ -91,6 +90,7 @@ const {
                   :key="person.identifier"
                   :text="suggestionText(person)"
                   :value="person.identifier"
+                  query-mark-mode="match"
                   :data-testid="`${testidPrefix}-suggestion-${person.identifier}`"
                 ></nldd-menu-item>
               </nldd-menu>
