@@ -4,10 +4,9 @@ import SectionHeading from '@/components/SectionHeading.vue';
 /**
  * The header of a page: the h1 with the page's actions beside it.
  *
- * The actions are not in the `end` slot of nldd-title: that slot neither
- * shrinks along nor lets the button drop, which breaks the title letter by
- * letter at 320 px and pushes the button outside the viewport (measured: h1
- * 0 px wide, scrollWidth 352 at clientWidth 320). A wrap container lets the
+ * Deliberately not in the `end` slot of nldd-title: that slot does not shrink,
+ * so at 320 px it breaks the title in the middle of a word (measured with
+ * 0.33.0: 36 px left for "Overzicht"). A wrap container lets the
  * actions drop a line as soon as they no longer fit beside the title; the
  * `.page-header` rule in global.css lets the title shrink to that point.
  */
