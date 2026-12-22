@@ -529,9 +529,9 @@ async function change(): Promise<void> {
                           {{ verdict }}
                         </nldd-validation-item>
                       </nldd-validation-list>
-                      <nldd-form-field-help-text v-if="typed !== ''">
-                        <CodeSentence :text="t('address.field.preview')" :codes="{ address: preview }" />
-                      </nldd-form-field-help-text>
+                      <nldd-text v-if="typed !== ''" slot="help-text">
+                        <p><CodeSentence :text="t('address.field.preview')" :codes="{ address: preview }" /></p>
+                      </nldd-text>
                     </nldd-form-field>
 
                     <!-- No live region: it changes with every key, and is read on the way to the button. -->

@@ -16,6 +16,12 @@ export const EDITOR_TAG = 'toon-feedback-editor';
 export class FeedbackEditor extends NLDDTextEditor implements FrameEditor {
   maxLength = Number.MAX_SAFE_INTEGER;
 
+  constructor() {
+    super();
+    // feedback-text/markdown.ts does not read `==text==`.
+    this.noTextHighlight = true;
+  }
+
   protected override buildExtensions(): Extension[] {
     return [...super.buildExtensions(), lengthLimit(() => this.maxLength)];
   }

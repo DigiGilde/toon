@@ -865,8 +865,9 @@ describe('TabFeedback: no page carries the button', () => {
   function liveHint(wrapper: ReturnType<typeof makeWrapper>): string | undefined {
     return wrapper
       .find('[data-testid="feedback-live"]')
-      .element.parentElement?.querySelector('nldd-form-field-help-text')
-      ?.textContent?.trim();
+      .element.closest('nldd-form-field')
+      ?.getAttribute('help-text')
+      ?.trim();
   }
 
   it('says so when only the previews take feedback and the site has none, and points an admin up to the live switch', async () => {

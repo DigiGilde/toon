@@ -2058,6 +2058,16 @@ test.describe.serial('site feedback', () => {
     expect(await sidewaysOverflow(teamPage)).toBe(0);
   });
 
+  test('at 320 px the details of an item and the profile fit the page', async () => {
+    // Rows of a label and a value: two cells that both take the width.
+    for (const path of [`/${GROUP}/${SITE}/feedback/${pointId}`, '/-/profile']) {
+      await teamPage.goto(`${ADMIN_URL}${path}`);
+      await expect(teamPage.locator('nldd-text-cell').first()).toBeVisible();
+      expect(await sidewaysOverflow(teamPage), path).toBe(0);
+    }
+    await teamPage.goto(`${ADMIN_URL}/${GROUP}/${SITE}/feedback`);
+  });
+
   test('deleting the last item under a status puts the focus on the heading of the list', async () => {
     // "Resolved" holds the item the team resolved and the one the CLI did.
     await teamPage.getByRole('radio', { name: 'Afgehandeld (2)' }).click();

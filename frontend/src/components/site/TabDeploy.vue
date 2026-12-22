@@ -796,7 +796,10 @@ toon logout
               </nldd-dropdown>
             </nldd-form-field>
 
-            <nldd-form-field :label="t('publish.deploy.form.repo')">
+            <nldd-form-field
+              :label="t('publish.deploy.form.repo')"
+              :help-text="t('publish.deploy.form.repoHelp')"
+            >
               <nldd-text-field
                 name="repository-owner-repo"
                 width="20rem"
@@ -817,9 +820,6 @@ toon logout
               <nldd-text v-if="recognizedRepository" size="sm" data-testid="repository-recognized">
                 {{ recognizedRepository }}
               </nldd-text>
-              <nldd-form-field-help-text>
-                {{ t('publish.deploy.form.repoHelp') }}
-              </nldd-form-field-help-text>
               <nldd-validation-list>
                 <nldd-validation-item id="repository-owner-repo-required" required>
                   {{ t('publish.deploy.form.repoRequired') }}
@@ -881,7 +881,11 @@ toon logout
               </nldd-form-field>
             </template>
 
-            <nldd-form-field :label="t('publish.deploy.form.branch')" optional>
+            <nldd-form-field
+              :label="t('publish.deploy.form.branch')"
+              optional
+              :help-text="t('publish.deploy.form.branchHelp')"
+            >
               <nldd-text-field
                 name="repository-live-branch"
                 width="20rem"
@@ -890,9 +894,6 @@ toon logout
                 data-testid="repository-live-branch-input"
                 @input="formLiveBranch = inputValue($event)"
               ></nldd-text-field>
-              <nldd-form-field-help-text>
-                {{ t('publish.deploy.form.branchHelp') }}
-              </nldd-form-field-help-text>
             </nldd-form-field>
 
             <!-- The GitHub id explanation above names the same command already. -->

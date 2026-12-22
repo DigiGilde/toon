@@ -51,18 +51,24 @@ const {
   <nldd-box>
     <nldd-container layout="stack" padding="16">
       <nldd-form :data-testid="`${testidPrefix}-form`" @submit.prevent="onAdd">
-        <!-- A real fieldset with a legend, which is what nldd-form-section
-             renders in the light DOM. Without it the two fields and the button
-             float under the table as three unrelated things, and a screen
-             reader announces them without ever saying what they are for. -->
-        <nldd-form-section :text="labels.legend" :supporting-text="labels.supportingText">
+        <!-- A section with a heading: without it the two fields and the button
+             float under the table as three unrelated things, and nothing says
+             what they are for. -->
+        <nldd-form-section>
+          <nldd-title
+            slot="header"
+            size="display-5"
+            :heading-level="3"
+            :text="labels.legend"
+            :supporting-text="labels.supportingText"
+          ></nldd-title>
           <!-- Who comes first, what they may second: the role only makes sense
                once you know whom it is for. -->
           <!-- A combo box without allow-custom: typing searches, but only a
                name from the list can be submitted. An address that is not in
                it belongs to nobody who has ever logged in on the admin, and
                the server would refuse it. -->
-          <nldd-form-field :label="labels.identifier">
+          <nldd-form-field :label="labels.identifier" :help-text="labels.identifierHelp">
             <nldd-combo-box
               :ref="(element) => (identifierField = element as HTMLElement | null)"
               name="identifier"
@@ -89,9 +95,6 @@ const {
                 ></nldd-menu-item>
               </nldd-menu>
             </nldd-combo-box>
-            <nldd-form-field-help-text>
-              {{ labels.identifierHelp }}
-            </nldd-form-field-help-text>
             <!-- The value to check, handed over rather than read off the
                  control: the list re-checks on the control's `input` event,
                  and picking from the menu is a `change` without one. -->
@@ -113,16 +116,17 @@ const {
                 </option>
               </select>
             </nldd-dropdown>
-            <nldd-form-field-help-text>
-              {{ roleHint }}
-              <slot name="role-help" />
-            </nldd-form-field-help-text>
+            <nldd-text slot="help-text">
+              <p>
+                {{ roleHint }}
+                <slot name="role-help" />
+              </p>
+            </nldd-text>
           </nldd-form-field>
-
-          <nldd-form-actions>
-            <nldd-button appearance="primary" :text="labels.submit" type="submit"></nldd-button>
-          </nldd-form-actions>
         </nldd-form-section>
+        <nldd-form-actions>
+          <nldd-button appearance="primary" :text="labels.submit" type="submit"></nldd-button>
+        </nldd-form-actions>
       </nldd-form>
     </nldd-container>
   </nldd-box>

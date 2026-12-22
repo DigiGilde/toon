@@ -30,7 +30,7 @@ describe('UploadBlock', () => {
     expect(wrapper.element).toBe(zone.element);
     expect(zone.find('nldd-form-field nldd-file-field').exists()).toBe(true);
     expect(zone.find('nldd-form-field nldd-validation-list').exists()).toBe(true);
-    expect(zone.find('nldd-form-field nldd-form-field-help-text').text()).toContain('.zip');
+    expect(zone.find('nldd-form-field').attributes('help-text')).toContain('.zip');
     expect(zone.find('[data-testid="drag-done"]').exists()).toBe(true);
     expect(zone.find('nldd-form-actions > nldd-button-group > nldd-button').exists()).toBe(true);
     expect(zone.find('input[type="file"][webkitdirectory][hidden]').exists()).toBe(true);

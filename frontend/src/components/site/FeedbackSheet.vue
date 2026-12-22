@@ -135,7 +135,7 @@ function openPage(event: Event): void {
             :live="live"
           >
             <template #actions>
-              <nldd-toolbar-item slot="end" priority="3">
+              <nldd-toolbar-item slot="end" :priority="3">
                 <!-- A real link: a click with a modifier opens the page in a new
                      tab and leaves the sheet as it is. -->
                 <nldd-button

@@ -136,12 +136,11 @@ describe('UploadZone: choosing via the field', () => {
 
   it("says upfront what's allowed, instead of only after a failed attempt", async () => {
     const { wrapper } = await mountComponent();
-    const hint = wrapper.find('nldd-form-field-help-text');
+    const hint = wrapper.find('nldd-form-field').attributes('help-text');
 
-    expect(hint.exists()).toBe(true);
-    expect(hint.text()).toContain('.zip');
-    expect(hint.text()).toContain('.tar.gz');
-    expect(hint.text()).toContain('startpagina');
+    expect(hint).toContain('.zip');
+    expect(hint).toContain('.tar.gz');
+    expect(hint).toContain('startpagina');
     expect(wrapper.find('nldd-form-field').attributes('supporting-label')).toContain('Sleep');
 
     wrapper.unmount();

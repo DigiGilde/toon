@@ -10,7 +10,7 @@ class StubEditor extends HTMLElement implements FrameEditor {
   rows = 0;
   accessibleLabel = '';
   maxLength = 0;
-  describedByElements: readonly Element[] = [];
+  describedByParts: readonly Element[] = [];
   translations: Record<string, string> = {};
   updateComplete = Promise.resolve(true);
   selectAll = vi.fn();
@@ -139,7 +139,7 @@ describe('showing the field', () => {
     const shown = editor();
     expect(shown.invalid).toBe(true);
     expect(shown.translations).toEqual({});
-    const [description] = shown.describedByElements;
+    const [description] = shown.describedByParts;
     expect(description!.textContent).toBe('Write your feedback first.');
     expect((description as HTMLElement).hidden).toBe(true);
   });
@@ -205,10 +205,10 @@ describe('writing', () => {
     port.say({ type: 'state', invalid: true, description: 'Write your feedback first.' });
     const shown = editor();
     expect(shown.invalid).toBe(true);
-    expect(shown.describedByElements[0]!.textContent).toBe('Write your feedback first.');
+    expect(shown.describedByParts[0]!.textContent).toBe('Write your feedback first.');
     port.say({ type: 'state', invalid: false, description: '' });
     expect(shown.invalid).toBe(false);
-    expect(shown.describedByElements).toEqual([]);
+    expect(shown.describedByParts).toEqual([]);
   });
 
   it('follows light and dark', async () => {

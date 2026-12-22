@@ -67,11 +67,10 @@ nldd-description-cell {
 }
 
 /* The one documented exception to composing with components only: a
-   63-character slug has no break opportunity, so in a dialog, a help text or
-   a validation item it would scroll the page sideways at 320 px (WCAG
-   1.4.10). Let it wrap anywhere instead. */
+   63-character slug has no break opportunity, so in a dialog or a validation
+   item it would scroll the page sideways at 320 px (WCAG 1.4.10). Let it wrap
+   anywhere instead. */
 nldd-modal-dialog,
-nldd-form-field-help-text,
 nldd-validation-item {
   overflow-wrap: anywhere;
 }

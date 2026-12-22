@@ -13,7 +13,7 @@ export interface FrameEditor extends HTMLElement {
   rows: number;
   accessibleLabel: string;
   maxLength: number;
-  describedByElements: readonly Element[];
+  describedByParts: readonly (Element | string)[];
   translations: Record<string, string>;
   readonly updateComplete: Promise<boolean>;
   selectAll(): void;
@@ -47,7 +47,7 @@ export function startFrame(options: FrameOptions): void {
   const state = (invalid: boolean, text: string) => {
     editor!.invalid = invalid;
     description.textContent = text;
-    editor!.describedByElements = text === '' ? [] : [description];
+    editor!.describedByParts = text === '' ? [] : [description];
   };
 
   const show = async (init: Init) => {

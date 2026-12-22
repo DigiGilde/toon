@@ -221,7 +221,7 @@ function replyHelpOf(current: FeedbackDetail): string {
         </template>
         <!-- No button once the preview is gone: its address would only open
              "Niet gevonden". A line below says so. -->
-        <nldd-toolbar-item v-if="!previewGoneOf(detail)" slot="end" priority="4">
+        <nldd-toolbar-item v-if="!previewGoneOf(detail)" slot="end" :priority="4">
           <nldd-button
             appearance="secondary"
             start-icon="open-new-page"
@@ -239,7 +239,7 @@ function replyHelpOf(current: FeedbackDetail): string {
           ></nldd-menu-item>
         </nldd-toolbar-item>
         <slot name="actions"></slot>
-        <nldd-toolbar-item v-if="canAdmin" slot="end" priority="2">
+        <nldd-toolbar-item v-if="canAdmin" slot="end" :priority="2">
           <nldd-button
             appearance="secondary"
             :text="t('feedback.delete')"
@@ -286,9 +286,10 @@ function replyHelpOf(current: FeedbackDetail): string {
           size="md"
           :data-testid="`feedback-meta-${row.testid}`"
         >
-          <nldd-text-cell :text="`**${row.label}**`"></nldd-text-cell>
+          <!-- The floor of a cell is 160px, and two of those do not fit at 320px. -->
+          <nldd-text-cell min-width="120px" :text="`**${row.label}**`"></nldd-text-cell>
           <!-- The value in the slot: it can be the sender's own words. -->
-          <nldd-text-cell>{{ row.value }}<template v-if="row.unverified">&nbsp;<nldd-tag size="sm" :text="t('feedback.author.unverified')"></nldd-tag></template><span v-if="row.note" slot="supporting-text" :data-testid="`feedback-meta-${row.testid}-note`">{{ row.note }}<template v-if="row.link">{{ ' ' }}<nldd-link :href="row.link.href" target="_blank" :data-testid="`feedback-meta-${row.testid}-link`">{{ row.link.text }}</nldd-link></template></span></nldd-text-cell>
+          <nldd-text-cell min-width="120px">{{ row.value }}<template v-if="row.unverified">&nbsp;<nldd-tag size="sm" :text="t('feedback.author.unverified')"></nldd-tag></template><span v-if="row.note" slot="supporting-text" :data-testid="`feedback-meta-${row.testid}-note`">{{ row.note }}<template v-if="row.link">{{ ' ' }}<nldd-link :href="row.link.href" target="_blank" :data-testid="`feedback-meta-${row.testid}-link`">{{ row.link.text }}</nldd-link></template></span></nldd-text-cell>
         </nldd-list-item>
       </nldd-list>
 
@@ -328,7 +329,7 @@ function replyHelpOf(current: FeedbackDetail): string {
 
       <template v-if="canEdit">
         <nldd-form data-testid="feedback-reply-form" @submit.prevent="sendReply(detail)">
-          <nldd-form-field :label="t('feedback.reply.label')">
+          <nldd-form-field :label="t('feedback.reply.label')" :help-text="replyHelpOf(detail)">
             <nldd-multi-line-text-field
               name="feedback-reply"
               required
@@ -340,7 +341,6 @@ function replyHelpOf(current: FeedbackDetail): string {
               data-testid="feedback-reply"
               @input="editReply($event, detail)"
             ></nldd-multi-line-text-field>
-            <nldd-form-field-help-text>{{ replyHelpOf(detail) }}</nldd-form-field-help-text>
             <nldd-validation-list>
               <nldd-validation-item id="feedback-reply-required" required>
                 {{ t('feedback.reply.required') }}
