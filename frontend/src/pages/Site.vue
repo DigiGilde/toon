@@ -123,7 +123,7 @@ watchEffect(() => {
   setBreadcrumbs(route.path, [
     { text: t('nav.overview'), href: '/' },
     { text: detail.value?.group.name ?? groupSlug.value, href: groupPath(groupSlug.value) },
-    { text: siteSlug.value },
+    { text: site.value?.title || siteSlug.value },
   ]);
 });
 

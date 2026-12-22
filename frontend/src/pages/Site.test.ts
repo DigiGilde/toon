@@ -359,8 +359,34 @@ describe('Site: breadcrumb path', () => {
     expect(breadcrumbsFor('/team-aurora/website')).toEqual([
       { text: 'Overzicht', href: '/' },
       { text: 'Team Aurora', href: '/team-aurora' },
-      { text: 'website' },
+      { text: 'Team Aurora website' },
     ]);
+  });
+
+  it('names the site by its address in the path while it loads and when it is not found', async () => {
+    const { router } = await makeWrapper('/team-aurora/bestaat-niet');
+    expect(breadcrumbsFor('/team-aurora/bestaat-niet').at(-1)).toEqual({ text: 'bestaat-niet' });
+
+    await router.push('/');
+    let answer: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+      await held;
+      return backend.fetch(...args);
+    });
+    await router.push('/team-aurora/website');
+    expect(breadcrumbsFor('/team-aurora/website').at(-1)).toEqual({ text: 'website' });
+
+    answer();
+    await untilIdle();
+    expect(breadcrumbsFor('/team-aurora/website').at(-1)).toEqual({ text: 'Team Aurora website' });
+  });
+
+  it('names a site without a title by its address in the path', async () => {
+    backend.data.sites[0]!.title = '';
+    await makeWrapper('/team-aurora/website');
+
+    expect(breadcrumbsFor('/team-aurora/website').at(-1)).toEqual({ text: 'website' });
   });
 
   it('puts the site name and the tab in the browser tab title', async () => {
@@ -426,7 +452,7 @@ describe('Site: breadcrumb path', () => {
     expect(breadcrumbsFor('/team-aurora/website/versions')).toEqual([
       { text: 'Overzicht', href: '/' },
       { text: 'Team Aurora', href: '/team-aurora' },
-      { text: 'website' },
+      { text: 'Team Aurora website' },
     ]);
   });
 });
@@ -457,7 +483,7 @@ describe('Site: renaming', () => {
     expect(wrapper.find('[data-testid="site-title"]').attributes('value')).toBe('Documentatie');
   });
 
-  it('leaves the breadcrumb on the address, which a title does not change', async () => {
+  it('shows the new title in the breadcrumb path', async () => {
     const { wrapper } = await makeWrapper('/team-aurora/website/settings');
 
     await rename(wrapper, 'Documentatie');
@@ -465,7 +491,7 @@ describe('Site: renaming', () => {
     expect(breadcrumbsFor('/team-aurora/website/settings')).toEqual([
       { text: 'Overzicht', href: '/' },
       { text: 'Team Aurora', href: '/team-aurora' },
-      { text: 'website' },
+      { text: 'Documentatie' },
     ]);
   });
 
@@ -587,7 +613,7 @@ describe('Site: changing the address', () => {
     expect(breadcrumbsFor('/team-aurora/handboek/settings')).toEqual([
       { text: 'Overzicht', href: '/' },
       { text: 'Team Aurora', href: '/team-aurora' },
-      { text: 'handboek' },
+      { text: 'Team Aurora website' },
     ]);
     expect(wrapper.find('[data-testid="tab-previews"]').attributes('href')).toBe(
       '/team-aurora/handboek/previews',
