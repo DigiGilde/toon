@@ -263,11 +263,11 @@ defineExpose({ focusItem });
             <!-- The floor of a cell is 160px, which does not fit at 320px beside
                  the two tags. In Dutch they leave 67px. -->
             <nldd-text-cell min-width="64px">
-              <span slot="overline">{{ placeText(item) }}</span>
-              {{ excerpt(feedbackPlainText(item.comment)) }}
+              <p slot="overline">{{ placeText(item) }}</p>
+              <p>{{ excerpt(feedbackPlainText(item.comment)) }}</p>
               <!-- On one line: a line break in the template would cost the
                    spaces. The non-breaking one keeps the tag with the name. -->
-              <span slot="supporting-text">{{ authorText(item.author) }}<template v-if="nameUnverified(item.author)">&nbsp;<nldd-tag size="sm" :text="t('feedback.author.unverified')"></nldd-tag></template>{{ details(item) }}</span>
+              <p slot="supporting-text">{{ authorText(item.author) }}<template v-if="nameUnverified(item.author)">&nbsp;<nldd-tag size="sm" :text="t('feedback.author.unverified')"></nldd-tag></template>{{ details(item) }}</p>
             </nldd-text-cell>
             <nldd-spacer-cell size="12"></nldd-spacer-cell>
             <template v-if="onEarlierVersion(item)">

@@ -17,7 +17,7 @@ describe('SectionHeading', () => {
   it('puts the intro in the supporting-text slot of the title', () => {
     const wrapper = mount(SectionHeading, { props: { text: 'Leden', intro: 'Wie erbij mag.' } });
 
-    const intro = wrapper.find('span[slot="supporting-text"]');
+    const intro = wrapper.find('p[slot="supporting-text"]');
     expect(intro.text()).toBe('Wie erbij mag.');
     expect(wrapper.find('span[slot="subtitle"]').exists()).toBe(false);
   });

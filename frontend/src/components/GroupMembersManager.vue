@@ -292,7 +292,7 @@ async function onRemove(row: Row, siteRoles: 'keep' | 'remove'): Promise<void> {
              button says nothing, and a columnheader without a name is an axe
              violation. -->
         <nldd-text-cell horizontal-alignment="right">
-          <nldd-visually-hidden>{{ t('group.members.column.actions') }}</nldd-visually-hidden>
+          <p><nldd-visually-hidden>{{ t('group.members.column.actions') }}</nldd-visually-hidden></p>
         </nldd-text-cell>
       </nldd-table-row>
       <nldd-inline-dialog

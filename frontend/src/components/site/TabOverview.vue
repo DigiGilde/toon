@@ -102,7 +102,7 @@ async function publish(file: File): Promise<void> {
               <nldd-container layout="stack" gap="12" padding="16">
                 <nldd-container layout="stack" gap="4">
                   <nldd-text size="sm" data-testid="address-label">
-                    {{ addressLabel }}
+                    <p>{{ addressLabel }}</p>
                   </nldd-text>
                   <!-- The size on the text: a link with a size of its own does not wrap,
                        and an address can be longer than the screen is wide. -->
@@ -140,14 +140,16 @@ async function publish(file: File): Promise<void> {
                 <CopyNotice :text="copyNotice" data-testid="copy-notice" />
 
                 <nldd-text size="sm" data-testid="visible-to">
-                  {{ accessSummary(siteInfo.access) }}
+                  <p>{{ accessSummary(siteInfo.access) }}</p>
                 </nldd-text>
                 <nldd-text size="sm">
-                  {{
-                    t('site.overview.lastDeploy', {
-                      timestamp: formatTimestamp(siteInfo.lastPublishedAt),
-                    })
-                  }}
+                  <p>
+                    {{
+                      t('site.overview.lastDeploy', {
+                        timestamp: formatTimestamp(siteInfo.lastPublishedAt),
+                      })
+                    }}
+                  </p>
                 </nldd-text>
               </nldd-container>
             </nldd-box>
@@ -157,7 +159,7 @@ async function publish(file: File): Promise<void> {
               <nldd-tag color="neutral" :text="t('site.overview.noLiveVersion')"></nldd-tag>
             </nldd-container>
             <nldd-text>
-              {{ t('site.overview.noLiveVersion.hint') }}
+              <p>{{ t('site.overview.noLiveVersion.hint') }}</p>
             </nldd-text>
           </template>
         </nldd-container>

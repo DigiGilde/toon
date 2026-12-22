@@ -8,5 +8,5 @@ defineProps<{ text: string }>();
 </script>
 
 <template>
-  <nldd-text size="sm" role="status">{{ text }}</nldd-text>
+  <nldd-text size="sm" role="status"><p>{{ text }}</p></nldd-text>
 </template>

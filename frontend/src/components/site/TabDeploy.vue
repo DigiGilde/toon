@@ -694,25 +694,31 @@ toon logout
               <nldd-box>
                 <nldd-container layout="stack" gap="8" padding="16">
                   <nldd-text data-testid="repository-name">
-                    {{ providerLabel(repository.provider) }} -
-                    {{ repository.owner }}/{{ repository.repo }}
+                    <p>
+                      {{ providerLabel(repository.provider) }} -
+                      {{ repository.owner }}/{{ repository.repo }}
+                    </p>
                   </nldd-text>
                   <nldd-text size="sm">
-                    {{ repository.host }}
+                    <p>{{ repository.host }}</p>
                   </nldd-text>
                   <nldd-text size="sm" data-testid="repository-live-branch">
-                    {{
-                      t('publish.deploy.repo.liveBranch', {
-                        branch: repository.liveBranch ?? t('publish.deploy.repo.anyBranch'),
-                      })
-                    }}
+                    <p>
+                      {{
+                        t('publish.deploy.repo.liveBranch', {
+                          branch: repository.liveBranch ?? t('publish.deploy.repo.anyBranch'),
+                        })
+                      }}
+                    </p>
                   </nldd-text>
                   <nldd-text size="sm">
-                    {{
-                      t('publish.deploy.repo.linkedBy', {
-                        who: repository.createdBy || t('publish.deploy.repo.unknownWho'),
-                      })
-                    }}
+                    <p>
+                      {{
+                        t('publish.deploy.repo.linkedBy', {
+                          who: repository.createdBy || t('publish.deploy.repo.unknownWho'),
+                        })
+                      }}
+                    </p>
                   </nldd-text>
                   <nldd-banner
                     v-if="!repository.idsConfirmed"
@@ -818,7 +824,7 @@ toon logout
                 @input="formOwnerRepo = inputValue($event)"
               ></nldd-text-field>
               <nldd-text v-if="recognizedRepository" size="sm" data-testid="repository-recognized">
-                {{ recognizedRepository }}
+                <p>{{ recognizedRepository }}</p>
               </nldd-text>
               <nldd-validation-list>
                 <nldd-validation-item id="repository-owner-repo-required" required>
@@ -927,7 +933,7 @@ toon logout
           <nldd-box v-if="repository" data-testid="site-id-block">
             <nldd-container layout="stack" gap="12" padding="16">
               <nldd-container layout="stack" gap="4">
-                <nldd-text size="sm">{{ t('publish.deploy.siteId.label') }}</nldd-text>
+                <nldd-text size="sm"><p>{{ t('publish.deploy.siteId.label') }}</p></nldd-text>
                 <nldd-rich-text>
                   <p><code translate="no" data-testid="site-id">{{ repository.siteId }}</code></p>
                 </nldd-rich-text>
@@ -946,9 +952,9 @@ toon logout
 
               <!-- A status line, not a toast: it belongs to this button and
                    has to be announced when it appears after the copy too. -->
-              <nldd-text size="sm" role="status" data-testid="site-id-copy-notice">{{
+              <nldd-text size="sm" role="status" data-testid="site-id-copy-notice"><p>{{
                 siteIdNotice
-              }}</nldd-text>
+              }}</p></nldd-text>
 
               <!-- Also a status line: the sentence changes once the site id is
                    required, and that change has to be announced. -->

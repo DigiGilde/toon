@@ -181,7 +181,7 @@ function keyErrorText(): string {
             data-testid="done-address"
           >
             <nldd-container layout="stack" gap="4">
-              <nldd-text size="sm">{{ address.label }}</nldd-text>
+              <nldd-text size="sm"><p>{{ address.label }}</p></nldd-text>
               <!-- The size on the text: a link with a size of its own does not wrap,
                    and an address can be longer than the screen is wide. -->
               <nldd-text size="lg">
@@ -250,7 +250,7 @@ function keyErrorText(): string {
         <nldd-container layout="stack" gap="8">
           <SectionHeading :size="5" :text="t('page.done.visibility.heading')" />
           <nldd-text data-testid="done-visibility">
-            {{ accessSummary(site.access) }}
+            <p>{{ accessSummary(site.access) }}</p>
           </nldd-text>
           <nldd-link :href="`${sitePath}/access`" size="md" data-testid="done-visibility-change"
             >{{ t('page.done.visibility.change') }}</nldd-link

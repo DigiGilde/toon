@@ -462,7 +462,7 @@ describe('FeedbackSheet: the thread', () => {
     const wrapper = await opened('fb-2');
 
     const replies = wrapper.findAll('[data-testid="feedback-thread"] nldd-list-item');
-    expect(replies.map((reply) => reply.find('[slot="overline"]').text())).toEqual([
+    expect(replies.map((reply) => reply.find('nldd-text').text())).toEqual([
       `Siteteam, Bea Heerder, ${formatTimestamp('2026-07-18T07:30:00.000Z')}`,
       `Indiener, ${formatTimestamp('2026-07-18T08:10:00.000Z')}`,
     ]);
@@ -574,7 +574,7 @@ describe('FeedbackSheet: replying', () => {
     const thread = wrapper.findAll('[data-testid="feedback-thread"] nldd-list-item');
     expect(thread).toHaveLength(1);
     expect(thread[0]!.find('nldd-rich-text').text()).toBe('Dank je, we passen het aan.');
-    expect(thread[0]!.find('[slot="overline"]').text()).toMatch(/^Siteteam, Bea Heerder, /);
+    expect(thread[0]!.find('nldd-text').text()).toMatch(/^Siteteam, Bea Heerder, /);
     expect(wrapper.find('[data-testid="feedback-reply"]').attributes('value')).toBe('');
     expect(wrapper.find('nldd-notification[variant="success"]').attributes('text')).toBe('Reactie geplaatst');
     expect(wrapper.emitted('replied')).toEqual([['fb-1']]);
