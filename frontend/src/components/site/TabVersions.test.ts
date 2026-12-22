@@ -72,13 +72,7 @@ describe('TabVersions: states', () => {
     );
   });
 
-  it('renders the version list and its skeleton as box-tinted', async () => {
-    const loadWrapper = makeWrapper();
-    // Not finished loading: this is the skeleton behind the indicator.
-    expect(loadWrapper.find('[data-testid="versions-skeleton"]').attributes('appearance')).toBe(
-      'box-tinted',
-    );
-
+  it('renders the version list as box-tinted', async () => {
     const wrapper = makeWrapper();
     await untilIdle();
 
@@ -119,8 +113,14 @@ describe('TabVersions: states', () => {
     ).toBeUndefined();
   });
 
-  it('shows a static skeleton behind the delayed indicator while loading', async () => {
-    vi.stubGlobal('fetch', () => new Promise<Response>(() => {}));
+  it('shows the heading and the delayed indicator until the versions are in', async () => {
+    let answer: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    const real = globalThis.fetch;
+    vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+      await held;
+      return real(...args);
+    });
 
     const wrapper = makeWrapper();
     await untilIdle();
@@ -129,23 +129,13 @@ describe('TabVersions: states', () => {
     expect(indicator.exists()).toBe(true);
     // The default timing="delay" holds the indicator back 1000 ms; do not override.
     expect(indicator.attributes('timing')).toBeUndefined();
-
-    // The skeleton is inside it, so the indicator dims that rather than filling
-    // an empty screen; the heading and the list shape are already there.
-    const skeleton = indicator.find('[data-testid="versions-skeleton"]');
-    expect(skeleton.exists()).toBe(true);
-    expect(skeleton.attributes('aria-hidden')).toBe('true');
-    expect(skeleton.attributes('type')).toBe('form');
-    expect(skeleton.findAll('nldd-list-item')).toHaveLength(3);
     expect(wrapper.find('#heading-versions').exists()).toBe(true);
-  });
+    expect(wrapper.find('[data-testid="versions-list"]').exists()).toBe(false);
 
-  it('clears the skeleton once the versions are in', async () => {
-    const wrapper = makeWrapper();
+    answer();
     await untilIdle();
-
-    expect(wrapper.find('[data-testid="versions-skeleton"]').exists()).toBe(false);
     expect(wrapper.find('nldd-activity-indicator').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="versions-list"]').exists()).toBe(true);
   });
 
   it('names the row in the menu\'s accessible label', async () => {

@@ -104,15 +104,18 @@ async function publish(file: File): Promise<void> {
                   <nldd-text size="sm" data-testid="address-label">
                     {{ addressLabel }}
                   </nldd-text>
-                  <p class="address">
-                    <nldd-link
-                      :href="liveUrl"
-                      target="_blank"
-                      size="lg"
-                      data-testid="public-url"
-                      >{{ liveUrl }}</nldd-link
-                    >
-                  </p>
+                  <!-- The size on the text: a link with a size of its own does not wrap,
+                       and an address can be longer than the screen is wide. -->
+                  <nldd-text size="lg">
+                    <p>
+                      <nldd-link
+                        :href="liveUrl"
+                        target="_blank"
+                        data-testid="public-url"
+                        >{{ liveUrl }}</nldd-link
+                      >
+                    </p>
+                  </nldd-text>
                 </nldd-container>
 
                 <nldd-button-group orientation="horizontal">
@@ -172,12 +175,3 @@ async function publish(file: File): Promise<void> {
     </section>
   </nldd-container>
 </template>
-
-<style scoped>
-/* A site address is a long, unbreakable string; without this it runs past the
-   margin on a narrow screen (measured at 390 px). */
-.address {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-</style>

@@ -52,11 +52,13 @@ async function copy(text: string, copied: string, fallback: string): Promise<voi
   <nldd-container layout="stack" gap="16">
     <nldd-container layout="stack" gap="4">
       <nldd-text size="sm">{{ t('site.secretLink.withCode') }}</nldd-text>
-      <p class="address">
-        <nldd-link :href="fullLink" target="_blank" :data-testid="`${prefix}-link`">{{
-          fullLink
-        }}</nldd-link>
-      </p>
+      <nldd-text>
+        <p>
+          <nldd-link :href="fullLink" target="_blank" :data-testid="`${prefix}-link`">{{
+            fullLink
+          }}</nldd-link>
+        </p>
+      </nldd-text>
       <nldd-text size="sm">
         {{ t('site.secretLink.withCode.hint') }}
       </nldd-text>
@@ -79,16 +81,20 @@ async function copy(text: string, copied: string, fallback: string): Promise<voi
 
     <nldd-container layout="stack" gap="4">
       <nldd-text size="sm">{{ t('site.secretLink.withoutCode') }}</nldd-text>
-      <p class="address">
-        <nldd-link
-          :href="linkWithoutCode"
-          target="_blank"
-          :data-testid="`${prefix}-link-without-code`"
-          >{{ linkWithoutCode }}</nldd-link
-        >
-      </p>
+      <nldd-text>
+        <p>
+          <nldd-link
+            :href="linkWithoutCode"
+            target="_blank"
+            :data-testid="`${prefix}-link-without-code`"
+            >{{ linkWithoutCode }}</nldd-link
+          >
+        </p>
+      </nldd-text>
       <nldd-text size="sm">{{ t('site.secretLink.code') }}</nldd-text>
-      <p class="address code" :data-testid="`${prefix}-code`">{{ code }}</p>
+      <nldd-text>
+        <p><code :data-testid="`${prefix}-code`">{{ code }}</code></p>
+      </nldd-text>
       <nldd-text size="sm">
         {{ t('site.secretLink.withoutCode.hint') }}
       </nldd-text>
@@ -127,16 +133,3 @@ async function copy(text: string, copied: string, fallback: string): Promise<voi
     <CopyNotice :text="notice" :data-testid="`${prefix}-notice`" />
   </nldd-container>
 </template>
-
-<style scoped>
-/* A secret link and its code are long, unbreakable strings; without this they
-   run past the margin on a narrow screen. */
-.address {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.code {
-  font-family: var(--primitives-font-family-monospace, monospace);
-}
-</style>
