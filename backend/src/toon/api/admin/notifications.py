@@ -2,9 +2,11 @@
 choice per site, per group and on the profile, and the Mattermost webhook of a
 site or a group (docs/design.md §16.16).
 
-Session only, CSRF on every write. A webhook URL is a secret: it goes in and
-never comes out. A read says whether one is set and on which host, the audit
-log records the host and never the URL, and a refusal never quotes it.
+Session only, CSRF on every write, except that the CLI token of `toon login`
+reads and sets the webhook of a site (`toon site mattermost`). A webhook URL is
+a secret: it goes in and never comes out. A read says whether one is set and on
+which host, the audit log records the host and never the URL, and a refusal
+never quotes it.
 """
 
 from __future__ import annotations
@@ -14,8 +16,9 @@ import time
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import Annotated
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from pydantic import ConfigDict, Field
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -23,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
 from toon.api.admin.contract import (
+    _ERROR_CLI_TOKEN,
     _ERROR_CSRF,
     _ERROR_GROUP,
     _ERROR_GROUP_ROLE,
@@ -31,7 +35,8 @@ from toon.api.admin.contract import (
     _deleted,
     _errors,
 )
-from toon.api.admin.dependencies import ActiveMember, Csrf, Db
+from toon.api.admin.dependencies import ActiveMember, Creator, Csrf, Db, require_creator, require_member_or_cli
+from toon.api.admin.feedback.routes import _FEEDBACK_CLI_RULE
 from toon.api.admin.lookup import _audit, _group_with_role, _site_with_role
 from toon.api.docs import TAG_FEEDBACK
 from toon.api.errors import ApiError, locale_from_request
@@ -106,7 +111,7 @@ class FeedbackEmailSetting(ApiModel):
     )
 
 
-class WebhookBody(SessionBody):
+class WebhookBody(ApiModel):
     """A Mattermost incoming webhook. The URL is a secret: Toon never shows it again."""
 
     model_config = ConfigDict(
@@ -137,6 +142,10 @@ class WebhookBody(SessionBody):
         ),
         examples=["nl"],
     )
+
+
+class GroupWebhookBody(WebhookBody, SessionBody):
+    """The Mattermost incoming webhook of a group. The URL is a secret: Toon never shows it again."""
 
 
 class FeedbackWebhookOut(ApiModel):
@@ -593,7 +602,7 @@ def add_routes(router: APIRouter) -> None:
         ),
     )
     async def set_group_feedback_webhook(
-        request: Request, group_slug: str, body: WebhookBody, _csrf: Csrf, member: ActiveMember, db: Db
+        request: Request, group_slug: str, body: GroupWebhookBody, _csrf: Csrf, member: ActiveMember, db: Db
     ) -> FeedbackWebhookOut:
         group = await _group_with_role(db, member, group_slug, Role.ADMIN)
         host, language = await _store_hook(request, db, member, body, "group_id", group.id)
@@ -668,14 +677,19 @@ def add_routes(router: APIRouter) -> None:
             "the site has one and whether the group has one, with their hosts. The URL itself is never "
             "returned.\n\n"
             f"{_WEBHOOK_RULE}\n\n"
-            "**Who can call this:** effective site role `admin`."
+            f"{_FEEDBACK_CLI_RULE}\n\n"
+            "**Who can call this:** effective site role `admin`, with an admin session or the CLI token."
         ),
-        responses=_errors(_ERROR_SITE_ROLE, _ERROR_SITE),
+        responses=_errors(_ERROR_CLI_TOKEN, _ERROR_SITE_ROLE, _ERROR_SITE),
     )
     async def site_feedback_webhook(
-        request: Request, group_slug: str, site_slug: str, member: ActiveMember, db: Db
+        request: Request,
+        group_slug: str,
+        site_slug: str,
+        reader: Annotated[Creator, Depends(require_member_or_cli)],
+        db: Db,
     ) -> FeedbackWebhookOut:
-        group, site = await _site_with_role(db, member, group_slug, site_slug, Role.ADMIN)
+        group, site = await _site_with_role(db, reader.member, group_slug, site_slug, Role.ADMIN)
         return _webhook_out(
             request,
             await _hook(db, FeedbackWebhook.site_id, site.id),
@@ -691,10 +705,16 @@ def add_routes(router: APIRouter) -> None:
             "Sets or replaces the incoming webhook this site posts new feedback to, instead of its group's. "
             "Toon checks the URL against the hosts the operator allows, now and before every post.\n\n"
             f"{_WEBHOOK_RULE}\n\n"
-            "**Who can call this:** effective site role `admin`, with a valid CSRF header."
+            f"{_FEEDBACK_CLI_RULE}\n\n"
+            "**Who can call this:** effective site role `admin`, with a valid CSRF header or the CLI token."
         ),
         responses=_errors(
-            _ERROR_CSRF, _ERROR_SITE_ROLE, _ERROR_SITE, _ERROR_WEBHOOKS_UNAVAILABLE, _ERROR_WEBHOOK_URL
+            _ERROR_CSRF,
+            _ERROR_CLI_TOKEN,
+            _ERROR_SITE_ROLE,
+            _ERROR_SITE,
+            _ERROR_WEBHOOKS_UNAVAILABLE,
+            _ERROR_WEBHOOK_URL,
         ),
     )
     async def set_site_feedback_webhook(
@@ -702,17 +722,18 @@ def add_routes(router: APIRouter) -> None:
         group_slug: str,
         site_slug: str,
         body: WebhookBody,
-        _csrf: Csrf,
-        member: ActiveMember,
+        creator: Annotated[Creator, Depends(require_creator)],
         db: Db,
     ) -> FeedbackWebhookOut:
+        member = creator.member
         group, site = await _site_with_role(db, member, group_slug, site_slug, Role.ADMIN)
         host, language = await _store_hook(request, db, member, body, "site_id", site.id)
         await _audit(
             request,
             member,
             "site_feedback_webhook",
-            {"group": group_slug, "site": site_slug, "host": host, "language": language.value, "set": True},
+            {"group": group_slug, "site": site_slug, "host": host, "language": language.value, "set": True}
+            | creator.audit_refs(),
         )
         return _webhook_out(
             request,

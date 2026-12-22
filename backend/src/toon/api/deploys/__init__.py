@@ -13,10 +13,10 @@ Auth on a deploy and a teardown is one of three:
 
 Bearer is accepted on these three endpoints, the two CLI session endpoints and,
 with a CLI token only, on the admin routes that create a group or a site, link
-a repository, turn a site's shielding on or off, or read, mark or answer
-feedback (`accepts_bearer`), and nowhere
-else: `BearerOutsideDeploysMiddleware` rejects any other request carrying a
-Bearer Authorization header with a 401.
+a repository, turn a site's shielding on or off, read, mark or answer
+feedback, or read or set a site's Mattermost webhook (`accepts_bearer`), and
+nowhere else: `BearerOutsideDeploysMiddleware` rejects any other request
+carrying a Bearer Authorization header with a 401.
 main.py registers router and middleware; the app supplies on app.state:
 settings, session_factory, session_store, content_store and audit_log.
 

@@ -25,7 +25,8 @@ GROUP_CREATE_PATH = "/-/api/v1/groups"
 _SITE_CREATE_PATH_RE = re.compile(r"^/-/api/v1/groups/[^/]+/sites\Z")
 _REPOSITORY_LINK_PATH_RE = re.compile(r"^/-/api/v1/sites/[^/]+/[^/]+/repository\Z")
 _SHIELDING_PATH_RE = re.compile(r"^/-/api/v1/sites/[^/]+/[^/]+/sandbox\Z")
-# Deleting a feedback item and the feedback settings stay session only.
+# Deleting a feedback item, the feedback settings, removing a webhook and a
+# group's webhook stay session only.
 _FEEDBACK_PATH = r"^/-/api/v1/sites/[^/]+/[^/]+/feedback"
 _FEEDBACK_CLI_ENDPOINTS = (
     ("GET", re.compile(_FEEDBACK_PATH + r"\Z")),
@@ -33,6 +34,8 @@ _FEEDBACK_CLI_ENDPOINTS = (
     ("GET", re.compile(_FEEDBACK_PATH + r"/[^/]+/screenshot\Z")),
     ("PUT", re.compile(_FEEDBACK_PATH + r"/[^/]+/status\Z")),
     ("POST", re.compile(_FEEDBACK_PATH + r"/[^/]+/replies\Z")),
+    ("GET", re.compile(_FEEDBACK_PATH + r"-webhook\Z")),
+    ("PUT", re.compile(_FEEDBACK_PATH + r"-webhook\Z")),
 )
 # Takes a CI ID token and nothing else (api/deploys/feedback_counts.py).
 _FEEDBACK_COUNTS_PATH_RE = re.compile(r"^/-/api/v1/sites/[^/]+/[^/]+/feedback-counts\Z")
