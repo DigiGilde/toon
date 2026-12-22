@@ -1173,6 +1173,8 @@ _OPENED = frozenset(
         ("GET", f"{BASE}/sites/x/x/feedback/x/screenshot"),
         ("PUT", f"{BASE}/sites/x/x/feedback/x/status"),
         ("POST", f"{BASE}/sites/x/x/feedback/x/replies"),
+        ("GET", f"{BASE}/sites/x/x/feedback-webhook"),
+        ("PUT", f"{BASE}/sites/x/x/feedback-webhook"),
     }
 )
 
@@ -1203,8 +1205,8 @@ async def test_a_valid_cli_token_on_any_other_admin_route_is_refused(client, fac
     assert response.headers["WWW-Authenticate"] == WWW_AUTHENTICATE
     assert body["detail"] == (
         "Bearer authentication is accepted only on the deploy and CLI endpoints, for creating a group or site, "
-        "for linking a repository, for turning a site's shielding on or off and for reading, marking and "
-        "answering feedback."
+        "for linking a repository, for turning a site's shielding on or off, for reading, marking and "
+        "answering feedback and for reading and setting a site's Mattermost webhook."
     )
 
 
@@ -1389,6 +1391,15 @@ class TestNeighbouringRoutesStayShut:
             ("PUT", f"{BASE}/sites/team/docs/extra/sandbox"),
             ("PUT", f"{BASE}/groups/team/sandbox"),
             ("PUT", f"{BASE}/sites/team/docs/external-sources"),
+            ("DELETE", f"{BASE}/sites/team/docs/feedback-webhook"),
+            ("POST", f"{BASE}/sites/team/docs/feedback-webhook"),
+            ("PUT", f"{BASE}/sites/team/docs/feedback-webhook/"),
+            ("PUT", f"{BASE}/sites/team/docs/feedback-webhook%0A"),
+            ("PUT", f"{BASE}/sites/team/docs/feedback/x/feedback-webhook"),
+            ("GET", f"{BASE}/groups/team/feedback-webhook"),
+            ("PUT", f"{BASE}/groups/team/feedback-webhook"),
+            ("DELETE", f"{BASE}/groups/team/feedback-webhook"),
+            ("PUT", f"{BASE}/sites/team/docs/feedback-email"),
         ],
     )
     async def test_the_opened_paths_open_only_for_their_exact_method_and_shape(
