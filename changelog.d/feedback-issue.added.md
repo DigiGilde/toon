@@ -1,0 +1,1 @@
+- The `actions/feedback` action keeps one GitHub issue up to date with how much feedback on a site is open, on the live site and per preview, in numbers only.

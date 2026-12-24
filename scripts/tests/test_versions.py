@@ -34,6 +34,7 @@ class TestShippedPaths:
             "plugin/skills/toon-publish/SKILL.md",
             "plugin/.claude-plugin/plugin.json",
             "actions/publish/action.yml",
+            "actions/feedback/action.yml",
         ],
     )
     def test_what_ends_up_in_a_release_counts(self, path):

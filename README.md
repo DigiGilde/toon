@@ -280,6 +280,9 @@ anywhere else. Pin the action to a commit SHA, not to a branch or a tag.
 The full workflow in `docs/publishing.md` adds a preview per pull request
 and its clean-up, and shows the Forgejo variant.
 
+A second action, `actions/feedback/`, keeps one GitHub issue up to date
+with how much feedback on the site is open (`docs/publishing.md` §10).
+
 ## Publishing with Claude Code
 
 The Claude Code plugin in `plugin/` lets Claude do the publishing with
@@ -362,7 +365,8 @@ preview project: production follows the release tags
   `toon` command. Its dependencies are httpx and keyring, and it shares no
   code with the backend. `cli/tests/` is its suite (`just test-cli`).
 - `actions/publish/`: the composite action for GitHub Actions and
-  Forgejo Actions that calls that CLI. `plugin/` is the Claude Code
+  Forgejo Actions that calls that CLI, and `actions/feedback/` the one that
+  reports open feedback in a GitHub issue. `plugin/` is the Claude Code
   plugin for the same job, with the `toon-publish` skill and its
   evals; `.claude-plugin/marketplace.json` offers it for installation.
 - The app serves content and the admin SPA itself (`FileResponse` with
