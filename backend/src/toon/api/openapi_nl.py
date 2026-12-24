@@ -2451,6 +2451,82 @@ NL: Final[dict[str, str]] = {
         "Niet gevonden. Onbekende groep (`UNKNOWN_GROUP`), onbekende site (`UNKNOWN_SITE`), of dit site heeft geen "
         "preview met deze ref (`UNKNOWN_PREVIEW`)."
     ),
+    "Open feedback in numbers, for CI": "Openstaande feedback in aantallen, voor CI",
+    "How many items are open on the live site and per preview.": (
+        "Hoeveel items er openstaan op de live site en per preview."
+    ),
+    (
+        "How much feedback on this site still waits for the site team: the items with status `new` and `seen`, on the "
+        "live site and per preview. Numbers alone, so a workflow can put them in an issue of a public repository: no "
+        "text, page, submitter or time is in the answer. Reading the feedback itself takes a role on the site.\n"
+        "\n"
+        "**Who can call this:** only a CI ID token from GitHub or Forgejo Actions (`Authorization: Bearer <JWT>`) from "
+        "the repository linked to this site, from any event and any branch, with the same audience as for a deploy. A "
+        "CLI token and an admin session are refused: a member reads the counts with the feedback itself, at "
+        "`GET /sites/{groupSlug}/{siteSlug}/feedback`."
+    ): (
+        "Hoeveel feedback op deze site nog op het siteteam wacht: de items met status `new` en `seen`, op de live site "
+        "en per preview. Alleen aantallen, zodat een workflow ze in een issue van een openbare repository kan zetten: "
+        "er staat geen tekst, pagina, indiener of tijdstip in het antwoord. De feedback zelf lezen vraagt een rol op "
+        "de site.\n"
+        "\n"
+        "**Wie mag dit aanroepen:** alleen een CI-ID-token van GitHub of Forgejo Actions (`Authorization: Bearer "
+        "<JWT>`) van de repository die aan deze site gekoppeld is, vanaf elk event en elke branch, met dezelfde "
+        "audience als bij een deploy. Een CLI-token en een beheersessie worden geweigerd: een lid leest de aantallen "
+        "bij de feedback zelf, op `GET /sites/{groupSlug}/{siteSlug}/feedback`."
+    ),
+    (
+        "Not authenticated. No bearer token was sent (`NO_AUTHENTICATION`), it is not a CI ID token "
+        "(`TOKEN_INVALID`), or the CI token is refused: it does not come from GitHub or a configured Forgejo "
+        "(`CI_ISSUER_UNKNOWN`), the signature is invalid or the token is expired, not yet valid or used before "
+        "(`CI_TOKEN_INVALID`), or its audience is wrong or names a site that the token's repository is not linked to, "
+        "whatever the address (`CI_AUDIENCE_MISMATCH`). The response then carries `WWW-Authenticate: Bearer`."
+    ): (
+        "Niet geauthenticeerd. Er is geen bearer-token meegestuurd (`NO_AUTHENTICATION`), het is geen CI-ID-token "
+        "(`TOKEN_INVALID`), of het CI-token wordt geweigerd: het komt niet van GitHub of een geconfigureerde Forgejo "
+        "(`CI_ISSUER_UNKNOWN`), de handtekening klopt niet of het token is verlopen, nog niet geldig of al gebruikt "
+        "(`CI_TOKEN_INVALID`), of de audience klopt niet of noemt een site waaraan de repository van het token niet "
+        "gekoppeld is, ongeacht het adres (`CI_AUDIENCE_MISMATCH`). Het antwoord draagt dan `WWW-Authenticate: Bearer`."
+    ),
+    (
+        "Forbidden. The repository is not linked to this site (`CI_REPOSITORY_NOT_TRUSTED`), or the token names no "
+        "site id while the link of this site requires one (`CI_SITE_ID_REQUIRED`)."
+    ): (
+        "Geen toegang. De repository is niet aan deze site gekoppeld (`CI_REPOSITORY_NOT_TRUSTED`), of het token noemt "
+        "geen site-id terwijl de koppeling van deze site er een eist (`CI_SITE_ID_REQUIRED`)."
+    ),
+    (
+        "Conflict. The token is bound to a site that is not at this address, and the token's repository is linked to "
+        "that site (`SITE_MOVED`). The `detail` names the current address of that site."
+    ): (
+        "Conflict. Het token is gebonden aan een site die niet op dit adres staat, en de repository van het token is "
+        "aan die site gekoppeld (`SITE_MOVED`). De `detail` noemt het huidige adres van die site."
+    ),
+    "How many open feedback items there are, per status.": "Hoeveel openstaande feedbackitems er zijn, per status.",
+    "Items nobody of the site team has marked seen yet.": (
+        "Items die nog niemand van het siteteam als gezien heeft gemarkeerd."
+    ),
+    "Items marked seen and not yet resolved.": "Items die gezien zijn en nog niet afgehandeld.",
+    "The open feedback given on one preview.": "De openstaande feedback die op één preview is gegeven.",
+    "Ref of the preview: `pr-` and a number.": "Ref van de preview: `pr-` en een nummer.",
+    "The open feedback of a site in numbers, without anything a visitor wrote.": (
+        "De openstaande feedback van een site in aantallen, zonder iets wat een bezoeker schreef."
+    ),
+    "The open items given on the live site.": "De openstaande items die op de live site zijn gegeven.",
+    (
+        "The open items per preview whose ref is `pr-` and a number, highest number first, also once that preview is "
+        "gone. A preview without open items is not in the list."
+    ): (
+        "De openstaande items per preview waarvan de ref `pr-` en een nummer is, hoogste nummer eerst, ook als die "
+        "preview er niet meer is. Een preview zonder openstaande items staat niet in de lijst."
+    ),
+    (
+        "The open items given on every other preview together. Their refs are left out: a member may have chosen one "
+        "that the readers of the repository should not see."
+    ): (
+        "De openstaande items op alle andere previews samen. Hun refs ontbreken: een lid kan er een gekozen hebben die "
+        "de lezers van de repository niet horen te zien."
+    ),
     "Feedback on a site": "Feedback op een site",
     (
         "The feedback that visitors gave on the pages of this site, newest first, together with how many items the "
@@ -4098,13 +4174,13 @@ NL: Final[dict[str, str]] = {
         "A CI ID token (JWT from GitHub or Forgejo Actions, with the admin URL as audience) or a CLI token "
         "`tooncli_...` from `toon login`. Paste the whole token under Authorize. Only the deploy endpoints and the CLI "
         "session endpoints accept it, and, with a CLI token only, creating a group, creating a site, linking a "
-        "repository and reading, marking and answering feedback; anywhere else a Bearer header yields 401, even when "
-        "the token is valid."
+        "repository and reading, marking and answering feedback; the counts of open feedback take a CI ID token "
+        "only. Anywhere else a Bearer header yields 401, even when the token is valid."
     ): (
         "Een CI-ID-token (JWT van GitHub of Forgejo Actions, audience de beheer-URL) of een CLI-token `tooncli_...` "
         "uit `toon login`. Plak het hele token achter Authorize. Alleen de deploy-endpoints en de CLI-sessie-endpoints "
         "accepteren het, en, alleen met een CLI-token, het aanmaken van een groep, het aanmaken van een site, het "
-        "koppelen van een repository en het lezen, markeren en beantwoorden van feedback; elders levert een "
-        "Bearer-header 401, ook als het token geldig is."
+        "koppelen van een repository en het lezen, markeren en beantwoorden van feedback; de aantallen openstaande "
+        "feedback nemen alleen een CI-ID-token aan. Elders levert een Bearer-header 401, ook als het token geldig is."
     ),
 }
