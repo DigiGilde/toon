@@ -3914,6 +3914,45 @@ def test_publish_writes_the_access_beside_the_url(
 
 
 @pytest.mark.parametrize(
+    ("refused", "words"),
+    [
+        (["modules"], "loads its own module scripts. "),
+        (["fonts"], "loads its own web fonts. "),
+        (["fonts", "new\x1b[31m", "modules"], "loads its own module scripts and web fonts. "),
+        (["new"], None),
+        ([], None),
+        ("modules", None),
+        (None, None),
+    ],
+)
+def test_publish_says_what_the_shielding_refuses(
+    stub_server, host, dist_folder, token_env, capsys, refused, words
+):
+    """The deploy went through, so this stays a warning: only the kinds this
+    CLI knows, and never the server's own text."""
+    stub_server.responder = _json_responder(
+        201,
+        {
+            "versionId": "00000000-0000-0000-0000-000000000000",
+            "url": "https://toon.example/team-aurora/website/",
+            "shieldingRefuses": refused,
+        },
+    )
+
+    code = cli.main(["publish", str(dist_folder), "--host", host, "--site", "team-aurora/website"])
+
+    captured = capsys.readouterr()
+    assert code == 0
+    assert captured.out == "00000000-0000-0000-0000-000000000000\n"
+    if words is None:
+        assert "Warning" not in captured.err
+    else:
+        assert words in captured.err
+        assert f"'toon site shielding team-aurora/website --off --host {host}'" in captured.err
+        assert "\x1b" not in captured.err
+
+
+@pytest.mark.parametrize(
     "access",
     [
         {"base": "site_team\nversion-id=evil", "keys": False, "invitees": False},

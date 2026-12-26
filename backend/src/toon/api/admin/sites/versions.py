@@ -10,6 +10,7 @@ from fastapi import APIRouter, Request
 from pydantic import Field
 from sqlalchemy import select
 
+from toon.access.gate import effective_access
 from toon.api.admin.common import _timestamp_schema
 from toon.api.admin.contract import _ERROR_CSRF, _ERROR_SITE, _ERROR_SITE_ROLE, _errors
 from toon.api.admin.dependencies import ActiveMember, Csrf, Db
@@ -20,7 +21,9 @@ from toon.api.docs import TAG_VERSIONS
 from toon.api.errors import ApiError
 from toon.api.schema import ApiModel, iso_utc
 from toon.constants import Role
+from toon.ingest import shielding
 from toon.ingest.service import IngestError, IngestService
+from toon.ingest.shielding import Refused
 from toon.ingest.store import version_ref
 from toon.models.identity import Member
 from toon.models.publication import Site, Version, VersionTarget
@@ -67,6 +70,19 @@ class VersionOut(ApiModel):
         default=None, description="Time of the deploy.", json_schema_extra=_timestamp_schema()
     )
     is_live: bool = Field(description="Whether this version is currently the live version of the site.")
+
+
+class SiteShieldingOut(ApiModel):
+    """What the shielding from other sites refuses of the live version."""
+
+    refused: list[Refused] = Field(
+        description=(
+            "`modules` when the pages load module scripts of their own, `fonts` when they load web fonts of "
+            "their own. Empty when the site is public or not shielded, when nothing is live, or when nothing "
+            "is refused."
+        ),
+        examples=[["modules"]],
+    )
 
 
 class SiteStorageOut(ApiModel):
@@ -161,6 +177,31 @@ def add_routes(router: APIRouter) -> None:
         return [
             _version_json(version, group_slug, site, deployer=deployer) for version, deployer in rows
         ]
+
+    @router.get(
+        "/sites/{group_slug}/{site_slug}/shielding",
+        tags=[TAG_VERSIONS],
+        summary="What the shielding refuses of the live version",
+        response_description="The kinds of files that do not load.",
+        description=(
+            "On a site that is shielded from other sites and not public, the browser refuses the module scripts "
+            "and web fonts of the site itself. This says whether the live version uses them, so an admin can "
+            "decide to turn the shielding off or make the site public. Found in the HTML and CSS, so a script "
+            "that needs browser storage is not reported.\n\n"
+            "**Who can call this:** effective site role `reader` or higher."
+        ),
+        responses=_errors(_ERROR_SITE_ROLE, _ERROR_SITE),
+    )
+    async def site_shielding(
+        request: Request, group_slug: str, site_slug: str, member: ActiveMember, db: Db
+    ) -> SiteShieldingOut:
+        _, site = await _site_with_role(db, member, group_slug, site_slug, Role.READER)
+        if site.live_version_id is None:
+            return SiteShieldingOut(refused=[])
+        store = request.app.state.content_store
+        return SiteShieldingOut(
+            refused=await shielding.refused(store, site, effective_access(site, None), site.live_version_id)
+        )
 
     @router.get(
         "/sites/{group_slug}/{site_slug}/storage",

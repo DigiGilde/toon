@@ -39,6 +39,18 @@ export const siteEn: Record<keyof typeof siteNl, string> = {
   'site.overview.published.title': 'Version published',
   'site.overview.published.detail': 'The new version is live now.',
 
+  // -- What the shielding refuses ---------------------------------------------
+  'site.shielding.title': 'Part of this site does not load',
+  'site.shielding.modules':
+    'The site is shielded from other sites and not public. The browser then refuses the module scripts of the site itself, so a page can stay blank or not respond.',
+  'site.shielding.fonts':
+    'The site is shielded from other sites and not public. The browser then refuses the fonts of the site itself, so text looks different.',
+  'site.shielding.both':
+    'The site is shielded from other sites and not public. The browser then refuses the module scripts and fonts of the site itself, so a page can stay blank or look different.',
+  'site.shielding.choice':
+    'An administrator of the site can turn the shielding off, if you trust the content, or make the site public, if everyone may see it.',
+  'site.shielding.action': 'To Access',
+
   // -- Previews tab ---------------------------------------------------------
   'site.previews.loading': 'Loading previews',
   'site.previews.heading': 'Previews',
