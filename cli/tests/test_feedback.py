@@ -198,6 +198,23 @@ def test_clean_block_keeps_newline_and_tab_and_drops_the_rest():
     assert cli._clean_block(f"{JOINED_EMOJI}\N{WORD JOINER}\n{ZWNJ_WORD}") == f"{JOINED_EMOJI}\n{ZWNJ_WORD}"
 
 
+@pytest.mark.parametrize("text", ["a ##[add-mask]b", "a ##\N{ZERO WIDTH SPACE}[add-mask]b"])
+def test_server_text_holds_no_log_command(text):
+    assert cli._clean(text) == "a ## [add-mask]b"
+    assert cli._clean_block(text) == "a ## [add-mask]b"
+
+
+def test_the_json_output_holds_no_log_command_and_keeps_the_text(stub_server, host, token_env, capsys):
+    comment = "see ##[add-mask]b"
+    _router(stub_server, {("GET", f"{BASE}/{_uid(1)}"): _json(200, _detail(1, comment=comment))})
+
+    assert _run(host, "show", _uid(1), "--site", SITE, "--json") == 0
+
+    out = capsys.readouterr().out
+    assert "##[" not in out
+    assert comment in json.dumps(json.loads(out))
+
+
 def test_clean_block_caps_at_5000_with_a_visible_marker():
     assert cli._clean_block("x" * 5000) == "x" * 5000
     assert cli._clean_block("x" * 5001) == "x" * 5000 + "\n(truncated)"
