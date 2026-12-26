@@ -65,6 +65,8 @@ class AccessDecision:
     # decision so serving looks nothing up again.
     storage_ref: str | None = None
     external_sources: bool = False
+    # Set on a login redirect too: serving refuses another site's page before
+    # it sends anyone to the login.
     sandbox: bool = False
     # Set on an allow only: a refusal names no site.
     site_id: uuid.UUID | None = None
@@ -102,5 +104,5 @@ def neutral_404(reason_code: str) -> AccessDecision:
     return AccessDecision(DecisionKind.NEUTRAL_404, None, None, reason_code)
 
 
-def login_redirect(access: AccessPolicy) -> AccessDecision:
-    return AccessDecision(DecisionKind.LOGIN_REDIRECT, None, access, REASON_LOGIN_REQUIRED)
+def login_redirect(access: AccessPolicy, *, sandbox: bool) -> AccessDecision:
+    return AccessDecision(DecisionKind.LOGIN_REDIRECT, None, access, REASON_LOGIN_REQUIRED, sandbox=sandbox)

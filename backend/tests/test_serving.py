@@ -2079,6 +2079,79 @@ class TestForeignSubresource:
         assert rows[0].refs["referer_present"] is False
 
 
+class TestForeignSubresourceOnAShieldedSite:
+    """The pages of a shielded site have an opaque origin, so what they load
+    arrives as `cross-site`, measured in Chrome, Firefox and WebKit. A
+    `same-origin` subresource request therefore always comes from another
+    page, whatever `Referer` it carries.
+    """
+
+    REFERERS: ClassVar[dict[str, str | None]] = {
+        "own page": f"{BASE_URL}/aurora/intern/",
+        "another site": f"{BASE_URL}/aurora/site/",
+        "none": None,
+    }
+
+    @pytest_asyncio.fixture(autouse=True)
+    async def _shielded(self, environment):
+        async with environment.factory() as db:
+            for site in await db.scalars(select(Site).where(Site.slug.in_(["intern", "geheim", "site"]))):
+                site.sandbox = True
+            await db.commit()
+
+    @staticmethod
+    def _headers(referer: str | None, dest: str = "empty") -> dict[str, str]:
+        headers = {"Sec-Fetch-Site": "same-origin", "Sec-Fetch-Dest": dest}
+        return headers if referer is None else {**headers, "Referer": referer}
+
+    @pytest.mark.parametrize("referer", REFERERS.values(), ids=REFERERS.keys())
+    @pytest.mark.parametrize("dest", ["empty", "script", "style", "image", "worker"])
+    async def test_a_same_origin_request_is_refused_whatever_the_referer(self, client, environment, referer, dest):
+        set_content_session_cookie(client, environment.app, sub="willekeurige-kijker", sites=("/aurora/intern/",))
+        reference = await client.get("/aurora/bestaat-niet/")
+        response = await client.get("/aurora/intern/stijl.css", headers=self._headers(referer, dest))
+        assert response.status_code == 404
+        assert response.content == reference.content
+        assert _header_list(response) == _header_list(reference)
+        rows = await _audit_rows(environment)
+        assert "FOREIGN_SUBRESOURCE" in [row.reason_code for row in rows]
+
+    async def test_a_secret_link_opens_nothing_for_such_a_request(self, client, environment):
+        await client.get(f"/aurora/geheim/?key={environment.world.key_plain}")
+        response = await client.get("/aurora/geheim/", headers=self._headers(f"{BASE_URL}/aurora/geheim/"))
+        assert response.status_code == 404
+
+    async def test_a_version_view_is_guarded_although_the_site_is_public(self, client, environment):
+        set_content_session_cookie(client, environment.app, sub="lid-actief", sites=("/aurora/site/",))
+        path = f"/aurora/site/_version/{environment.world.site_live_id}/"
+        assert (await client.get(path, headers=self._headers(f"{BASE_URL}/aurora/site/"))).status_code == 404
+        assert (await client.get(path)).status_code == 200
+
+    async def test_an_anonymous_request_gets_the_same_404_and_no_login_redirect(self, client):
+        """The answer may not depend on the session, or it would say who has
+        one."""
+        reference = await client.get("/aurora/bestaat-niet/")
+        response = await client.get("/aurora/intern/", headers=self._headers(f"{BASE_URL}/aurora/intern/"))
+        assert response.status_code == 404
+        assert response.content == reference.content
+        assert _header_list(response) == _header_list(reference)
+
+    async def test_public_content_is_untouched(self, client):
+        response = await client.get("/aurora/site/", headers=self._headers(f"{BASE_URL}/aurora/intern/"))
+        assert response.status_code == 200
+
+    async def test_a_link_from_another_site_keeps_working(self, client, environment):
+        set_content_session_cookie(client, environment.app, sub="willekeurige-kijker", sites=("/aurora/intern/",))
+        response = await client.get(
+            "/aurora/intern/", headers=self._headers(f"{BASE_URL}/aurora/site/", dest="document")
+        )
+        assert response.status_code == 200
+
+    async def test_a_client_without_fetch_metadata_is_not_turned_away(self, client, environment):
+        set_content_session_cookie(client, environment.app, sub="willekeurige-kijker", sites=("/aurora/intern/",))
+        assert (await client.get("/aurora/intern/stijl.css")).status_code == 200
+
+
 class Test404Html:
     async def test_authorized_visitor_gets_root_404_html(self, client, environment):
         response = await client.get("/aurora/site/bestaat-niet")

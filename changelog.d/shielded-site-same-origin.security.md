@@ -1,0 +1,1 @@
+- A site with "Shield from other sites" on now refuses every request for its non-public files that comes from a page of another site, also when that other site has its shielding off.

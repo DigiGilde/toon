@@ -230,7 +230,7 @@ async def _assess(
     # Anonymous, and no secret link got them in.
     if access.login_can_help:
         if login_redirect_allowed:
-            return login_redirect(access)
+            return login_redirect(access, sandbox=bool(site.sandbox))
         return neutral_404(REASON_NO_ACCESS)
     # Only secret links could have helped here, so a key that was handed in and
     # refused is the one thing worth distinguishing from "nothing was tried".

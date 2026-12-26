@@ -163,16 +163,21 @@ def _referer_within_site(request: Request, group: str, site: str) -> bool:
     return parts.path.startswith(sessions.site_prefix(group, site))
 
 
-def _foreign_subresource(request: Request, group: str, site: str) -> bool:
+def _foreign_subresource(request: Request, group: str, site: str, *, shielded: bool) -> bool:
     """Whether this is a subresource request made by another site's page.
 
     Every site of every group is served from one hostname under a path prefix,
     so a page that runs its own JavaScript can `fetch()` any other site on the
     same origin. The site-scoped session cookie is what takes the visitor's
     credentials out of such a request; this check stays beside it as a second
-    line, and holds where a request carries a credential of its own: non-public
-    content goes to a subresource request only when `Referer` puts it inside
-    the same `/{group}/{site}/`. The durable fix is an origin per site.
+    line, and holds where a request carries a credential of its own.
+
+    A shielded site needs no `Referer` for this: its pages have an opaque
+    origin, so their own requests arrive as `cross-site`, and a `same-origin`
+    one always comes from another page. Without the shielding both look the
+    same, and `Referer` has to put the request inside `/{group}/{site}/`,
+    which is no boundary between unshielded sites (design.md §5.10). The
+    durable fix is an origin per site.
 
     Top-level navigation is untouched: following a link from one site to
     another is something the visitor does and sees. So is a request that
@@ -184,7 +189,7 @@ def _foreign_subresource(request: Request, group: str, site: str) -> bool:
         return False
     if _fetch_token(request, "Sec-Fetch-Dest") in _NAVIGATION_DESTS:
         return False
-    return not _referer_within_site(request, group, site)
+    return shielded or not _referer_within_site(request, group, site)
 
 
 async def _audit(
@@ -353,7 +358,7 @@ async def _serve(
         decision.kind is not DecisionKind.NEUTRAL_404
         and decided_access is not None
         and (version_view or not decided_access.is_public)
-        and _foreign_subresource(request, referer_group, referer_site)
+        and _foreign_subresource(request, referer_group, referer_site, shielded=decision.sandbox)
     ):
         await _audit(request, visitor, vocabulary.REFUSED, REASON_FOREIGN_SUBRESOURCE, refs)
         return _refuse(request, secret_link)

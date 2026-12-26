@@ -68,7 +68,9 @@ themselves (`<meta name="referrer" content="no-referrer">` or a
 `referrerpolicy` attribute), so the guard can no longer see that the request
 comes from the site itself. That is a bug report about a published site, not an
 attack, and the two need to be distinguishable without ever writing down a
-visitor's URL.
+visitor's URL. This holds for a site with the shielding off. The pages of a
+shielded site never send a request this refusal applies to, so there it is
+always another page, or one still open from before the shielding went on.
 
 A secret link can also be shared without the code: `?key=` then carries only
 the selector and the visitor gets a page that asks for the code. That page
