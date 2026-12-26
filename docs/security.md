@@ -94,7 +94,7 @@ it expires.
 | Anonymous top-level navigation to a preview or `_version` view: the same login redirect whatever lies behind the path, so it betrays no existence of non-public content (a public preview is served, as it always was); not for a subresource, not with a key in play, not for a path of non-slugs (the login could scope no site cookie there, so it would loop) | implemented: `serving/router.py`, `backend/tests/test_serving.py` (`TestFirstVisitToPreviewOrVersion`) |
 | `_version` views exclusively for active group members, every access audited | implemented: `access/gate.py`, `serving/router.py`, `backend/tests/test_access_gate.py`, `backend/tests/test_serving.py` |
 | Path validation before every access check (traversal, null bytes, backslashes, percent-encoded) | implemented: `serving/resolution.py` (`normalise_rest`), `backend/tests/test_resolution.py` |
-| Non-public content is not served to a subresource request from another site's page on the same origin (one hostname for every site, so the cookies ride along); navigation and clients without `Sec-Fetch-*` stay through. A stopgap while every site shares one origin, see design.md §5.10 | implemented: `serving/router.py` (`_foreign_subresource`), `backend/tests/test_serving.py` |
+| Non-public content is not served to a subresource request from another site's page on the same origin (one hostname for every site, so the cookies ride along): a shielded site refuses every `same-origin` one, since its own pages only send `cross-site`, and an unshielded one goes by the `Referer`, which is no boundary towards another unshielded site; navigation and clients without `Sec-Fetch-*` stay through. A stopgap while every site shares one origin, see design.md §5.10 | implemented: `serving/router.py` (`_foreign_subresource`), `backend/tests/test_serving.py` |
 | Non-public content and every `_version` view are `Cache-Control: no-store`, so the browser keeps nothing that a page of another site could read without asking the server. Reproduced in Chromium and Firefox before the fix (#152): a page of a public site without the sandbox read a restricted site's script and HTML with `fetch(url, {cache: "only-if-cached"})`, in Chromium even with a plain `fetch` and after the visitor's cookies were gone; `no-cache` stopped only the plain `fetch`. Price, measured in Chromium on a five-page restricted site with a 280 kB bundle: every page loads it again, 15 to 60 ms per page at 50 Mbit/s and 71 to 311 ms at 10 Mbit/s. Accepted risk: what a browser stored while a site was public stays there up to a year after it is restricted, as it was public then. An origin per site ends the need | implemented: `serving/response.py` (`cache_control`), `backend/tests/test_serving.py`, `e2e/tests/shared-origin.spec.ts` |
 | Old address after a change of address (design.md §5.11): only where the gate found no group or site does serving look the slugs up as old ones, and the unchanged gate decides again at the current address. Whoever it lets in gets a 301 there (`Cache-Control: no-store`, `Sunset`), the `Location` built from the requested path with every `key` taken out; a valid `?key=` sets its cookie for the new path, and the key cookie of the old path is set again for the new one on a top-level navigation only. Everyone else gets the answer of before the change, byte for byte and whatever `Referer` comes along: a refusal holds the `Referer` to the old prefix, so a guess at the new address is no oracle, and `returnTo` stays the old path. Not in the same time, an accepted risk: deciding again at the current address makes that answer slower (about 1.4 ms, measured locally), which can tell that a path is an old address, not where it leads now. The 301 writes no audit row; a refusal is audited with the slugs asked for | implemented: `serving/addresses.py`, `serving/router.py`, `serving/code_page.py`, `slug_window.py`, `backend/tests/test_serving.py` (`TestOldAddress`), `backend/tests/test_code_page.py`, `backend/tests/test_access_gate.py` (the matrix at the old and the new slugs), `backend/tests/test_sessions.py` |
 
@@ -259,12 +259,16 @@ uses ("een onthouden voorkeur, een half ingevuld formulier").
 
 What this does and does not buy, stated plainly. It protects the visitors of
 *other* sites against this one: content published here cannot reach across to
-what that visitor may see elsewhere on the hostname. It is per site, so a site
+what that visitor may see elsewhere on the hostname. It protects this site
+against the others too, unshielded ones included: they cannot read its page in
+a window, and the server refuses what they request of its non-public content
+(design.md §5.10), except in a browser from before `Sec-Fetch-Site` (Safari
+before 16.4), where nothing tells the two apart. It is per site, so a site
 whose owner turns the shielding off is back in the shared-origin situation, for
-its own visitors and towards every other site, and the platform as a whole is
-not isolated by this. It is a default that most sites can keep, not a boundary
-the platform can enforce, and it does not replace the access gate: a page that
-is refused is still refused.
+its own visitors and towards every other unshielded site, and the platform as a
+whole is not isolated by this. It is a default that most sites can keep, not a
+boundary the platform can enforce, and it does not replace the access gate: a
+page that is refused is still refused.
 
 The same two exceptions as for external sources apply. The neutral 404 keeps
 the platform CSP whatever a site sets, because it has to stay byte-identical

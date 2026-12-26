@@ -709,6 +709,19 @@ async def test_login_redirect_carries_the_policy_no_version(db):
     assert decision.effective_access == AccessPolicy(AccessBase.SSO)
 
 
+@pytest.mark.parametrize("shielded", [True, False], ids=["shielded", "unshielded"])
+async def test_login_redirect_carries_the_shielding(db, shielded):
+    """Serving refuses another site's page before it sends anyone to the
+    login, so it has to know whether the site is shielded here too."""
+    world = await make_world(db, AccessPolicy(AccessBase.SSO))
+    site = await db.get(Site, world.site_id)
+    site.sandbox = shielded
+    await db.flush()
+    decision = await decide(db, world.group_slug, world.site_slug, Visitor())
+    assert decision.kind is DecisionKind.LOGIN_REDIRECT
+    assert decision.sandbox is shielded
+
+
 # --- What the combination adds that a single level could not express ---
 
 

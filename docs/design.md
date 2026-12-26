@@ -565,13 +565,24 @@ own site as well, so the cookies it needs for its own assets are
 `SameSite=None` (§7.6) and therefore ride along on any page's request for that
 site. Reading the answer is what the origin stops.
 
-**Non-public content is served to a subresource request only when the request
-says it comes from the same site**: `Sec-Fetch-Site: same-origin` plus a
-`Sec-Fetch-Dest` other than `document`, `iframe` or `frame` needs a `Referer`
-whose path lies inside `/{group}/{site}/`. This reasons about headers, one of
-which an attacking page can partly shape, and it is the layer that catches a
-request that does carry a credential of its own. Live, preview and `_version` of
-one site are one publishing team and therefore one boundary.
+**Non-public content is not served to a subresource request of another site's
+page**, which is a request with `Sec-Fetch-Site: same-origin` and a
+`Sec-Fetch-Dest` other than `document`, `iframe` or `frame`. It is the layer
+that catches a request that does carry a credential of its own, and what it can
+tell depends on the shielding of the site that is asked for:
+
+- **Shielded**: every such request is refused. The site's own pages have an
+  opaque origin, so whatever they load arrives as `cross-site`, a media file
+  opened on its own and the favicon included (measured in Chrome 159, Firefox
+  162 and WebKit 27.2). A `same-origin` one always comes from another page. A
+  page that was open when an admin turned the shielding on is the exception: it
+  loads nothing more until the visitor reloads it.
+- **Not shielded**: the site's own requests look the same as another site's, so
+  a `Referer` whose path lies inside `/{group}/{site}/` decides. That is a header
+  an attacking page can shape, so between two unshielded sites this is no
+  boundary, only the shielding is (`docs/security.md`, "Shielding from other
+  sites"). Live, preview and `_version` of one site are one publishing team and
+  therefore one boundary.
 
 Two things deliberately fall outside the last one. A top-level navigation is
 something the visitor does and sees, also from one site to another; a
@@ -581,9 +592,9 @@ request without `Sec-Fetch-Site` at all (curl, a link checker, an older browser)
 is served: it carries no ambient credentials, the same reasoning as the origin
 check on `/-/code` (§7.4).
 
-This leans on the site's own pages supplying a `Referer`, which is why
-`Referrer-Policy` on a site with secret links is `same-origin` and no longer
-`no-referrer` (§7.2). A refusal is the neutral 404 (§5.6), or with a secret link
+On an unshielded site this leans on its own pages supplying a `Referer`, which
+is why `Referrer-Policy` on a site with secret links is `same-origin` and no
+longer `no-referrer` (§7.2). A refusal is the neutral 404 (§5.6), or with a secret link
 in the query the 302 that takes it out (§7.4), audited with reason
 `FOREIGN_SUBRESOURCE`.
 
