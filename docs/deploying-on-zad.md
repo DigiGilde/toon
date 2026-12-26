@@ -724,8 +724,8 @@ Set up once, outside the workflow:
   variable, because the job that decides whether a pull request wants a
   preview runs without the environment); and the label `preview`.
 
-Open with the platform team (#227, question 4): whether the shared PostgreSQL
-server keeps the role of one project out of another project's database.
+Not known (#227, question 4): whether the shared PostgreSQL server keeps the
+role of one project out of another project's database.
 Nothing in a preview is pointed at production to find out.
 
 ### The deployment `beta`
