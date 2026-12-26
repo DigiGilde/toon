@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tarfile
 import threading
+import tomllib
 import urllib.parse
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -1730,11 +1731,27 @@ def test_action_yml_pins_every_nested_action_to_a_commit_sha():
         assert len(ref) == 40 and all(c in "0123456789abcdef" for c in ref), reference
 
 
+def test_the_build_of_the_cli_fetches_one_pinned_package():
+    """uv_build has no dependencies; another backend brings its own, unpinned."""
+    project = tomllib.loads((ACTION_YML_PATH.parents[2] / "cli" / "pyproject.toml").read_text())
+    [required] = project["build-system"]["requires"]
+    assert re.fullmatch(r"uv_build==[0-9.]+", required)
+
+
+def test_action_yml_runs_only_what_the_lock_file_names_next_to_the_token():
+    content = ACTION_YML_PATH.read_text()
+    [install] = [step for step in yaml.safe_load(content)["runs"]["steps"] if "uses" in step]
+    assert install["with"] == {"enable-cache": "false"}
+    commands = re.findall(r"^\s*uv run .*", content, re.MULTILINE)
+    assert len(commands) == 3
+    assert all("uv run --locked --no-dev " in command for command in commands)
+
+
 def test_action_yml_runs_the_cli_from_the_project_two_levels_up():
     """github.action_path is actions/publish/ in this repository, so the
     reference to the CLI project in cli/ has to climb out of it."""
     content = ACTION_YML_PATH.read_text()
-    assert content.count('--locked --project "$TOON_ACTION_PATH/../../cli" toon') == 2
+    assert content.count('--locked --no-dev --project "$TOON_ACTION_PATH/../../cli" toon') == 2
     assert content.count("TOON_ACTION_PATH: ${{ github.action_path }}") == 3
     project = (ACTION_YML_PATH.parent / ".." / ".." / "cli").resolve()
     assert (project / "pyproject.toml").is_file()
