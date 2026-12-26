@@ -49,5 +49,5 @@ A subdomain or wildcard per site is out of scope (`docs/design.md`
 ## Revisit when
 
 Toon's content can get a wildcard host and certificate, which an
-origin per site would need (asked of the platform team in #227,
-question 9). TDR-0002 has the same trigger.
+origin per site would need. Whether the platform can give them is not
+known (#227, question 9). TDR-0002 has the same trigger.

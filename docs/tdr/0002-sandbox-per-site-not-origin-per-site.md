@@ -15,8 +15,7 @@ The durable fix is an origin per site, which needs a wildcard host and
 certificate. A ZAD deployment gets one subdomain claim that a platform
 administrator approves (`docs/deploying-on-zad.md` §3), and its
 ingresses get their own certificates. Whether the platform can give
-Toon a wildcard host was asked of the platform team (#227, question 9)
-and is not answered.
+Toon a wildcard host is not known (#227, question 9).
 
 ## Decision
 
