@@ -394,8 +394,8 @@ class TestExchangeDeviceCode:
         assert issued.access_token.startswith(cli.ACCESS_TOKEN_PREFIX + "_")
         assert issued.refresh_token.startswith(cli.REFRESH_TOKEN_PREFIX + "_")
         assert issued.session.access_expires_at == NOW + cli.ACCESS_TOKEN_TTL
-        assert issued.session.expires_at == NOW + cli.REFRESH_IDLE_TTL
-        assert issued.session.max_expires_at == NOW + cli.SESSION_MAX_TTL
+        assert issued.session.expires_at == NOW + cli.SESSION_TTL
+        assert issued.session.max_expires_at == NOW + cli.SESSION_TTL
         assert await _get_authorization(factory, created.authorization.id) is None
 
     async def test_exchange_is_single_use(self, factory):
@@ -416,6 +416,14 @@ async def _issue_session(factory, *, member: Member | None = None, now: datetime
     created = await _create(factory, now=now)
     await _approve(factory, created, member, now=now)
     return await _exchange(factory, created.device_code, now=now)
+
+
+async def _store_expiry(factory, issued: cli.IssuedTokens, expires_at: datetime) -> None:
+    """Every stored expiry of the session, as in a row from before SESSION_TTL."""
+    async with factory() as db:
+        session = await db.get(CliSession, issued.session.id)
+        session.expires_at = session.max_expires_at = session.access_expires_at = expires_at
+        await db.commit()
 
 
 class TestRefresh:
@@ -446,16 +454,16 @@ class TestRefresh:
         assert rotated.access_token != issued.access_token
         assert rotated.session.id == issued.session.id
         assert rotated.session.last_used_at == later
-        assert rotated.session.expires_at == later + cli.REFRESH_IDLE_TTL
+        assert rotated.session.access_expires_at == later + cli.ACCESS_TOKEN_TTL
+        assert rotated.expires_in == 3600
 
-    async def test_success_caps_expiry_at_hard_max(self, factory):
-        # Idle expiry is 30 days, so approaching the 90-day hard cap needs a
-        # chain of refreshes, each within the previous idle window.
+    async def test_a_refresh_does_not_extend_the_session(self, factory):
         issued = await _issue_session(factory)
-        first = await _refresh(factory, issued.refresh_token, now=NOW + timedelta(days=20))
-        second = await _refresh(factory, first.refresh_token, now=NOW + timedelta(days=45))
-        third = await _refresh(factory, second.refresh_token, now=NOW + timedelta(days=70))
-        assert third.session.expires_at == third.session.max_expires_at == NOW + cli.SESSION_MAX_TTL
+        last_moment = NOW + cli.SESSION_TTL - timedelta(minutes=10)
+        rotated = await _refresh(factory, issued.refresh_token, now=last_moment)
+        assert cli.ends_at(rotated.session) == NOW + cli.SESSION_TTL
+        assert rotated.session.access_expires_at == NOW + cli.SESSION_TTL
+        assert rotated.expires_in == 600
 
     async def test_reuse_of_used_token_deletes_session_and_raises(self, factory):
         member = await _make_member(factory)
@@ -511,19 +519,18 @@ class TestRefresh:
         assert not isinstance(losers[0], cli.RefreshReuseError)
         assert await _get_session(factory, issued.session.id) is not None
 
-    async def test_idle_expiry_deletes_session(self, factory):
+    async def test_refresh_after_the_session_ended_deletes_it(self, factory):
         issued = await _issue_session(factory)
-        past_idle = NOW + cli.REFRESH_IDLE_TTL + timedelta(seconds=1)
         with pytest.raises(cli.GrantError) as excinfo:
-            await _refresh(factory, issued.refresh_token, now=past_idle)
+            await _refresh(factory, issued.refresh_token, now=NOW + cli.SESSION_TTL)
         assert excinfo.value.code == cli.INVALID_GRANT
         assert await _get_session(factory, issued.session.id) is None
 
-    async def test_hard_max_expiry_deletes_session(self, factory):
+    async def test_a_later_stored_expiry_does_not_keep_the_session_alive(self, factory):
         issued = await _issue_session(factory)
-        past_max = NOW + cli.SESSION_MAX_TTL + timedelta(seconds=1)
+        await _store_expiry(factory, issued, NOW + timedelta(days=90))
         with pytest.raises(cli.GrantError) as excinfo:
-            await _refresh(factory, issued.refresh_token, now=past_max)
+            await _refresh(factory, issued.refresh_token, now=NOW + cli.SESSION_TTL)
         assert excinfo.value.code == cli.INVALID_GRANT
         assert await _get_session(factory, issued.session.id) is None
 
@@ -583,6 +590,14 @@ class TestSessionForAccessToken:
             await db.commit()
         async with factory() as db:
             assert await cli.session_for_access_token(db, issued.access_token, now=NOW) is None
+
+    async def test_a_later_stored_expiry_does_not_keep_the_token_valid(self, factory):
+        issued = await _issue_session(factory)
+        await _store_expiry(factory, issued, NOW + timedelta(days=90))
+        just_before = NOW + cli.SESSION_TTL - timedelta(seconds=1)
+        async with factory() as db:
+            assert await cli.session_for_access_token(db, issued.access_token, now=just_before) is not None
+            assert await cli.session_for_access_token(db, issued.access_token, now=NOW + cli.SESSION_TTL) is None
 
     async def test_max_expired_returns_none(self, factory):
         issued = await _issue_session(factory)
@@ -656,6 +671,16 @@ class TestSessionsOf:
         async with factory() as db:
             rows = await cli.sessions_of(db, member.id, now=NOW + timedelta(minutes=5))
         assert [row.id for row in rows] == [newer.session.id, older.session.id]
+
+    async def test_a_later_stored_expiry_does_not_keep_the_session_listed(self, factory):
+        member = await _make_member(factory)
+        issued = await _issue_session(factory, member=member)
+        await _store_expiry(factory, issued, NOW + timedelta(days=90))
+        async with factory() as db:
+            before = await cli.sessions_of(db, member.id, now=NOW + cli.SESSION_TTL - timedelta(seconds=1))
+            after = await cli.sessions_of(db, member.id, now=NOW + cli.SESSION_TTL)
+        assert [row.id for row in before] == [issued.session.id]
+        assert after == []
 
     async def test_excludes_other_members(self, factory):
         member = await _make_member(factory)

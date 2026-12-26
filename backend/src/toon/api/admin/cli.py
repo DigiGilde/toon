@@ -85,13 +85,13 @@ class CliSessionOut(ApiModel):
     )
     expires_at: str | None = Field(
         default=None,
-        description="When the session expires without further use.",
+        description="When the session expires: twelve hours after `toon login`.",
         json_schema_extra=_timestamp_schema(),
     )
 
 
 # A fresh login, not just a valid one, may approve a CLI: the approval hands
-# out a 90-day credential, so a session left open on a shared machine is not
+# out a credential of its own, so a session left open on a shared machine is not
 # enough.
 CLI_APPROVAL_MAX_SESSION_AGE_S = 15 * 60
 # Per member, every lookup, approval and denial counts; guessing user codes
@@ -247,7 +247,7 @@ def add_routes(router: APIRouter) -> None:
                 client_name=session.client_name,
                 created_at=iso_utc(session.created_at),
                 last_used_at=iso_utc(session.last_used_at),
-                expires_at=iso_utc(min(session.expires_at, session.max_expires_at)),
+                expires_at=iso_utc(cli.ends_at(session)),
             )
             for session in await cli.sessions_of(db, member.id)
         ]
