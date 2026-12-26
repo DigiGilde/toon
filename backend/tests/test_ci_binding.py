@@ -156,8 +156,6 @@ def _expected(bound: bool, address: str, links: str, required: bool) -> tuple[in
         if "y" not in linked:
             return 401, "CI_AUDIENCE_MISMATCH"
         return (200, None) if address == "y" else (409, "SITE_MOVED")
-    if address == "none":
-        return 404, "UNKNOWN_SITE"
     if address not in linked:
         return 403, "CI_REPOSITORY_NOT_TRUSTED"
     return (403, "CI_SITE_ID_REQUIRED") if required else (200, None)
@@ -185,7 +183,10 @@ async def _assert_no_site_id_in(binding: Binding, response: httpx.Response) -> N
 
 async def _assert_audited(binding: Binding, action: str, code: str | None, bound: bool, address: str) -> None:
     """One row, with the reason, and the ids the response leaves out: the
-    site the token names and the site the address leads to."""
+    site the token names and the site the address leads to. An address without
+    a site has a reason of its own here only."""
+    if code == "CI_REPOSITORY_NOT_TRUSTED" and address == "none":
+        code = "UNKNOWN_SITE"
     rows = [row for row in await binding.audit_rows() if row.action == action]
     assert [(row.result, row.reason_code) for row in rows] == [("allowed" if code is None else "refused", code)]
     assert rows[0].refs["site_bound"] is bound
@@ -278,6 +279,25 @@ async def test_reading_the_feedback_counts_follows_the_decision_table(
     await _assert_no_site_id_in(binding, response)
 
 
+@pytest.mark.parametrize("call", ["deploy", "teardown", "counts"])
+async def test_an_unlinked_repository_cannot_tell_a_site_from_no_site(binding: Binding, call: str) -> None:
+    await binding.link(binding.y, OTHER_REPOSITORY, required=False)
+    answers = []
+    async with binding.client() as client:
+        for address in ("y", "none"):
+            site = f"/-/api/v1/sites/{GROUP}/{SLUGS[address]}"
+            headers = _bearer(binding.token(False))
+            if call == "deploy":
+                response = await client.post(f"{site}/deploys", files=_upload(), headers=headers)
+            elif call == "teardown":
+                response = await client.delete(f"{site}/previews/{PREVIEW_REF}", headers=headers)
+            else:
+                response = await client.get(f"{site}/feedback-counts", headers=headers)
+            answers.append((response.status_code, response.content, sorted(response.headers)))
+    assert answers[0][0] == 403
+    assert answers[0] == answers[1]
+
+
 # -- The cases the table is for ----------------------------------------------
 
 
@@ -314,8 +334,8 @@ async def test_a_link_that_took_a_token_without_site_id_requires_one_once_its_si
 
     assert at_the_new.status_code == 403
     assert at_the_new.json()["code"] == "CI_SITE_ID_REQUIRED"
-    assert at_the_old.status_code == 404
-    assert at_the_old.json()["code"] == "UNKNOWN_SITE"
+    assert at_the_old.status_code == 403
+    assert at_the_old.json()["code"] == "CI_REPOSITORY_NOT_TRUSTED"
     assert await binding.versions_per_site() == {}
 
 

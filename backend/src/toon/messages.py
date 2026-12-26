@@ -221,7 +221,8 @@ EN: Final[dict[str, str]] = {
     ),
     "CI_AUDIENCE_MISMATCH.site": "This ID token's repository is not linked to the site its site id names.",
     "CI_REPOSITORY_NOT_TRUSTED": (
-        "This repository may not publish to this site. Link it to the site in the admin first."
+        "This repository is not linked to a site at this address. Check the address, or link the "
+        "repository to the site in the admin first."
     ),
     "CI_BRANCH_NOT_ALLOWED.event": (
         "Publishing live is allowed from a push, a manual run (workflow_dispatch) or a schedule "
@@ -578,7 +579,8 @@ NL: Final[dict[str, str]] = {
         "De repository van dit ID-token is niet gekoppeld aan de site waar het site-ID bij hoort."
     ),
     "CI_REPOSITORY_NOT_TRUSTED": (
-        "Deze repository mag niet naar deze site publiceren. Koppel haar eerst bij de site in het beheer."
+        "Deze repository is niet gekoppeld aan een site op dit adres. Controleer het adres, of koppel "
+        "de repository eerst aan de site in het beheer."
     ),
     "CI_BRANCH_NOT_ALLOWED.event": (
         "Live publiceren mag alleen vanuit een push, een handmatige run (workflow_dispatch) of een "

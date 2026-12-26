@@ -116,7 +116,7 @@ _DEPLOY_ERRORS = {
         "The response then carries `WWW-Authenticate: Bearer`."
     ),
     403: (
-        "With a CI token: the repository is not linked to this site (`CI_REPOSITORY_NOT_TRUSTED`), the "
+        "With a CI token: the repository is not linked to a site at this address (`CI_REPOSITORY_NOT_TRUSTED`), the "
         "token names no site id while the link of this site requires one (`CI_SITE_ID_REQUIRED`), or a "
         "live deploy does not come from `push`, `workflow_dispatch` or `schedule`, or not from the live branch "
         "(`CI_BRANCH_NOT_ALLOWED`). With a CLI token or session: the "
@@ -125,7 +125,7 @@ _DEPLOY_ERRORS = {
         "A request from an origin other than the admin host is refused as well; CI and the CLI send "
         "no `Origin` and pass that check."
     ),
-    404: "Unknown group or unknown site (`UNKNOWN_SITE`).",
+    404: "Unknown group or unknown site (`UNKNOWN_SITE`). A CI token gets the 403 instead.",
     409: (
         "The CI token is bound to a site that is not at this address, and the token's repository is linked to "
         "that site: the `site:` of the workflow is old or mistyped (`SITE_MOVED`). The `detail` names the "

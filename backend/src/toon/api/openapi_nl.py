@@ -354,7 +354,8 @@ NL: Final[dict[str, str]] = {
         "draagt dan `WWW-Authenticate: Bearer`."
     ),
     (
-        "Forbidden. With a CI token: the repository is not linked to this site (`CI_REPOSITORY_NOT_TRUSTED`), the "
+        "Forbidden. With a CI token: the repository is not linked to a site at this address "
+        "(`CI_REPOSITORY_NOT_TRUSTED`), the "
         "token names no site id while the link of this site requires one (`CI_SITE_ID_REQUIRED`), or a "
         "live deploy does not come from `push`, `workflow_dispatch` or `schedule`, or not from the live branch "
         "(`CI_BRANCH_NOT_ALLOWED`). With a CLI token or session: the member does not have at least the `editor` role "
@@ -362,7 +363,8 @@ NL: Final[dict[str, str]] = {
         "header is missing or wrong (`CSRF_INVALID`). A request from an origin other than the admin host is refused as "
         "well; CI and the CLI send no `Origin` and pass that check."
     ): (
-        "Geen toegang. Bij een CI-token: de repository is niet aan deze site gekoppeld (`CI_REPOSITORY_NOT_TRUSTED`), "
+        "Geen toegang. Bij een CI-token: de repository is niet gekoppeld aan een site op dit adres "
+        "(`CI_REPOSITORY_NOT_TRUSTED`), "
         "het token noemt geen site-ID terwijl de koppeling van deze site dat eist (`CI_SITE_ID_REQUIRED`), "
         "of een live-deploy komt niet uit `push`, `workflow_dispatch` of `schedule`, of niet van de live-branch "
         "(`CI_BRANCH_NOT_ALLOWED`). Bij een CLI-token of sessie: het lid heeft op deze site niet minimaal de rol "
@@ -370,8 +372,8 @@ NL: Final[dict[str, str]] = {
         "ontbreekt of klopt niet (`CSRF_INVALID`). Een verzoek van een andere origin dan de beheer-host wordt eveneens "
         "geweigerd; CI en de CLI sturen geen `Origin` en passeren die bewaking."
     ),
-    "Not found. Unknown group or unknown site (`UNKNOWN_SITE`).": (
-        "Niet gevonden. Onbekende groep of onbekende site (`UNKNOWN_SITE`)."
+    "Not found. Unknown group or unknown site (`UNKNOWN_SITE`). A CI token gets the 403 instead.": (
+        "Niet gevonden. Onbekende groep of onbekende site (`UNKNOWN_SITE`). Een CI-token krijgt dan de 403."
     ),
     (
         "Conflict. The CI token is bound to a site that is not at this address, and the token's repository is linked "
@@ -2500,11 +2502,11 @@ NL: Final[dict[str, str]] = {
         "gekoppeld is, ongeacht het adres (`CI_AUDIENCE_MISMATCH`). Het antwoord draagt dan `WWW-Authenticate: Bearer`."
     ),
     (
-        "Forbidden. The repository is not linked to this site (`CI_REPOSITORY_NOT_TRUSTED`), or the token names no "
-        "site id while the link of this site requires one (`CI_SITE_ID_REQUIRED`)."
+        "Forbidden. The repository is not linked to a site at this address (`CI_REPOSITORY_NOT_TRUSTED`), or the token "
+        "names no site id while the link of this site requires one (`CI_SITE_ID_REQUIRED`)."
     ): (
-        "Geen toegang. De repository is niet aan deze site gekoppeld (`CI_REPOSITORY_NOT_TRUSTED`), of het token noemt "
-        "geen site-id terwijl de koppeling van deze site er een eist (`CI_SITE_ID_REQUIRED`)."
+        "Geen toegang. De repository is niet gekoppeld aan een site op dit adres (`CI_REPOSITORY_NOT_TRUSTED`), of het "
+        "token noemt geen site-id terwijl de koppeling van deze site er een eist (`CI_SITE_ID_REQUIRED`)."
     ),
     (
         "Conflict. The token is bound to a site that is not at this address, and the token's repository is linked to "
