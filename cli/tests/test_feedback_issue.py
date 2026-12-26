@@ -534,6 +534,20 @@ def test_the_workflow_in_the_docs_uses_inputs_and_permissions_the_action_has():
     assert job["timeout-minutes"] == 5
 
 
+def test_the_skill_carries_the_workflow_of_the_docs():
+    root = ACTION.parents[2]
+    docs, skill = (
+        [
+            block
+            for block in re.findall(r"```yaml\n(.*?)```", (root / name).read_text(encoding="utf-8"), re.DOTALL)
+            if "actions/feedback@" in block
+        ]
+        for name in ("docs/publishing.md", "plugin/skills/toon-feedback/references/github-issue.md")
+    )
+    assert len(docs) == 1
+    assert skill == docs
+
+
 def test_both_actions_install_the_same_uv():
     pins = {
         re.search(r"astral-sh/setup-uv@\S+", (ACTION.parents[1] / name / "action.yml").read_text()).group()
