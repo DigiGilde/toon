@@ -2737,13 +2737,16 @@ def test_the_deploy_tab_snippet_and_the_docs_point_at_the_action_path():
     """github.com/<owner>/<repo>/<path>@<ref>: the action sits in a
     subdirectory, so the path has to be part of the reference."""
     reference = _repository_reference()
-    for name in ("frontend/src/components/site/TabDeploy.vue", "docs/publishing.md"):
+    for name, actions in (
+        ("frontend/src/components/site/TabDeploy.vue", ("publish",)),
+        ("docs/publishing.md", ("publish", "feedback")),
+    ):
         content = (REPO_ROOT / name).read_text(encoding="utf-8")
         uses = re.findall(r"uses:\s*(\S*/toon/\S+)", content)
         assert uses, f"{name} has no `uses:` for the action"
         for value in uses:
-            assert value.startswith(
-                (f"{reference}/actions/publish@", f"https://github.com/{reference}/actions/publish@")
+            assert value.removeprefix("https://github.com/").startswith(
+                tuple(f"{reference}/actions/{action}@" for action in actions)
             ), f"{name}: {value}"
 
 

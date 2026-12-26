@@ -1236,8 +1236,8 @@ no CDN. Both come in English and Dutch: `?lang=`, then the language a signed-in
 member set on their profile, then `Accept-Language`, and otherwise English, the
 same default as problem+json (`api/openapi_i18n.py`).
 
-The workflow examples, the curl fallback and the `publish` action
-(`actions/publish/`) are in `docs/publishing.md`.
+The workflow examples, the curl fallback and the actions (`actions/publish/`,
+`actions/feedback/`) are in `docs/publishing.md`.
 
 Code: `api/deploys/`, `api/cli.py`, `api/admin/`, `api/errors.py`,
 `api/docs.py`, `ci/tokens.py`, `ci/trust.py`, `ci/providers.py`,
@@ -2585,8 +2585,14 @@ should not. A refusal is audited as `feedback_counts`, a reading is not, like
 the other reads of feedback. TDR-0022 says why the repository fetches and
 Toon does not push.
 
+`actions/feedback/` puts the counts in one issue per site, which it finds by the
+label `toon-feedback`, an author that is a bot or the owner of the token, and a
+first line with a hash of the site id, or of the address for a workflow that
+names no id.
+
 Code: `api/admin/feedback/`, `api/admin/dependencies.py`, `api/deploys/`, `api/docs.py`,
-`api/openapi_nl.py`, `cli/toon_cli/feedback.py`,
+`api/openapi_nl.py`, `cli/toon_cli/feedback.py`, `cli/toon_cli/feedback_issue.py`,
+`actions/feedback/action.yml`,
 `plugin/skills/toon-feedback/SKILL.md`, `references/errors.md`, `references/output.md`,
 `frontend/src/components/site/TabFeedback.vue`, `FeedbackInbox.vue`,
 `FeedbackSheet.vue`, `FeedbackSettings.vue`, `feedbackText.ts`,
@@ -2597,7 +2603,7 @@ Code: `api/admin/feedback/`, `api/admin/dependencies.py`, `api/deploys/`, `api/d
 `test_feedback_admin_api.py`, `test_cli_creation.py`,
 `test_api_documentation.py`, `test_openapi_i18n.py`,
 `cli/tests/test_feedback.py`, `test_feedback_counts_api.py`,
-`test_ci_binding.py`, the component tests under
+`test_ci_binding.py`, `cli/tests/test_feedback_issue.py`, the component tests under
 `frontend/src/components/site/`,
 `frontend/src/feedback-widget/fragment.test.ts`, `boot.test.ts`,
 `widget.test.ts`, `rect.test.ts`, `anchor.test.ts`, `screenshot.test.ts`,
