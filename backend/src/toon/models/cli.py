@@ -55,7 +55,7 @@ class CliDeviceAuthorization(IDMixin, Base):
 
 class CliSession(IDMixin, Base):
     """One `toon login`: a rotating refresh token plus the current access
-    token. `expires_at` slides with every refresh, `max_expires_at` does not."""
+    token. When it ends is `ends_at` in cli/service.py, not a column alone."""
 
     __tablename__ = "cli_sessions"
 

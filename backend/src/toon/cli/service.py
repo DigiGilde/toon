@@ -25,7 +25,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import ColumnElement, delete, func, not_, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,13 +45,14 @@ POLL_INTERVAL_S = 5
 # A client polling on the dot can land a hair early through network jitter.
 POLL_TOLERANCE_S = 1
 ACCESS_TOKEN_TTL = timedelta(hours=1)
-REFRESH_IDLE_TTL = timedelta(days=30)
 # Two refreshes racing with the same token (a CLI retrying after a timeout,
 # two commands at once) are not theft: the loser gets INVALID_GRANT and the
 # session survives, as long as the token it presented is the one rotated
 # away just now.
 REFRESH_REUSE_GRACE = timedelta(seconds=10)
-SESSION_MAX_TTL = timedelta(days=90)
+# As long as an admin session (auth/sessions.py). A refresh does not extend it:
+# only a new sign-in shows that SSO still lets the member in (TDR-0019).
+SESSION_TTL = timedelta(hours=12)
 
 USER_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 USER_CODE_LENGTH = 8
@@ -167,6 +168,8 @@ class IssuedTokens:
     member: Member
     access_token: str
     refresh_token: str
+    # Seconds the access token is valid.
+    expires_in: int
 
 
 def _now() -> datetime:
@@ -237,13 +240,26 @@ async def decide(
     return authorization
 
 
-async def _issue(db: AsyncSession, session: CliSession, now: datetime) -> tuple[str, str]:
+def ends_at(session: CliSession) -> datetime:
+    """When the session ends. `created_at` counts as well, for the sessions
+    whose stored expiry is later than SESSION_TTL allows."""
+    return min(session.expires_at, session.max_expires_at, session.created_at + SESSION_TTL)
+
+
+def _ended(now: datetime) -> ColumnElement[bool]:
+    """`ends_at` as a condition for a query."""
+    return or_(
+        CliSession.expires_at <= now, CliSession.max_expires_at <= now, CliSession.created_at <= now - SESSION_TTL
+    )
+
+
+async def _issue(db: AsyncSession, session: CliSession, member: Member, now: datetime) -> IssuedTokens:
     """New access token on the session and a new current refresh token; flushes."""
     access_token, access_selector = _new_secret(ACCESS_TOKEN_PREFIX)
     refresh_token, refresh_selector = _new_secret(REFRESH_TOKEN_PREFIX)
     session.access_selector = access_selector
     session.access_hash = hash_secret(access_token)
-    session.access_expires_at = now + ACCESS_TOKEN_TTL
+    session.access_expires_at = min(now + ACCESS_TOKEN_TTL, ends_at(session))
     await db.flush()
     db.add(
         CliRefreshToken(
@@ -255,7 +271,13 @@ async def _issue(db: AsyncSession, session: CliSession, now: datetime) -> tuple[
         )
     )
     await db.flush()
-    return access_token, refresh_token
+    return IssuedTokens(
+        session=session,
+        member=member,
+        access_token=access_token,
+        refresh_token=refresh_token,
+        expires_in=int((session.access_expires_at - now).total_seconds()),
+    )
 
 
 async def exchange_device_code(db: AsyncSession, device_code: str, *, now: datetime | None = None) -> IssuedTokens:
@@ -300,17 +322,17 @@ async def exchange_device_code(db: AsyncSession, device_code: str, *, now: datet
         member_id=member.id,
         client_name=authorization.client_name,
         created_at=now,
-        expires_at=now + REFRESH_IDLE_TTL,
-        max_expires_at=now + SESSION_MAX_TTL,
+        expires_at=now + SESSION_TTL,
+        max_expires_at=now + SESSION_TTL,
         access_selector="",
         access_hash="",
         access_expires_at=now,
     )
     await db.delete(authorization)
     db.add(session)
-    access_token, refresh_token = await _issue(db, session, now)
+    issued = await _issue(db, session, member, now)
     await db.commit()
-    return IssuedTokens(session=session, member=member, access_token=access_token, refresh_token=refresh_token)
+    return issued
 
 
 async def _just_rotated(db: AsyncSession, stored: CliRefreshToken, used_at: datetime, now: datetime) -> bool:
@@ -345,7 +367,7 @@ async def refresh(db: AsyncSession, refresh_token: str, *, now: datetime | None 
         await db.execute(delete(CliSession).where(CliSession.id == stored.session_id))
         await db.commit()
         raise RefreshReuseError(member.sso_subject if member is not None else None)
-    if session is None or now >= session.expires_at or now >= session.max_expires_at:
+    if session is None or now >= ends_at(session):
         await db.execute(delete(CliSession).where(CliSession.id == stored.session_id))
         await db.commit()
         raise GrantError(f"{INVALID_GRANT}.session_expired")
@@ -354,11 +376,10 @@ async def refresh(db: AsyncSession, refresh_token: str, *, now: datetime | None 
         raise GrantError(f"{INVALID_GRANT}.member_not_active")
 
     stored.used_at = now
-    session.expires_at = min(now + REFRESH_IDLE_TTL, session.max_expires_at)
     session.last_used_at = now
-    access_token, new_refresh_token = await _issue(db, session, now)
+    issued = await _issue(db, session, member, now)
     await db.commit()
-    return IssuedTokens(session=session, member=member, access_token=access_token, refresh_token=new_refresh_token)
+    return issued
 
 
 async def session_for_access_token(
@@ -373,7 +394,7 @@ async def session_for_access_token(
         session = await db.scalar(select(CliSession).where(CliSession.access_selector == selector))
     if not matches(access_token, session.access_hash if session else None) or session is None:
         return None
-    if session.access_expires_at <= now or session.expires_at <= now or session.max_expires_at <= now:
+    if session.access_expires_at <= now or ends_at(session) <= now:
         return None
     return session
 
@@ -429,7 +450,7 @@ async def sessions_of(db: AsyncSession, member_id: uuid.UUID, *, now: datetime |
     now = now or _now()
     rows = await db.scalars(
         select(CliSession)
-        .where(CliSession.member_id == member_id, CliSession.expires_at > now, CliSession.max_expires_at > now)
+        .where(CliSession.member_id == member_id, not_(_ended(now)))
         .order_by(CliSession.created_at.desc())
     )
     return list(rows)
@@ -454,9 +475,7 @@ async def delete_expired(db: AsyncSession, now: datetime) -> tuple[int, int]:
         .returning(CliDeviceAuthorization.id)
     )
     sessions = await db.execute(
-        delete(CliSession)
-        .where((CliSession.expires_at < now) | (CliSession.max_expires_at < now))
-        .returning(CliSession.id)
+        delete(CliSession).where(_ended(now)).returning(CliSession.id)
     )
     counts = (len(authorizations.all()), len(sessions.all()))
     await db.commit()

@@ -560,8 +560,8 @@ NL: Final[dict[str, str]] = {
         "invalid afterwards. If the refresh token that was just replaced is presented again within ten seconds (two "
         "refreshes at the same time), the response is `INVALID_GRANT` and the session remains valid. If a used refresh "
         "token is presented after that window, or an older one is presented, two parties hold the same session: Toon "
-        "revokes the entire CLI session and writes `cli_refresh_reuse` to the audit log. A CLI session expires 30 days "
-        "after the last refresh and in any case 90 days after sign-in.\n"
+        "revokes the entire CLI session and writes `cli_refresh_reuse` to the audit log. A CLI session expires twelve "
+        "hours after `toon login`. A refresh does not extend it.\n"
         "\n"
         "**Who can call this:** anyone with a valid device code or refresh token; there is no other authentication."
     ): (
@@ -573,8 +573,8 @@ NL: Final[dict[str, str]] = {
         "verversingstoken is daarna ongeldig. Wordt het zojuist vervangen verversingstoken binnen tien seconden nog "
         "eens aangeboden (twee verversingen tegelijk), dan volgt `INVALID_GRANT` en blijft de sessie staan. Komt een "
         "al gebruikt verversingstoken later of ouder terug, dan hebben twee partijen dezelfde sessie in handen: Toon "
-        "trekt de hele CLI-sessie in en schrijft `cli_refresh_reuse` in het auditlog. Een CLI-sessie verloopt 30 dagen "
-        "na het laatste verversen en hoe dan ook 90 dagen na het koppelen.\n"
+        "trekt de hele CLI-sessie in en schrijft `cli_refresh_reuse` in het auditlog. Een CLI-sessie verloopt twaalf "
+        "uur na `toon login`. Verversen verlengt hem niet.\n"
         "\n"
         "**Mag:** iedereen met een geldige apparaatcode of verversingstoken; er is verder geen authenticatie."
     ),
@@ -632,13 +632,13 @@ NL: Final[dict[str, str]] = {
     ),
     "Show the signed-in CLI member": "Wie is de CLI",
     (
-        "The member on whose behalf the CLI acts (`toon whoami`), and when the CLI session expires if it is not "
-        "refreshed. The member must still be active, as with every deploy.\n"
+        "The member on whose behalf the CLI acts (`toon whoami`), and when the CLI session expires. "
+        "The member must still be active, as with every deploy.\n"
         "\n"
         "**Who can call this:** the holder of a valid CLI access token (`Authorization: Bearer tooncli_...`)."
     ): (
-        "Het lid namens wie de CLI handelt (`toon whoami`), en tot wanneer de CLI-sessie loopt als hij niet meer "
-        "ververst wordt. Het lid moet nog actief zijn, net als bij elke deploy.\n"
+        "Het lid namens wie de CLI handelt (`toon whoami`), en tot wanneer de CLI-sessie loopt. "
+        "Het lid moet nog actief zijn, net als bij elke deploy.\n"
         "\n"
         "**Mag:** de houder van een geldig CLI-toegangstoken (`Authorization: Bearer tooncli_...`)."
     ),
@@ -2851,7 +2851,9 @@ NL: Final[dict[str, str]] = {
     "Last time the CLI did something or refreshed; `null` if that has not happened yet.": (
         "Laatste keer dat de CLI iets deed of verversde; `null` als dat nog niet gebeurde."
     ),
-    "When the session expires without further use.": "Wanneer de sessie verloopt zonder verder gebruik.",
+    "When the session expires: twelve hours after `toon login`.": (
+        "Wanneer de sessie verloopt: twaalf uur na `toon login`."
+    ),
     "A linked CLI session: an approved `toon login` of the signed-in member.": (
         "Een gekoppelde sessie: een goedgekeurde `toon login` van het ingelogde lid."
     ),
@@ -4045,11 +4047,9 @@ NL: Final[dict[str, str]] = {
     "How full the content volume is.": "Hoe vol het contentvolume is.",
     "The member on whose behalf the CLI acts.": "Het lid namens wie de CLI handelt.",
     (
-        "Time at which the CLI session expires if it is no longer refreshed: 30 days after the last refresh, and never "
-        "later than 90 days after sign-in."
+        "Time at which the CLI session expires: twelve hours after `toon login`. A refresh does not extend it."
     ): (
-        "Tijdstip waarop de CLI-sessie verloopt als hij niet meer ververst wordt: 30 dagen na het laatste verversen, "
-        "en nooit later dan 90 dagen na het koppelen."
+        "Tijdstip waarop de CLI-sessie verloopt: twaalf uur na `toon login`. Verversen verlengt hem niet."
     ),
     "The CLI's member and session expiry.": "Wie de CLI is, en tot wanneer.",
     "Error message following RFC 9457 (`application/problem+json`), with `code` as an extension.": (

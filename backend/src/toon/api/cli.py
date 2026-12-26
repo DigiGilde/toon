@@ -145,8 +145,8 @@ class WhoamiOut(ApiModel):
     member: CliMemberOut = Field(description="The member on whose behalf the CLI acts.")
     expires_at: str = Field(
         description=(
-            "Time at which the CLI session expires if it is no longer refreshed: 30 days after the last "
-            "refresh, and never later than 90 days after sign-in."
+            "Time at which the CLI session expires: twelve hours after `toon login`. A refresh does not "
+            "extend it."
         ),
         json_schema_extra={"format": "date-time", "examples": ["2026-10-19T09:30:00Z"]},
     )
@@ -249,8 +249,7 @@ async def create_device_authorization(
         "session remains valid. If a used refresh token is presented after that window, or an older one is "
         "presented, two parties "
         "hold the same session: Toon revokes the entire CLI session and writes `cli_refresh_reuse` to the "
-        "audit log. A CLI session expires 30 days after the last refresh and "
-        "in any case 90 days after sign-in.\n\n"
+        "audit log. A CLI session expires twelve hours after `toon login`. A refresh does not extend it.\n\n"
         "**Who can call this:** anyone with a valid device code or refresh token; there is no other "
         "authentication."
     ),
@@ -303,7 +302,7 @@ async def tokens(request: Request, body: TokenRequest) -> TokensOut:
         access_token=issued.access_token,
         refresh_token=issued.refresh_token,
         token_type="Bearer",  # noqa: S106 - the OAuth token type, not a secret
-        expires_in=int(cli.ACCESS_TOKEN_TTL.total_seconds()),
+        expires_in=issued.expires_in,
         member=_member_out(issued.member),
     )
 
@@ -396,8 +395,8 @@ async def logout(request: Request, body: Annotated[LogoutRequest | None, Body()]
     summary="Show the signed-in CLI member",
     response_description="The member behind this access token and when the session expires.",
     description=(
-        "The member on whose behalf the CLI acts (`toon whoami`), and when the CLI session expires if it "
-        "is not refreshed. The member must still be active, as with every deploy.\n\n"
+        "The member on whose behalf the CLI acts (`toon whoami`), and when the CLI session expires. "
+        "The member must still be active, as with every deploy.\n\n"
         "**Who can call this:** the holder of a valid CLI access token (`Authorization: Bearer tooncli_...`)."
     ),
     responses=error_responses(_WHOAMI_ERRORS),
@@ -406,7 +405,7 @@ async def whoami(request: Request) -> WhoamiOut:
     plaintext = _access_token(request)
     async with _factory(request)() as db:
         session, member = await cli_member(request, db, plaintext)
-    return WhoamiOut(member=_member_out(member), expires_at=iso_utc(min(session.expires_at, session.max_expires_at)))
+    return WhoamiOut(member=_member_out(member), expires_at=iso_utc(cli.ends_at(session)))
 
 
 __all__ = ["VERIFICATION_PATH", "router"]

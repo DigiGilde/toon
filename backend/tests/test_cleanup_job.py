@@ -1047,13 +1047,15 @@ class TestCliSweep:
         async with environment.session_factory() as db:
             live = await cli.exchange_device_code(db, fresh.device_code, now=now_)
         async with environment.session_factory() as db:
-            for expires_at, max_expires_at in (
-                (now_ - timedelta(days=1), now_ + timedelta(days=10)),
-                (now_ + timedelta(days=10), now_ - timedelta(days=1)),
+            for created_at, expires_at, max_expires_at in (
+                (now_, now_ - timedelta(days=1), now_ + timedelta(days=10)),
+                (now_, now_ + timedelta(days=10), now_ - timedelta(days=1)),
+                (now_ - cli.SESSION_TTL, now_ + timedelta(days=10), now_ + timedelta(days=10)),
             ):
                 db.add(
                     CliSession(
                         member_id=environment.member.id,
+                        created_at=created_at,
                         expires_at=expires_at,
                         max_expires_at=max_expires_at,
                         access_selector=uuid.uuid4().hex,
@@ -1065,7 +1067,7 @@ class TestCliSweep:
 
         result = await delete_expired(environment.session_factory, environment.store, now_)
 
-        assert (result.cli_device_authorizations, result.cli_sessions) == (1, 2)
+        assert (result.cli_device_authorizations, result.cli_sessions) == (1, 3)
         async with environment.session_factory() as db:
             authorizations = list(await db.scalars(select(CliDeviceAuthorization.id)))
             sessions = list(await db.scalars(select(CliSession.id)))

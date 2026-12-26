@@ -1146,8 +1146,9 @@ used to be another's. A member's CLI token is not affected: its role decides.
 8628) Toon runs itself on top of the admin SSO login: the CLI asks for a device
 code and a user code, the member approves that code in the SPA with a fresh
 session, and the CLI trades its device code for a one-hour access token plus a
-rotating refresh token (idle 30 days, absolute 90). A refresh token presented
-after it was rotated means two parties hold the chain, so the whole session is
+rotating refresh token. The session ends twelve hours after the login
+(TDR-0019), and a refresh does not extend it. A refresh token presented after
+it was rotated means two parties hold the chain, so the whole session is
 revoked; a token presented inside a ten-second grace is a retry, not theft.
 Every secret is `<prefix>_<selector>_<secret>`, stored as selector plus SHA-256
 and compared in constant time against a dummy hash for unknown selectors. A CLI

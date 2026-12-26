@@ -1068,9 +1068,10 @@ session is older, the admin sends you past the login again first.
 
 After linking, the CLI stores the access token (`tooncli_...`, valid for an
 hour) and the refresh token (`toonclr_...`) itself; they refresh each other
-without you having to link again. A linked session works at most
-30 days after the last refresh and in any case no longer than 90 days after
-the linking itself, and acts with exactly the roles of the member who linked.
+without you having to link again. A linked session ends twelve hours after
+the linking, so you run `toon login` once per working day. It acts with
+exactly the roles of the member who linked. For publishing that runs
+unattended, use CI (§3).
 
 ```bash
 toon publish ./dist --site team-aurora/website --preview pr-42

@@ -372,8 +372,8 @@ class TestAuthorization:
         assert by_sub["lid-a"]["lastLoginAt"] is None
 
     async def test_last_active_is_the_later_of_signing_in_and_using_the_cli(self, client, app, factory, data):
-        """Someone who only publishes with the CLI signs in to the admin once in
-        up to 90 days; the list has to show them as active all the same."""
+        """Someone who works with the CLI all day signed in once; the list shows
+        the moment they last did something."""
         login_at = datetime(2026, 9, 12, 9, 30, tzinfo=UTC)
         async with factory() as db:
             await db.execute(update(Member).where(Member.id == data.admin_member.id).values(last_login_at=login_at))
