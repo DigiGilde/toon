@@ -221,9 +221,10 @@ Then do not go on until the terminal shows "Logged in as ...".
    uploading: the page will come online, but without styling.
 
    Then check what the shielding will refuse. Every site is shielded from the
-   other sites unless its admin turned that off, and a shielded page cannot
-   load a module script, a web font or a `fetch` from its own site, and
-   cannot use `localStorage`, `sessionStorage` or `document.cookie`:
+   other sites unless its admin turned that off. A shielded page cannot use
+   `localStorage`, `sessionStorage` or `document.cookie`. On a site that is
+   not public it also cannot load a module script or a web font from its own
+   site, or `fetch` its own files. On a public site those load:
 
    ```bash
    grep -rlE 'type="module"|rel="modulepreload"' dist
@@ -232,13 +233,15 @@ Then do not go on until the terminal shows "Logged in as ...".
    ```
 
    A Vite build (Vue, React, Svelte) always has a hit on the first line: its
-   whole app is one module script, so under the shielding the page is blank.
-   An Astro build has one as soon as a component has a `<script>` or an
-   island (`client:*`): the page looks right, but nothing on it responds.
-   Tell the user before you publish, not after they found a dead page: that
-   the build loads its scripts as modules, that the browser refuses those
-   while "Afschermen van andere sites" is on (so the page stays blank, or
-   nothing on it responds), that the site's admin can turn it off (on the
+   whole app is one module script, so on a shielded site that is not public the
+   page is blank. An Astro build has one as soon as a component has a
+   `<script>` or an island (`client:*`): the page looks right there, but
+   nothing on it responds. Unless you know the site is public, tell the user
+   before you publish, not after they found a dead page: that the build loads
+   its scripts as modules, that the browser refuses those on a site that is
+   not public while "Afschermen van andere sites" is on (so the page stays
+   blank, or nothing on it responds), that the same happens to a public site
+   once its visibility is limited, that the site's admin can turn it off (on the
    tab "Toegang" in the admin environment, or you with
    `toon site shielding <group/site> --off` once they say yes), and that the
    site then shares its web address with the other sites that have it off,
@@ -513,7 +516,8 @@ human, not a search.
 
 **The deploy worked, but the page is blank or nothing responds.** If the
 browser console says `... from origin 'null' has been blocked by CORS
-policy`, that is the shielding refusing a module script, font or `fetch`,
+policy`, that is the shielding refusing a module script, font or `fetch` of
+a site that is not public (on a public site: the file is missing),
 not a deploy error and not something a build or server setting fixes. Do not
 publish again with variations; explain it as in step 2 of "The path" and let
 the user decide about the switch.

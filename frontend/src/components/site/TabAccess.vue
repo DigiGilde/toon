@@ -702,9 +702,8 @@ function keyActions(key: Key): RowAction[] {
             <ul>
               <li>{{ t('publish.access.sandbox.breaks.storage') }}</li>
               <li>{{ t('publish.access.sandbox.breaks.files') }}</li>
-              <li>{{ t('publish.access.sandbox.breaks.modules') }}</li>
+              <li>{{ t('publish.access.sandbox.breaks.cookies') }}</li>
             </ul>
-            <p>{{ t('publish.access.sandbox.cookies') }}</p>
             <p>{{ t('publish.access.sandbox.trust') }}</p>
           </nldd-rich-text>
           <nldd-switch-field

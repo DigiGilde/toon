@@ -257,8 +257,8 @@ absence `Sec-Fetch-Site` may be at most `same-origin` or `none`. `same-site` is
 refused on purpose, because the content host is a sibling of the admin host and
 a browser would count it as same-site; for the same reason SameSite=Strict is a
 second layer and not the defence. CORS is never opened on the admin host: the
-only answers with CORS headers are those of the feedback widget API on the
-content host (§16.8), which reads no cookie. A non-browser client
+only answers with CORS headers are on the content host: public content (§5.7),
+and the feedback widget API (§16.8), which reads no cookie. A non-browser client
 without either header (CI, curl) passes, and session-borne mutations still need
 the CSRF double submit.
 
@@ -464,17 +464,21 @@ same-origin with nothing, can read no other site on the shared content
 hostname and stores nothing. Browser storage is what the switch costs, and why
 it is a switch at all.
 
-An opaque origin is cross-site with everything, its own site included, and
-that has two consequences for the page's own subresources. Its no-cors loads
+An opaque origin is cross-site with everything, its own site included, and that
+has two consequences for the page's own subresources. Its no-cors loads
 (stylesheets, classic scripts, images, media) do work, but only because the
 content session cookie and the secret-link cookie are `SameSite=None` (§7.6);
-under `SameSite=Lax` a non-public site serves its pages and none of its
-assets. What cannot work is what the browser fetches in CORS mode from such a
-document: web fonts, module scripts and `fetch`/XHR go out with `Origin: null`
-and no cookie, and content answers carry no CORS headers. A site that needs a
-web font of its own, ES modules or calls back to itself has to have this switch
-off. The feedback widget API is the one exception, and it reads no cookie
-(§16.8).
+under `SameSite=Lax` a non-public site serves its pages and none of its assets.
+What the browser fetches in CORS mode from such a document (web fonts, module
+scripts and `fetch`/XHR) goes out with `Origin: null` and no cookie. That works
+for **public** content alone: its file answers, their 304s, the site's own 404
+page, the redirect to a directory in the site and the one from an old address
+carry `Access-Control-Allow-Origin: *`, never with credentials (TDR-0021). A
+non-public site, a `_version` view and every refusal carry no such header, and
+neither does a navigation to a page with the feedback button, which can hold a
+token of the visitor. A non-public site that needs a web font of its own, ES
+modules or calls back to itself has to have this switch off. The feedback
+widget API answers with CORS headers too, and it reads no cookie (§16.8).
 
 The boundary this draws is per site and one-directional: it keeps the content
 of *this* site away from what a visitor may see on the others. A site with the
