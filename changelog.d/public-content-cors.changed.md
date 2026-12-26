@@ -1,0 +1,1 @@
+- A shielded public site can load its own web fonts, module scripts and data, so a site built with Vite or Astro works without turning "Shield from other sites" off.

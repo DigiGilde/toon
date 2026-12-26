@@ -63,11 +63,10 @@ EXTERNAL_SOURCES: dict[str, tuple[str, ...]] = {
 # The opaque origin makes the page cross-site with its own site as well. Its
 # no-cors subresources (stylesheets, classic scripts, images, media) do load,
 # and reach the gate with the site's credentials, but only because those
-# cookies are SameSite=None (auth/sessions.py). What cannot work here is what
-# the browser fetches in CORS mode: web fonts, module scripts and fetch/XHR
-# arrive with `Origin: null` and no cookie, and content answers carry no CORS
-# headers.
-# A site that needs those has to have the switch off.
+# cookies are SameSite=None (auth/sessions.py). What the browser fetches in
+# CORS mode (web fonts, module scripts, fetch/XHR) arrives with `Origin: null`
+# and no cookie: that works for public content only (`cors_headers`). A
+# non-public site that needs those has to have the switch off.
 SANDBOX: dict[str, tuple[str, ...]] = {
     "sandbox": ("allow-scripts", "allow-forms", "allow-popups"),
 }
@@ -186,6 +185,19 @@ def cache_control(content_type: str, access: AccessPolicy, *, version_view: bool
     return "max-age=31536000, immutable"
 
 
+def cors_headers(access: AccessPolicy | None, *, version_view: bool) -> dict[str, str]:
+    """Lets a shielded page of a public site load its own fonts, modules and
+    data, which it asks for as `Origin: null`.
+
+    Public content only, and never with credentials: a page anywhere may then
+    read what anyone can request without them. Non-public content never gets
+    this, because `null` is the origin of every sandboxed page and says
+    nothing about which site is asking."""
+    if version_view or access is None or not access.is_public:
+        return {}
+    return {"Access-Control-Allow-Origin": "*"}
+
+
 def _base_headers(
     content_type: str,
     version_id: uuid.UUID,
@@ -226,6 +238,10 @@ def _base_headers(
         # Service-Worker header.
         "Vary": ", ".join(vary),
     }
+    if not no_store:
+        # A navigation to a feedback page is the exception: that answer can
+        # hold a token of this visitor (feedback_inject.py).
+        headers |= cors_headers(access, version_view=version_view)
     if encoding is not None:
         headers["Content-Encoding"] = encoding
     if noindex:

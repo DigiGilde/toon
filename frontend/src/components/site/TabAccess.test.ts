@@ -501,13 +501,14 @@ describe('TabAccess: shielding from other sites', () => {
     expect(section.text()).toContain('cookie');
     // And what keeps working, or turning it off looks like the only way to
     // get a page with styling and scripts at all.
-    expect(section.text()).toContain('Eigen stijlen, gewone scripts en afbeeldingen laden gewoon');
+    expect(section.text()).toContain('Een openbare site laadt de eigen bestanden gewoon');
+    expect(section.text()).toContain('laden eigen stijlen, gewone scripts en afbeeldingen ook');
     // Except for a non-public site whose visitor's browser blocks third-party
     // cookies: under the shielding every file the page loads is third-party.
     expect(section.text()).toContain('cookies van derden blokkeert');
     // Fonts and a script reading the site's own files do not survive the
-    // opaque origin. Claiming otherwise sends a publisher hunting elsewhere.
-    expect(section.text()).toContain('Weblettertypen laden niet');
+    // opaque origin of a non-public site. Claiming otherwise sends a publisher hunting elsewhere.
+    expect(section.text()).toContain('Weblettertypen laden daar niet');
     expect(section.text()).toContain('bestand van je site ophaalt');
     // Module scripts are what an Astro or Vite build emits, and the one
     // failure a publisher cannot map onto "scripts load as usual".

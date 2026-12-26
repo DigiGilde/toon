@@ -1193,8 +1193,9 @@ NL: Final[dict[str, str]] = {
     (
         "All sites share one hostname. When this isolation is on, the default, the content is served with a CSP "
         "sandbox without `allow-same-origin`: the page gets an opaque origin and cannot read any other site on that "
-        "hostname, receives no cookies and cannot store anything in the browser. Its own styles, scripts, images and "
-        "fonts load as usual. Turning it off is needed for a site that uses `localStorage`, `sessionStorage` or a "
+        "hostname, receives no cookies and cannot store anything in the browser. A public site loads its own files "
+        "as usual. Any other site cannot load its own web fonts, module scripts or `fetch` calls. Turning it off is "
+        "needed for a site that uses those, `localStorage`, `sessionStorage` or a "
         "cookie, and puts that site back on the origin it shares with all other sites. The change applies immediately "
         "to every subsequent request for the content, for the live site, previews and version views.\n"
         "\n"
@@ -1205,8 +1206,9 @@ NL: Final[dict[str, str]] = {
     ): (
         "Alle sites delen een hostnaam. Staat deze afscherming aan, de standaard, dan wordt de content geserveerd met "
         "een CSP-sandbox zonder `allow-same-origin`: de pagina krijgt een opaque origin en kan geen enkele andere site "
-        "op die hostnaam lezen, krijgt geen cookies mee en kan niets in de browser bewaren. Eigen stijlen, scripts, "
-        "afbeeldingen en lettertypen laden gewoon. Uitzetten is nodig voor een site die `localStorage`, "
+        "op die hostnaam lezen, krijgt geen cookies mee en kan niets in de browser bewaren. Een openbare site laadt "
+        "de eigen bestanden gewoon. Op elke andere site laden eigen weblettertypen en modulescripts niet en werkt "
+        "`fetch` niet. Uitzetten is nodig voor een site die dat, `localStorage`, "
         "`sessionStorage` of een cookie gebruikt, en zet die site terug op de herkomst die hij met alle andere sites "
         "deelt. De wijziging geldt onmiddellijk voor elke volgende aanvraag van de content, voor de live site, "
         "previews en versieweergaven.\n"
@@ -3681,14 +3683,15 @@ NL: Final[dict[str, str]] = {
     (
         "`true` (the default) serves the content with a CSP sandbox without `allow-same-origin`, so the page gets an "
         "opaque origin: it cannot read any other site on this hostname, receives no cookies and cannot store anything "
-        "in the browser. Its own styles, scripts, images and fonts load as usual. `false` puts the page back on the "
-        "shared origin, needed for a site that uses `localStorage`, `sessionStorage` or a cookie."
+        "in the browser. A public site loads its own files as usual. Any other site cannot load its own web fonts, "
+        "module scripts or `fetch` calls. `false` puts the page back on the shared origin, needed for a site that "
+        "uses those, `localStorage`, `sessionStorage` or a cookie."
     ): (
         "`true` (de standaard) serveert de content met een CSP-sandbox zonder `allow-same-origin`, waardoor de pagina "
         "een opaque origin krijgt: hij kan geen enkele andere site op deze hostnaam lezen, krijgt geen cookies mee en "
-        "kan niets in de browser bewaren. Eigen stijlen, scripts, afbeeldingen en lettertypen laden gewoon. `false` "
-        "zet de pagina terug op de gedeelde herkomst, nodig voor een site die `localStorage`, `sessionStorage` of een "
-        "cookie gebruikt."
+        "kan niets in de browser bewaren. Een openbare site laadt de eigen bestanden gewoon. Op elke andere site laden "
+        "eigen weblettertypen en modulescripts niet en werkt `fetch` niet. `false` zet de pagina terug op de "
+        "gedeelde herkomst, nodig voor een site die dat, `localStorage`, `sessionStorage` of een cookie gebruikt."
     ),
     "Whether the content of this site is isolated from the other sites.": (
         "Of de content van deze site afgeschermd wordt van de andere sites."

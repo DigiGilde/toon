@@ -137,18 +137,23 @@ only the browser console tells you what is missing.
 
 Under the shielding the browser fetches some files in CORS mode, and from
 an opaque origin those requests reach Toon as `Origin: null` without the
-visitor's cookie. Toon sends no CORS headers with a site's files, so the
-browser refuses them:
+visitor's cookie. The files of a **public** site need no cookie, and Toon
+sends them with `Access-Control-Allow-Origin: *`, so they load. The files of
+any other site do not get that header, and the browser refuses them:
 
-| What | Under the shielding |
-| --- | --- |
-| Stylesheets, images, video, `<script src>` without `type="module"`, inline scripts | Load |
-| A module script from your own site: `<script type="module" src>`, `<link rel="modulepreload">`, a dynamic `import()` | **Refused** |
-| A web font from your own site (`@font-face` with a `url()` into your dist, including fonts bundled from `@fontsource`) | **Refused** |
-| `fetch` or XHR to a file of your own site (JSON data, a search index such as Pagefind's) | **Refused** |
-| A Web Worker from a file of your own site (`new Worker(...)`) | **Refused**: an opaque origin may not start a worker from a URL at all |
-| `localStorage`, `sessionStorage`, `document.cookie` | Throw a `SecurityError` |
-| Scripts and fonts from cdnjs, jsDelivr, unpkg and Google Fonts (with "Externe bronnen toestaan" on) | Load: those hosts send `Access-Control-Allow-Origin: *` |
+| What, under the shielding | Public site | Any other site |
+| --- | --- | --- |
+| Stylesheets, images, video, `<script src>` without `type="module"`, inline scripts | Load | Load |
+| A module script from your own site: `<script type="module" src>`, `<link rel="modulepreload">`, a dynamic `import()` | Loads | **Refused** |
+| A web font from your own site (`@font-face` with a `url()` into your dist, including fonts bundled from `@fontsource`) | Loads | **Refused** |
+| `fetch` or XHR to a file of your own site (JSON data, a search index such as Pagefind's) | Works | **Refused** |
+| A Web Worker from a file of your own site (`new Worker(...)`) | **Refused**: an opaque origin may not start a worker from a URL at all | **Refused** |
+| `localStorage`, `sessionStorage`, `document.cookie` | Throw a `SecurityError` | Throw a `SecurityError` |
+| Scripts and fonts from cdnjs, jsDelivr, unpkg and Google Fonts (with "Externe bronnen toestaan" on) | Load: those hosts send `Access-Control-Allow-Origin: *` | Load |
+
+So a site can work while it is public and go blank once you limit who may see
+it, and a preview with an access setting of its own can differ from the live
+site. A `_version` view counts as not public, whatever the site is.
 
 In the console a refused module script looks like this:
 
@@ -159,7 +164,11 @@ header is present on the requested resource.
 ```
 
 `from origin 'null'` is the sign: that is the shielding, not a CORS setting
-you can fix in your build.
+you can fix in your build. On a public site the same line means that the file
+is not there: Toon's own "Niet gevonden" page carries no such header. A
+visitor who loaded the site before Toon sent the header can also still have a
+file without it in the browser's cache, until they reload without the cache
+or the file gets a new name.
 
 **A non-public site and browsers that block third-party cookies.** From an
 opaque origin, every file the page loads is a third-party request for the
@@ -190,25 +199,26 @@ pattern `[*.]<content host>`.
 
 **Astro.** A `<script>` in a component is processed by default: Astro
 bundles it and emits it as `type="module"`. A small one it inlines into
-the HTML, and that runs; a larger one lands in `_astro/*.js`, and that is
-refused. So on one page one script can work and the next not. Islands
+the HTML, and that runs; a larger one lands in `_astro/*.js`, and on a
+non-public site that is refused. So there, on one page one script can work and the next not. Islands
 (`client:load`, `client:visible` and the like) always load their component
-as a module and stay dead. The HTML and styling are complete, so the page
+as a module and stay dead there. The HTML and styling are complete, so the page
 looks right; menus, toggles and islands do nothing.
 
 **Vite, and so Vue, React and Svelte.** A Vite build loads its whole
 application through `<script type="module" crossorigin src="…/assets/index-….js">`.
-Under the shielding that one file is refused, and a single-page app shows
-a blank page. A Vue app that keeps state in `localStorage` (a theme choice,
-a persisted Pinia store) stops at the first read even when it loads.
+On a shielded site that is not public that one file is refused, and a
+single-page app shows a blank page. A Vue app that keeps state in `localStorage` (a theme choice,
+a persisted Pinia store) stops at the first read, on a public site too.
 
 **Pagefind, and so Starlight's built-in search.** Pagefind loads
 `pagefind/pagefind.js` with a dynamic `import()`, starts
 `pagefind/pagefind-worker.js` as a Web Worker, fetches its index and
-compiles a WebAssembly module. Under the shielding the import is refused
-already, so the search box stays empty or answers nothing, and the
+compiles a WebAssembly module. On a shielded public site the worker is
+refused, Pagefind goes on without it and the search answers. On any other
+shielded site the import is refused already, so the search box stays empty or answers nothing, and the
 console shows `Failed to fetch dynamically imported module`. Pagefind's
-`noWorker: true` does not help: the import and the index fetch are refused
+`noWorker: true` does not help there: the import and the index fetch are refused
 just the same. With the shielding off the search works: Toon allows
 WebAssembly (`'wasm-unsafe-eval'`) on every site, and the worker gets that
 policy with its own response.
@@ -219,8 +229,10 @@ What you can do:
   Astro, `<script is:inline>` leaves the script as written: a classic inline
   script that runs, but without TypeScript, imports or deduplication. Load
   a font from Google Fonts or a library from one of the CDNs above instead
-  of from your dist. This does not stretch to a Vite application.
-- **Turn the shielding off** for the site on the tab "Toegang". Module
+  of from your dist. This does not stretch to a Vite application, unless
+  the site is public.
+- **Turn the shielding off** for the site on the tab "Toegang" or with
+  `toon site shielding`. Module
   scripts, own fonts, `fetch`, workers and storage then work, and so does
   a Pagefind search. The price: your site shares its origin again with
   every other site whose shielding is off, and the code on your pages can
@@ -1020,10 +1032,10 @@ no half upload. The live site stays as it was.
   sure you bundle into your dist; that needs no external source and lets
   nobody watch along (with the shielding on, mind what §2 says about
   module scripts and fonts from your dist).
-- **Shielding from other sites is on unless you turn it off**: module
-  scripts, web fonts and `fetch` from your own site are refused and
-  browser storage throws, which a build from Astro or Vite (Vue, React,
-  Svelte) runs into straight away. What breaks, how it shows and what to do
+- **Shielding from other sites is on unless you turn it off**: browser
+  storage throws, and on a site that is not public module scripts, web fonts
+  and `fetch` from your own site are refused, which a build from Astro or
+  Vite (Vue, React, Svelte) runs into straight away. What breaks, how it shows and what to do
   is in §2, "Shielding: what a build tool has to know".
 - **No service workers**: Toon refuses the script of a service worker on
   every site, with the shielding on or off, so registering one fails and a

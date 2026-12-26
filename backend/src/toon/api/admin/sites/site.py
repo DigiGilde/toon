@@ -151,9 +151,10 @@ class SandboxBody(ApiModel):
             "`true` (the default) serves the content with a CSP sandbox without "
             "`allow-same-origin`, so the page gets an opaque origin: it cannot "
             "read any other site on this hostname, receives no cookies and cannot "
-            "store anything in the browser. Its own styles, scripts, images and fonts "
-            "load as usual. `false` puts the page back on the shared origin, needed for a "
-            "site that uses `localStorage`, `sessionStorage` or a cookie."
+            "store anything in the browser. A public site loads its own files as usual. "
+            "Any other site cannot load its own web fonts, module scripts or `fetch` calls. "
+            "`false` puts the page back on the shared origin, needed for a site that uses those, "
+            "`localStorage`, `sessionStorage` or a cookie."
         )
     )
 
@@ -544,8 +545,9 @@ def add_routes(router: APIRouter) -> None:
             "All sites share one hostname. When this isolation is on, the default, the content is served "
             "with a CSP sandbox without `allow-same-origin`: the page gets an opaque origin and "
             "cannot read any other site on that hostname, receives no cookies and cannot store "
-            "anything in the browser. Its own styles, scripts, images and fonts load as usual. "
-            "Turning it off is needed for a site that uses `localStorage`, `sessionStorage` or a cookie, "
+            "anything in the browser. A public site loads its own files as usual. Any other site cannot "
+            "load its own web fonts, module scripts or `fetch` calls. "
+            "Turning it off is needed for a site that uses those, `localStorage`, `sessionStorage` or a cookie, "
             "and puts that site back on the origin it shares with all other sites. The change "
             "applies immediately to every subsequent request for the content, for the live site, "
             "previews and version views.\n\n"
