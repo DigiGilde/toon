@@ -309,13 +309,13 @@ export const publishEn: Record<keyof typeof publishNl, string> = {
   // -- Access tab: shielding from other sites ----------------------------------------
   'publish.access.sandbox.heading': 'Shielding from other sites',
   'publish.access.sandbox.shared':
-    'All sites in this Toon environment share one web address. With the shielding on, code on your site cannot reach those other sites.',
-  'publish.access.sandbox.breaks': 'This will not work:',
+    'All sites in this Toon environment share one web address. With the shielding on, code on your site cannot reach other sites that are not public.',
+  'publish.access.sandbox.breaks': 'This will not work on your site then:',
   'publish.access.sandbox.breaks.storage': 'preferences or forms that are kept in the browser',
-  'publish.access.sandbox.breaks.files': 'fonts of your own, and files that a script fetches itself',
-  'publish.access.sandbox.breaks.modules': 'module scripts, as on sites made with Astro or Vite',
-  'publish.access.sandbox.cookies':
-    'Is your site not public? Then styles, scripts and images can be missing too, when the visitor\'s browser blocks third-party cookies. That is common on managed workplaces.',
+  'publish.access.sandbox.breaks.files':
+    'if your site is not public: fonts of your own, module scripts (as with Astro or Vite) and files that a script fetches itself',
+  'publish.access.sandbox.breaks.cookies':
+    'if your site is not public and the visitor\'s browser blocks third-party cookies, as is common on managed workplaces: styles, scripts and images as well',
   'publish.access.sandbox.trust':
     'Turn the shielding off only if you trust the content of your site. Code on your site can then reach other sites without the shielding that the visitor may see.',
   'publish.access.sandbox.label': 'Shield from other sites',

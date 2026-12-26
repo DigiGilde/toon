@@ -494,16 +494,18 @@ describe('TabAccess: shielding from other sites', () => {
 
     const section = wrapper.find('section[aria-labelledby="heading-sandbox"]');
     expect(section.text()).toContain('Alle sites in deze Toon-omgeving delen één webadres');
-    // The price is in the words a publisher recognises, not in API names:
-    // this is the switch that breaks a working site.
+    // Public content is readable from any origin, so the boundary is the rest.
+    expect(section.text()).toContain('niet bij andere sites die niet openbaar zijn');
+    // The price is one list, in the words a publisher recognises instead of
+    // API names. A public site loads its own fonts and modules, so all but the
+    // first item name that condition.
+    expect(section.text()).toContain('Dit werkt dan niet op jouw site:');
     const breaks = section.findAll('nldd-rich-text li').map((item) => item.text());
     expect(breaks).toEqual([
       'voorkeuren of formulieren die in de browser bewaard worden',
-      'eigen lettertypen, en bestanden die een script zelf ophaalt',
-      'modulescripts, zoals bij sites die met Astro of Vite zijn gemaakt',
+      'als je site niet openbaar is: eigen lettertypen, modulescripts (zoals bij Astro of Vite) en bestanden die een script zelf ophaalt',
+      'als je site niet openbaar is en de browser van de bezoeker cookies van derden blokkeert, zoals vaak op beheerde werkplekken: ook stijlen, scripts en afbeeldingen',
     ]);
-    // On a non-public site every file the page loads is third-party.
-    expect(section.text()).toContain('cookies van derden blokkeert');
     // Turning it off opens the way to other sites without it, not to every site.
     expect(section.text()).toContain('bij andere sites zonder afscherming die de bezoeker mag zien');
   });

@@ -1234,6 +1234,18 @@ class TestNotAFeedbackPage:
 
 
 class TestCaching:
+    async def test_a_navigation_is_never_readable_from_another_origin(self, client, environment, monkeypatch):
+        """The page can hold a token of this visitor. What a script asks for
+        is the published file, which anyone may read."""
+        fetched = await client.get("/aurora/feedback/")
+        assert fetched.headers["access-control-allow-origin"] == "*"
+        with_widget = await client.get("/aurora/feedback/", headers=NAVIGATION)
+        assert "access-control-allow-origin" not in with_widget.headers
+        _set_limit(monkeypatch, 1)
+        without_widget = await client.get("/aurora/feedback/", headers=NAVIGATION)
+        assert without_widget.content == DOC
+        assert "access-control-allow-origin" not in without_widget.headers
+
     async def test_a_navigation_never_gets_a_304(self, client, environment):
         etag = f'"{environment.world.live_ids["feedback"]}"'
         for condition in ("*", etag, f"W/{etag}"):

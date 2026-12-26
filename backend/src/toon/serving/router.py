@@ -398,9 +398,13 @@ async def _serve(
         await _audit(request, visitor, "login_redirect", decision.reason_code, refs)
         return _login_redirect(request)
 
+    # A redirect needs it as much as the file it leads to: the browser checks
+    # every answer on the way of a request in CORS mode.
+    cors = response.cors_headers(decided_access, version_view=version_view)
+
     if moved is not None:
         # No audit row: the look itself is logged at the new address.
-        return _moved_redirect(request, group, site, moved, key_cookie, kind, ref)
+        return _moved_redirect(request, group, site, moved, key_cookie, kind, ref, cors=cors)
 
     access = decided_access
     version_id_allowed = decision.version_id
@@ -435,7 +439,9 @@ async def _serve(
 
     if outcome_.kind is resolution.ResolutionKind.DIRECTORY_REDIRECT:
         # Directory 301 inside a site: only after an allow decision.
-        return RedirectResponse(_path_with_slash(request), status_code=301, headers={"Cache-Control": "no-store"})
+        return RedirectResponse(
+            _path_with_slash(request), status_code=301, headers={"Cache-Control": "no-store", **cors}
+        )
 
     if (
         outcome_.kind is resolution.ResolutionKind.FILE
@@ -565,6 +571,8 @@ def _moved_redirect(
     key_cookie: str | None,
     kind: str,
     ref: str | None,
+    *,
+    cors: dict[str, str],
 ) -> Response:
     """301 from an old address to the same path at the current one, the query
     without any `key`, and the key cookie for the current path when there is
@@ -574,7 +582,7 @@ def _moved_redirect(
     response = RedirectResponse(
         location,
         status_code=301,
-        headers={"Cache-Control": "no-store", "Sunset": format_datetime(address.ends_at, usegmt=True)},
+        headers={"Cache-Control": "no-store", "Sunset": format_datetime(address.ends_at, usegmt=True), **cors},
     )
     if key_cookie is not None:
         _set_key_cookie(response, key_cookie, address.group, address.site, kind, ref)
