@@ -698,9 +698,9 @@ function keyActions(key: Key): RowAction[] {
           <SectionHeading id="heading-sandbox" :text="t('publish.access.sandbox.heading')" />
           <nldd-rich-text>
             <p>{{ t('publish.access.sandbox.shared') }}</p>
+            <p>{{ t('publish.access.sandbox.storage') }}</p>
             <p>{{ t('publish.access.sandbox.breaks') }}</p>
             <ul>
-              <li>{{ t('publish.access.sandbox.breaks.storage') }}</li>
               <li>{{ t('publish.access.sandbox.breaks.files') }}</li>
               <li>{{ t('publish.access.sandbox.breaks.modules') }}</li>
             </ul>

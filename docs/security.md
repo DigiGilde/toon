@@ -246,16 +246,16 @@ site's path cannot be read by the opener. Without it, the same page reads the
 other site's page in full.
 
 The price is real and falls on the publisher: no `localStorage`, no
-`sessionStorage`, no `document.cookie`, and nothing the browser fetches in
-CORS mode. That last one is measured, not derived: from an opaque origin a web
-font, a module script and a `fetch` of the site's own files go out with
-`Origin: null` and no cookie, and content answers carry no CORS headers, so the
-browser refuses them. Only the feedback widget API answers with CORS, and it
-reads no cookie (see "Site feedback"). A site that stores anything in the browser, or serves its own
-web font, or loads ES modules, stops working until its owner turns the
-shielding off, which is why the switch and its explanation sit next to the
-external-sources switch on the site's access screen, in the words a publisher
-uses ("voorkeuren of formulieren die in de browser bewaard worden").
+`sessionStorage`, no `document.cookie`, no worker from a URL, and on a
+non-public site nothing the browser fetches in CORS mode. That last one is
+measured, not derived: from an opaque origin a web font, a module script and a
+`fetch` of the site's own files go out with `Origin: null` and no cookie, so
+only a public site can answer them (see "Public content is readable from any
+origin"). A site that stores anything in the browser, or a non-public site that
+serves its own web font or loads ES modules, stops working until its owner
+turns the shielding off, which is why the switch and its explanation sit next
+to the external-sources switch on the site's access screen, in the words a
+publisher uses ("geen voorkeuren of formulieren in de browser bewaren").
 
 What this does and does not buy, stated plainly. It protects the visitors of
 *other* sites against this one: content published here cannot reach across to
@@ -379,12 +379,13 @@ complete and only the console says why. That is the same reasoning that keeps
 external sources on by default.
 
 Under the shielding the keyword changes little: WebAssembly compiles there,
-but a site's own module scripts, workers and `fetch` are refused (see
-"Shielding from other sites"), so Pagefind needs the shielding off.
-Verified in Chromium, Firefox and WebKit against a Pagefind 1.5.2 build, with
-the policy this file describes: without the keyword the module is refused,
-with it the search answers, and under the sandbox it fails on the module
-import and the worker.
+but on a non-public site its own module scripts, workers and `fetch` are
+refused (see "Shielding from other sites"), so Pagefind needs the shielding
+off there. Verified in Chromium, Firefox and WebKit against a Pagefind 1.5.2
+build, with the policy this file describes: without the keyword the module is
+refused, with it the search answers, and under the sandbox of a non-public
+site it fails on the module import and the worker. On a shielded public site
+the search answers without the worker, verified in Chrome and Firefox.
 
 Checked against the frameworks. NCSC's ICT-beveiligingsrichtlijnen voor
 webapplicaties (U/PW.03) names `unsafe-inline`, `unsafe-eval` and
@@ -400,6 +401,46 @@ depends on it. With the 304 repeating the CSP, the narrower policy reaches a
 cached HTML page on its next revalidation; a cached worker script of a public
 site is `immutable`, so it keeps the wider policy until it leaves the
 visitor's cache (design.md §5.4).
+
+### Public content is readable from any origin
+
+The answers of a public site carry `Access-Control-Allow-Origin: *`: its files,
+their 304s, its own 404 page, the redirect to a directory inside the site and
+the one from an old address. The slash after the site's own address is added
+before any access check, so that redirect carries no header. That is what lets
+a shielded page load its own web fonts, module scripts and data, which it asks
+for as `Origin: null` (TDR-0021). It is on every public site, shielded or not,
+because a browser keeps the headers it cached with a file: with the header on
+shielded sites only, turning the shielding on would break the files it already
+has.
+
+Why that gives nothing away: the browser refuses such an answer to a request
+with credentials, so what a page elsewhere can read is what anyone can request
+without them. OWASP's
+[CORS cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/CORS_Security_Cheat_Sheet.html)
+calls that fine for truly public data. A scanner may still report the wildcard.
+What never gets the header:
+
+- **Non-public content**, whoever asks. `null` is the origin of every
+  sandboxed page, on Toon and elsewhere, so allowing it for one site's files
+  would allow it for every page on the web.
+- **A `_version` view**, which needs a session on a public site as well.
+- **Every refusal**: the neutral 404 stays byte-identical, and the login
+  redirect says nothing either.
+- **A navigation to a page with the feedback button**, whose answer can hold a
+  token of this visitor. A script cannot make that request, and the header is
+  absent all the same.
+
+One assumption is behind this: "public" means readable by the whole internet.
+On an instance that only an internal network can reach, a web page from
+outside could read public content through the browser of someone inside.
+Such an instance should give a site for insiders the access base `sso`
+instead of `public`.
+
+Limiting the access of a public site does not recall what a browser already
+cached while it was public: files other than HTML stay there for up to a year,
+and a page elsewhere can read such a copy if it shares that cache. Whatever is
+served after that is `no-store` and carries no header.
 
 ### Why the content cookies are SameSite=None
 
@@ -424,12 +465,14 @@ What that opens, shape by shape, for a site this browser has a cookie for:
 - **Top-level navigation** from another site: unchanged. Lax already sent the
   cookie on a top-level GET navigation, and the visitor sees where they land.
 - **`fetch`/XHR**: the request goes out with the cookie, the answer is
-  unreadable. Reading a cross-origin response needs CORS, content answers
-  carry no CORS headers, and `no-cors` yields an opaque response. So the pages
-  themselves, which is where the content is, stay out of reach. The one
-  answer with CORS headers is the feedback widget API's, which allows no
-  credentials and reads no cookie, so a cookie riding along there opens
-  nothing (see "Site feedback").
+  unreadable. Reading a cross-origin response needs CORS, the answers of a
+  non-public site carry no CORS headers, and `no-cors` yields an opaque
+  response. Public content does carry them, but never allows credentials, so a
+  request with a cookie is refused there as well. So the pages themselves,
+  which is where the content is, stay out of reach. The only other answer with
+  CORS headers is the feedback widget API's, which allows no credentials and
+  reads no cookie, so a cookie riding along there opens nothing (see "Site
+  feedback").
 - **`<iframe>`**: `frame-ancestors 'none'` on every content response, the
   neutral 404 included, so the browser refuses to render either and the two
   fail identically. The feedback editor's frame is the exception: a static
@@ -513,7 +556,7 @@ design.md §16.
 | Somebody trying page tokens unnoticed (BIO2, ISO 27002:2022 8.16): each process counts the tokens the widget API and the hide route refuse, per reason, and a window of ten minutes with more than 100 of them is one WARNING with the counts alone, no address, account, site or token (design.md §16.5, `docs/deploying-on-zad.md`) | implemented: `serving/feedback_refusals.py`, `serving/feedback_access.py`, `serving/feedback_consent.py`, `backend/tests/test_feedback_refusals.py` |
 | A site's scripts sending in a visitor's name: feedback with an account only after consent on Toon's own sandboxed page, which takes no single press as consent and sets no cookie (design.md §16.6) | implemented: `serving/feedback_consent.py`, `serving/feedback_token.py`, `serving/feedback_inject.py`, `auth/sessions.py`, `platform/pages.py`, `backend/tests/test_feedback_consent.py`, `backend/tests/test_feedback_token.py`, `backend/tests/test_feedback_inject.py`, `backend/tests/test_sessions.py`. See "What site feedback adds" below |
 | A hide cookie written by a page's script or a sibling host: only a mark Toon sealed for that very site hides the button (design.md §16.7) | implemented: `serving/feedback_consent.py`, `serving/feedback_token.py`, `serving/feedback_inject.py`, `auth/sessions.py`, `backend/tests/test_feedback_consent.py`, `backend/tests/test_feedback_inject.py`, `backend/tests/test_feedback_token.py`, `e2e/tests/feedback-boundaries.spec.ts` |
-| A cross-origin page reading answers with the visitor's credentials: CORS only under `/-/feedback/v1/`, `Access-Control-Allow-Origin: *` without credentials on an API that reads no cookie (design.md §16.8) | implemented: `ratelimit.py` (`FEEDBACK_API_HEADERS`), `serving/feedback_api.py`, `backend/tests/test_feedback_api.py`, `backend/tests/test_ratelimit.py`, `backend/tests/test_app_integration.py` |
+| A cross-origin page reading answers with the visitor's credentials: beside public content (see "Public content is readable from any origin"), CORS only under `/-/feedback/v1/`, `Access-Control-Allow-Origin: *` without credentials on an API that reads no cookie (design.md §16.8) | implemented: `ratelimit.py` (`FEEDBACK_API_HEADERS`), `serving/feedback_api.py`, `serving/response.py` (`cors_headers`), `backend/tests/test_serving.py`, `backend/tests/test_feedback_inject.py`, `backend/tests/test_feedback_api.py`, `backend/tests/test_ratelimit.py`, `backend/tests/test_app_integration.py` |
 | Paths under the prefix that no route names: the neutral 404 for every other method and path, on both hosts (design.md §4a, §16.8) | implemented: `host_separation.py`, `serving/feedback_routes.py`, `backend/tests/test_host_separation.py`, `backend/tests/test_feedback_api.py` |
 | Hostile input: one rule for every string a submitter writes, strict JSON in closed schemas, and author fields from the session or from nowhere, each refusal a 422 and never a 500 (design.md §16.9) | implemented: `serving/feedback_input.py`, `serving/feedback_api.py`, `backend/tests/test_feedback_input.py`, `backend/tests/test_feedback_api.py` |
 | Stored XSS through feedback text: it renders from one parser into DOM nodes, in the widget and with Vue's `h()` in the admin, never as markup, and the CLI drops control and format characters from what it prints (design.md §16.11, §16.14) | implemented: `cli/toon_cli/output.py`, `cli/toon_cli/feedback.py`, `cli/tests/test_feedback.py`, `frontend/src/feedback-text/markdown.ts`, `frontend/src/feedback-widget/mine.ts`, `frontend/src/components/FeedbackMarkdown.vue`, `frontend/src/feedback-text/markdown.test.ts`, `frontend/src/components/FeedbackMarkdown.test.ts`, `frontend/tests/feedback-widget-modules.test.ts`, `e2e/tests/feedback-markdown.spec.ts` |
@@ -608,9 +651,11 @@ With the widget in the page, accepted as well:
 - **Screenshots of a shielded page lack its images.** Its opaque origin cannot
   read the site's own image files back, so they appear as grey areas and a
   reviewer sees less than the visitor saw. The widget says so before sending.
-  Making those images readable would take CORS headers on content, and the
-  analysis in "Why the content cookies are SameSite=None" depends on there
-  being none.
+  Making those images readable would take CORS headers on the content of every
+  site, and the analysis in "Why the content cookies are SameSite=None"
+  depends on non-public content having none. Public content has them, but the
+  widget asks for images from the page's own origin only, so the screenshots
+  of a public shielded page lack them too.
 - **Any page that can get a page token can hide the button on that site.** A
   public site's page hands a token to anyone, and a hide form another site
   posts looks like the widget's own: from a shielded page that is a

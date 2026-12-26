@@ -309,13 +309,13 @@ export const publishNl = {
   // -- Access tab: shielding from other sites ----------------------------------------
   'publish.access.sandbox.heading': 'Afscherming van andere sites',
   'publish.access.sandbox.shared':
-    'Alle sites in deze Toon-omgeving delen één webadres. Met de afscherming aan kan code op jouw site niet bij die andere sites.',
-  'publish.access.sandbox.breaks': 'Dit werkt dan niet:',
-  'publish.access.sandbox.breaks.storage': 'voorkeuren of formulieren die in de browser bewaard worden',
+    'Alle sites in deze Toon-omgeving delen één webadres. Met de afscherming aan kan code op jouw site niet bij andere sites die niet openbaar zijn.',
+  'publish.access.sandbox.storage': 'Je site kan dan ook geen voorkeuren of formulieren in de browser bewaren.',
+  'publish.access.sandbox.breaks': 'Is je site niet openbaar? Dan werkt ook dit niet:',
   'publish.access.sandbox.breaks.files': 'eigen lettertypen, en bestanden die een script zelf ophaalt',
   'publish.access.sandbox.breaks.modules': 'modulescripts, zoals bij sites die met Astro of Vite zijn gemaakt',
   'publish.access.sandbox.cookies':
-    'Is je site niet openbaar? Dan kunnen ook stijlen, scripts en afbeeldingen ontbreken als de browser van de bezoeker cookies van derden blokkeert. Dat komt vaak voor op beheerde werkplekken.',
+    'Stijlen, scripts en afbeeldingen kunnen daar ook ontbreken als de browser van de bezoeker cookies van derden blokkeert. Dat komt vaak voor op beheerde werkplekken.',
   'publish.access.sandbox.trust':
     'Zet de afscherming alleen uit als je de inhoud van je site vertrouwt. Code op jouw site kan dan bij andere sites zonder afscherming die de bezoeker mag zien.',
   'publish.access.sandbox.label': 'Afschermen van andere sites',

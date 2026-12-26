@@ -1153,6 +1153,105 @@ class TestSandboxedOwnSubresource:
         assert "Secure" in set_cookie
 
 
+class TestCorsOnPublicContent:
+    """A shielded page fetches its fonts, modules and data as `Origin: null`
+    without a cookie. Public content answers that with the CORS header, and
+    nothing else on the content host does: `null` is the origin of every
+    sandboxed page, so it never says which site is asking."""
+
+    CORS_FETCH: ClassVar[dict[str, str]] = {
+        "Origin": "null",
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Dest": "script",
+    }
+    # A visitor who opens the file, with the cookie that a fetch leaves out.
+    OWN: ClassVar[dict[str, str]] = {"Sec-Fetch-Site": "none", "Sec-Fetch-Dest": "document"}
+
+    @staticmethod
+    async def _set_base(environment, slug: str, base: AccessBase) -> None:
+        async with environment.factory() as db:
+            site = (await db.scalars(select(Site).where(Site.slug == slug))).one()
+            site.access_base = base
+            await db.commit()
+
+    @staticmethod
+    def _assert_without(response: httpx.Response, status: int) -> None:
+        assert response.status_code == status
+        assert not [name for name in response.headers if name.startswith("access-control-")]
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/aurora/afgeschermd/stijl.css",
+            "/aurora/afgeschermd/",
+            "/aurora/afgeschermd/_preview/pr-afgeschermd/",
+            # Without the shielding as well: a file cached for a year has to
+            # keep working once the shielding is turned on.
+            "/aurora/site/app.mjs",
+        ],
+    )
+    async def test_public_content_may_be_read_without_credentials(self, client, path):
+        response = await client.get(path, headers=self.CORS_FETCH)
+        assert response.status_code == 200
+        assert response.headers["access-control-allow-origin"] == "*"
+        assert "access-control-allow-credentials" not in response.headers
+
+    async def test_a_304_repeats_it(self, client):
+        etag = (await client.get("/aurora/afgeschermd/stijl.css")).headers["etag"]
+        response = await client.get(
+            "/aurora/afgeschermd/stijl.css", headers={**self.CORS_FETCH, "If-None-Match": etag}
+        )
+        assert response.status_code == 304
+        assert response.headers["access-control-allow-origin"] == "*"
+
+    async def test_the_404_page_of_a_public_site_has_it(self, client):
+        response = await client.get("/aurora/site/bestaat-niet.json", headers=self.CORS_FETCH)
+        assert response.status_code == 404
+        assert response.content == SITE_404
+        assert response.headers["access-control-allow-origin"] == "*"
+
+    async def test_the_redirects_on_the_way_to_a_public_file_have_it(self, client, environment):
+        directory = await client.get("/aurora/site/docs", headers=self.CORS_FETCH)
+        assert directory.status_code == 301
+        assert directory.headers["access-control-allow-origin"] == "*"
+        await _rename_site(environment, "site", "nieuw")
+        moved = await client.get("/aurora/site/app.mjs", headers=self.CORS_FETCH)
+        assert moved.status_code == 301
+        assert moved.headers["access-control-allow-origin"] == "*"
+
+    @pytest.mark.parametrize("base", [AccessBase.SSO, AccessBase.SITE_TEAM])
+    async def test_a_member_of_a_non_public_site_gets_the_file_without_it(self, client, environment, base):
+        await self._set_base(environment, "site", base)
+        set_content_session_cookie(client, environment.app, sub="lid-actief", sites=("/aurora/site/",))
+        self._assert_without(await client.get("/aurora/site/app.mjs", headers=self.OWN), 200)
+        self._assert_without(await client.get("/aurora/site/docs", headers=self.OWN), 301)
+        self._assert_without(await client.get("/aurora/site/bestaat-niet.json", headers=self.OWN), 404)
+        await _rename_site(environment, "site", "nieuw")
+        self._assert_without(await client.get("/aurora/site/app.mjs", headers=self.OWN), 301)
+
+    async def test_a_secret_link_opens_the_file_without_it(self, client, environment):
+        await client.get(f"/aurora/geheim/?key={environment.world.key_plain}")
+        self._assert_without(await client.get("/aurora/geheim/stijl.css"), 200)
+
+    async def test_a_non_public_preview_of_a_public_site_has_none(self, client, environment):
+        set_content_session_cookie(client, environment.app, sub="lid-actief", sites=("/aurora/site/",))
+        self._assert_without(await client.get("/aurora/site/_preview/pr-besloten/", headers=self.OWN), 200)
+
+    async def test_a_version_view_of_a_public_site_has_none(self, client, environment):
+        set_content_session_cookie(client, environment.app, sub="lid-actief", sites=("/aurora/site/",))
+        path = f"/aurora/site/_version/{environment.world.site_live_id}"
+        self._assert_without(await client.get(f"{path}/app.mjs", headers=self.OWN), 200)
+        self._assert_without(await client.get(f"{path}/docs", headers=self.OWN), 301)
+
+    async def test_refusals_say_nothing_about_it(self, client):
+        """A refusal with the header would tell a page which paths exist."""
+        for path in ("/aurora/intern/stijl.css", "/aurora/geheim/stijl.css", "/aurora/bestaat-niet/app.mjs"):
+            response = await client.get(path, headers=self.CORS_FETCH)
+            assert response.status_code in (302, 404), path
+            assert "access-control-allow-origin" not in response.headers, path
+
+
 class TestNeutral404ByteIdentical:
     async def test_all_refusal_variants_are_byte_identical(self, client, environment):
         paths = [
@@ -2240,6 +2339,7 @@ class TestHeaderSet:
             "content-security-policy",
             "referrer-policy",
             "vary",
+            "access-control-allow-origin",
         }
 
     async def test_preview_noindex(self, client, environment):
@@ -2370,6 +2470,7 @@ class TestContentEncoding:
         "content-security-policy",
         "referrer-policy",
         "vary",
+        "access-control-allow-origin",
     }
 
     @staticmethod
