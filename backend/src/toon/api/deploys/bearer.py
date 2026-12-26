@@ -34,6 +34,8 @@ _FEEDBACK_CLI_ENDPOINTS = (
     ("PUT", re.compile(_FEEDBACK_PATH + r"/[^/]+/status\Z")),
     ("POST", re.compile(_FEEDBACK_PATH + r"/[^/]+/replies\Z")),
 )
+# Takes a CI ID token and nothing else (api/deploys/feedback_counts.py).
+_FEEDBACK_COUNTS_PATH_RE = re.compile(r"^/-/api/v1/sites/[^/]+/[^/]+/feedback-counts\Z")
 
 
 def is_deploy_endpoint(method_: str, path: str) -> bool:
@@ -60,16 +62,21 @@ def is_feedback_cli_endpoint(method_: str, path: str) -> bool:
     return any(method_ == method and pattern.match(path) for method, pattern in _FEEDBACK_CLI_ENDPOINTS)
 
 
+def is_feedback_counts_endpoint(method_: str, path: str) -> bool:
+    return method_ == "GET" and bool(_FEEDBACK_COUNTS_PATH_RE.match(path))
+
+
 def accepts_bearer(method_: str, path: str) -> bool:
     """The deploy endpoints, the CLI's logout and whoami, group and site
-    creation, linking a repository, a site's shielding, and the feedback
-    routes the CLI uses."""
+    creation, linking a repository, a site's shielding, the feedback routes
+    the CLI uses, and the feedback counts CI reads."""
     if (
         is_deploy_endpoint(method_, path)
         or is_creation_endpoint(method_, path)
         or is_repository_link_endpoint(method_, path)
         or is_shielding_endpoint(method_, path)
         or is_feedback_cli_endpoint(method_, path)
+        or is_feedback_counts_endpoint(method_, path)
     ):
         return True
     return (method_, path) in (("DELETE", CLI_SESSION_PATH), ("GET", CLI_WHOAMI_PATH))

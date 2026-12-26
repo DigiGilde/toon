@@ -305,6 +305,7 @@ is recorded, from the session and from the CLI alike.
 |---|---|
 | `deploy` | `allowed`, `refused` |
 | `preview_teardown` | `allowed`, `refused` |
+| `feedback_counts` | `refused` |
 | `site_repository_rename` | `allowed` |
 
 The actor is `ci` for a CI ID token, `member` for a CLI token from `toon
@@ -328,6 +329,11 @@ cannot plant a pseudonym of a genuinely linked repository. For a CLI token
 `refs.via` carries the value `cli` and `refs.cli_session` the id of the CLI
 session (never token material), and the actor is the same member and
 pseudonym as an ordinary login.
+
+`feedback_counts` is a refused request of a workflow for the number of open
+feedback items (`api/deploys/feedback_counts.py`), with the same actor and
+`refs` as a refused deploy. A request that is answered writes no row, like
+every read of feedback.
 
 `site_repository_rename` is written when a trusted CI token names the linked
 repository differently from the name stored on the site's link: after a
@@ -420,7 +426,7 @@ as `NO_SESSION`, `CSRF_INVALID`, `ORIGIN_REFUSED`, `MEMBER_DEACTIVATED`,
 `MEMBER_AWAITING_ACTIVATION`, `INSUFFICIENT_ROLE`, `NOT_ADMIN`, `UNKNOWN_SITE`,
 `SANDBOX_REQUIRED`.
 
-**Publishing** (`deploy`, `preview_teardown`, `refused`): for a CLI token
+**Publishing** (`deploy`, `preview_teardown`, `feedback_counts`, `refused`): for a CLI token
 `TOKEN_INVALID` (unknown, revoked or expired token, or the member no longer
 active); for a CI ID token `CI_ISSUER_UNKNOWN` (the `iss` belongs to no
 configured provider), `CI_TOKEN_INVALID` (not a valid JWT, wrong algorithm,

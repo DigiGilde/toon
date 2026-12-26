@@ -14,6 +14,7 @@ _logger = logging.getLogger(__package__)
 
 AUDIT_ACTION_DEPLOY = "deploy"
 AUDIT_ACTION_PREVIEW_TEARDOWN = "preview_teardown"
+AUDIT_ACTION_FEEDBACK_COUNTS = "feedback_counts"
 # reason_code for a deploy that failed on something other than a refusal, for
 # instance a full disk. The client sees the generic 500; the log keeps the row.
 AUDIT_REASON_INTERNAL = "INTERNAL_ERROR"

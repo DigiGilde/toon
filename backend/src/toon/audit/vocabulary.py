@@ -19,6 +19,7 @@ LOGOUT: Final = "logout"
 ADMIN_ACCESS: Final = "admin_access"
 DEPLOY: Final = "deploy"
 PREVIEW_TEARDOWN: Final = "preview_teardown"
+FEEDBACK_COUNTS: Final = "feedback_counts"
 AUDIT_READ: Final = "audit_read"
 AUDIT_ACTOR_LOOKUP: Final = "audit_actor_lookup"
 AUDIT_ACTOR_IDENTITY: Final = "audit_actor_identity"
@@ -86,6 +87,7 @@ ACTIONS: Final = frozenset(
         ADMIN_ACCESS,
         DEPLOY,
         PREVIEW_TEARDOWN,
+        FEEDBACK_COUNTS,
         AUDIT_READ,
         AUDIT_ACTOR_LOOKUP,
         AUDIT_ACTOR_IDENTITY,
@@ -150,7 +152,7 @@ VIA_CLI: Final = "cli"
 # address was observed, so a reader may never take the absence for "unknown".
 IP_UNVOUCHED: Final = "ip_unvouched"
 
-# Why a CI ID token was refused on a deploy or preview teardown.
+# Why a CI ID token was refused on a deploy, a preview teardown or the feedback counts.
 CI_ISSUER_UNKNOWN: Final = "CI_ISSUER_UNKNOWN"
 CI_TOKEN_INVALID: Final = "CI_TOKEN_INVALID"  # noqa: S105 - a reason code, not a secret
 CI_TOKEN_REPLAYED: Final = "CI_TOKEN_REPLAYED"  # noqa: S105 - a reason code, not a secret
