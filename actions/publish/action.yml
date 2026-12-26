@@ -127,15 +127,15 @@ runs:
         echo "::notice::Skipping: pull request author '$TOON_PR_AUTHOR' is a bot"
         echo "skipped=true" >> "$GITHUB_OUTPUT"
 
-    # setup-uv puts uv on PATH for every step that follows. enable-cache
-    # 'auto' means: cache on GitHub-hosted runners, and no cache upload on
-    # self-hosted ones, where uv keeps its cache on the runner's own disk and
-    # an Actions cache service may not exist at all.
+    # setup-uv puts uv on PATH for every step that follows. Next to the ID
+    # token runs only what cli/uv.lock and the build pin in
+    # cli/pyproject.toml name: no restored cache, and --no-dev on every
+    # uv run.
     - name: Install uv
       if: ${{ steps.bot-check.outputs.skipped != 'true' }}
       uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
       with:
-        enable-cache: 'auto'
+        enable-cache: 'false'
 
     - name: Check OIDC access
       if: ${{ steps.bot-check.outputs.skipped != 'true' }}
@@ -223,7 +223,7 @@ runs:
         # toon repository; the CLI project sits two levels up, in cli/.
         # --project, not uvx: the same invocation contributors use from a
         # checkout, so one form is documented and exercised.
-        uv run --locked --project "$TOON_ACTION_PATH/../../cli" toon "${ARGS[@]}"
+        uv run --locked --no-dev --project "$TOON_ACTION_PATH/../../cli" toon "${ARGS[@]}"
 
     - name: Remove preview
       if: ${{ steps.bot-check.outputs.skipped != 'true' && inputs.teardown == 'true' }}
@@ -247,7 +247,7 @@ runs:
         if [ -n "$TOON_INPUT_SITE_ID" ]; then
           ARGS+=(--site-id "$TOON_INPUT_SITE_ID")
         fi
-        uv run --locked --project "$TOON_ACTION_PATH/../../cli" toon "${ARGS[@]}"
+        uv run --locked --no-dev --project "$TOON_ACTION_PATH/../../cli" toon "${ARGS[@]}"
 
     # Forgejo shows a summary only where both runner and server support it;
     # elsewhere the variable is not set and this step writes nothing.
@@ -327,4 +327,4 @@ runs:
         fi
         # -P: this runs from the caller's checkout, and a toon_cli/ in there
         # would otherwise run instead of this one, with the token.
-        uv run --locked --project "$TOON_ACTION_PATH/../../cli" python -P -m toon_cli.github "${ARGS[@]}"
+        uv run --locked --no-dev --project "$TOON_ACTION_PATH/../../cli" python -P -m toon_cli.github "${ARGS[@]}"

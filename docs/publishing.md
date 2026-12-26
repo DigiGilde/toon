@@ -635,10 +635,10 @@ verifies the download itself and reuses the runner's tool cache. Bump the SHA
 here and in `ci.yml` together; dependabot proposes both (`github-actions`,
 directories `/` and `/actions/publish`).
 
-Caching stays on `enable-cache: 'auto'`, the action's default: the uv cache is
-uploaded on GitHub-hosted runners and left alone on self-hosted ones, where uv
-keeps its cache on the runner's own filesystem and an Actions cache service is
-often not there at all.
+Caching is off (`enable-cache: 'false'`) and every `uv run` has `--no-dev`, so
+the job installs only the packages the CLI needs. `cli/uv.lock` pins those, and
+`cli/pyproject.toml` pins `uv_build`, which builds the CLI and has no
+dependencies of its own.
 
 This is a nested `uses:` inside a composite action, so the commit SHA is the
 pin that matters (`docs/security.md`); `cli/tests/test_cli.py` fails on a

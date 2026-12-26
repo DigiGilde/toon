@@ -1,0 +1,1 @@
+- The publish action installs only the packages the CLI needs, all at pinned versions, and no longer keeps them in the GitHub Actions cache.
