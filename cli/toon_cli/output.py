@@ -3,6 +3,7 @@ terminal: control and format characters out, lengths capped."""
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import unicodedata
@@ -26,6 +27,9 @@ MAX_DETAIL_LENGTH = 2000
 # stores: a word in Persian or Hindi holds the zero-width non-joiner, and an
 # emoji sequence the zero-width joiner.
 JOINERS = frozenset({"\N{ZERO WIDTH NON-JOINER}", "\N{ZERO WIDTH JOINER}"})
+# GitHub Actions reads `##[name]` anywhere in a log line as a command, unlike
+# `::name::`, which only counts at the start of one.
+LOG_COMMAND = "##["
 # A page path or address the server builds prints whole: a path holds at most
 # 2048 characters, which percent-encoding can triple, and a highlight fragment
 # 2048 more. Past this one is cut with a visible marker, since a cut address
@@ -55,10 +59,18 @@ def _suggestions(data: object) -> list[str]:
 
 def _drop_format_chars(text: str) -> str:
     """Without the Unicode format characters (category Cf): bidi controls,
-    zero-width spaces and the invisible tag characters. The JOINERS stay."""
-    return "".join(
+    zero-width spaces and the invisible tag characters. The JOINERS stay.
+    A LOG_COMMAND is broken up last, since dropping one can form it."""
+    kept = "".join(
         char for char in text if char in JOINERS or unicodedata.category(char) != "Cf"
     )
+    return kept.replace(LOG_COMMAND, "## [")
+
+
+def _json_text(value: object) -> str:
+    """Indented JSON. A LOG_COMMAND can only be inside a string there, so it
+    is escaped and a reader gets the same value back."""
+    return json.dumps(value, indent=2).replace(LOG_COMMAND, "##\\u005b")
 
 
 def _clean(text: str, limit: int = MAX_DETAIL_LENGTH) -> str:

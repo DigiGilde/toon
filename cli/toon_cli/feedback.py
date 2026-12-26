@@ -23,6 +23,7 @@ from toon_cli.output import (
     MAX_URL_LENGTH,
     _clean,
     _clean_block,
+    _json_text,
     _print_problem_detail,
 )
 from toon_cli.session import _get_member_token
@@ -286,7 +287,7 @@ def cmd_feedback_list(args: argparse.Namespace) -> int:
             "truncated": more,
             "items": [_item_envelope(entry, args.with_contact) for entry in items],
         }
-        print(json.dumps(envelope, indent=2))
+        print(_json_text(envelope))
         return 0
 
     print(f"Note: {UNTRUSTED_NOTE}")
@@ -436,7 +437,7 @@ def cmd_feedback_show(args: argparse.Namespace) -> int:
         envelope = {"note": UNTRUSTED_NOTE, **_item_envelope(detail, args.with_contact)}
         if screenshot_path is not None:
             envelope["untrusted"]["screenshotPath"] = screenshot_path
-        print(json.dumps(envelope, indent=2))
+        print(_json_text(envelope))
     else:
         _print_feedback_detail(detail, args.with_contact, screenshot_path)
     return 1 if failed else 0
