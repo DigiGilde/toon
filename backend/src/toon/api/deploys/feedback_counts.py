@@ -116,10 +116,9 @@ def _counts(rows: list[tuple[VersionTarget, str | None, FeedbackStatus, int]]) -
                 "carries `WWW-Authenticate: Bearer`."
             ),
             403: (
-                "The repository is not linked to this site (`CI_REPOSITORY_NOT_TRUSTED`), or the token names no "
-                "site id while the link of this site requires one (`CI_SITE_ID_REQUIRED`)."
+                "The repository is not linked to a site at this address (`CI_REPOSITORY_NOT_TRUSTED`), or "
+                "the token names no site id while the link of this site requires one (`CI_SITE_ID_REQUIRED`)."
             ),
-            404: "Unknown group or unknown site (`UNKNOWN_SITE`).",
             409: (
                 "The token is bound to a site that is not at this address, and the token's repository is linked "
                 "to that site (`SITE_MOVED`). The `detail` names the current address of that site."

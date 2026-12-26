@@ -148,16 +148,20 @@ async def _target_site(
     first, whatever the address. A repository not linked to that site gets
     the one 401 of a token for another site at every address, so the address
     tells it nothing; the linked repository acts on that site at its own
-    address and is told the site's address anywhere else (SITE_MOVED). No
+    address and is told the site's address anywhere else (SITE_MOVED). A CI
+    token without a site hears the same at an address without a site as at a
+    site its repository is not linked to; only the audit tells them apart. No
     answer names a site id; for a CI token the audit `refs` get the id of
     the site at the address, also when this refuses."""
     found = await _group_and_site(db, Group.slug == group_slug, Site.slug == site_slug)
     if auth.ci is not None and found is not None:
         refs["site_id"] = str(found[1].id)
     if auth.ci is None or auth.ci.token.bound_site_id is None:
-        if found is None:
+        if found is not None:
+            return found
+        if auth.ci is None:
             raise ApiError(404, "UNKNOWN_SITE.deploy")
-        return found
+        raise ApiError(403, vocabulary.CI_REPOSITORY_NOT_TRUSTED, reason="UNKNOWN_SITE")
     bound = auth.ci.token.bound_site_id
     named = await _group_and_site(db, Site.id == bound)
     if named is None or not await _linked_to(request, db, auth.ci.token, named[1]):

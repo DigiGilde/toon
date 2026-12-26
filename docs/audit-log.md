@@ -445,7 +445,8 @@ of the site requires a token bound to it: every link made since migration
 0004, every older link of a repository that was linked to several sites
 then, and any other older one once a site admin required it or another
 repository was linked), `CI_REPOSITORY_NOT_TRUSTED` (no repository, or a
-different one, linked to the site), `CI_BRANCH_NOT_ALLOWED` (a live deploy
+different one, linked to the site; the caller gets this code too where the
+row says `UNKNOWN_SITE`), `CI_BRANCH_NOT_ALLOWED` (a live deploy
 from an event other than `push`, `workflow_dispatch` or `schedule`, without
 `event_name`, or outside the configured `liveBranch`) and `CI_PROVIDER_UNREACHABLE` (the keys or, on Forgejo 15 without
 repository ids, the reconfirmation of the repository cannot be fetched).

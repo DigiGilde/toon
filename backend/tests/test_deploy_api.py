@@ -1304,14 +1304,15 @@ async def test_expired_cli_token_401_with_www_authenticate(environment: Environm
     assert resp.headers["www-authenticate"].startswith("Bearer")
 
 
-async def test_unknown_site_404(environment: Environment) -> None:
+async def test_unknown_site_404_for_a_member(environment: Environment) -> None:
+    """A CI token gets a 403 there: the decision table in test_ci_binding.py."""
     async with environment.client() as client:
         resp = await client.post(
             "/-/api/v1/sites/team-aurora/onbestaand/deploys",
             files=_upload(),
-            headers=_bearer(environment.ci_token),
+            headers=_bearer(environment.cli_token),
         )
-    _assert_problem(resp, 404)
+    assert _assert_problem(resp, 404)["code"] == "UNKNOWN_SITE"
 
 
 async def test_session_deploy_with_csrf(environment: Environment) -> None:

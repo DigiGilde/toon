@@ -1,0 +1,1 @@
+- A workflow without a site id gets `403 CI_REPOSITORY_NOT_TRUSTED` instead of `404 UNKNOWN_SITE` at an address without a site, and the message says to check the address.
