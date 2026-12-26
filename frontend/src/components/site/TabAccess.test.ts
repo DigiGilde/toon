@@ -494,11 +494,15 @@ describe('TabAccess: shielding from other sites', () => {
 
     const section = wrapper.find('section[aria-labelledby="heading-sandbox"]');
     expect(section.text()).toContain('Alle sites in deze Toon-omgeving delen één webadres');
+    // Public content is readable from any origin, so the boundary is the rest.
+    expect(section.text()).toContain('niet bij andere sites die niet openbaar zijn');
     // The price is in the words a publisher recognises, not in API names:
     // this is the switch that breaks a working site.
+    expect(section.text()).toContain('geen voorkeuren of formulieren in de browser bewaren');
+    // A public site loads its own fonts and modules, so the list is for the rest.
+    expect(section.text()).toContain('Is je site niet openbaar? Dan werkt ook dit niet:');
     const breaks = section.findAll('nldd-rich-text li').map((item) => item.text());
     expect(breaks).toEqual([
-      'voorkeuren of formulieren die in de browser bewaard worden',
       'eigen lettertypen, en bestanden die een script zelf ophaalt',
       'modulescripts, zoals bij sites die met Astro of Vite zijn gemaakt',
     ]);

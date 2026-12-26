@@ -46,9 +46,9 @@ the browser withholds the cookie there and every non-public site loses its
 assets. What None costs is written out in docs/security.md; the short version
 is that a third-party page can then have private assets loaded with the
 visitor's credentials, while the pages themselves stay unreadable to it
-(content answers carry no CORS headers, `frame-ancestors 'none'`, and the
-feedback widget API, the one answer with CORS headers, allows no credentials
-and reads no cookie). The durable fix is an origin per site, which makes both
+(content answers carry CORS headers only when the content is public, and then
+without credentials, `frame-ancestors 'none'`, and the feedback widget API
+allows no credentials and reads no cookie). The durable fix is an origin per site, which makes both
 the sandbox and this exception unnecessary.
 """
 
