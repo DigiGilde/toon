@@ -1491,6 +1491,17 @@ describe('site storage', () => {
     });
   });
 
+  it('says what the shielding refuses of a site that is not public', async () => {
+    backend.data.shieldingRefuses = ['modules'];
+    backend.data.sites[0]!.access = { base: 'public', keys: false, invitees: false };
+    expect(await toon.siteShielding('team-aurora', 'website')).toEqual({ refused: [] });
+    backend.data.sites[0]!.access = { base: 'sso', keys: false, invitees: false };
+    expect(await toon.siteShielding('team-aurora', 'website')).toEqual({ refused: ['modules'] });
+    await expect(toon.siteShielding('team-aurora', 'unknown')).rejects.toMatchObject({
+      problem: { status: 404 },
+    });
+  });
+
   it('reports the site\'s own number as the effective one', async () => {
     await toon.setLiveVersionsKept('team-aurora', 'website', 3);
 

@@ -133,7 +133,17 @@ page then runs in a CSP sandbox with an opaque origin, `null` (the why is
 in `docs/security.md`, "Shielding from other sites"). For a site built with
 Astro, Vite, Vue, React or Svelte that has consequences you need to know
 before you publish, because the page comes online without an error and
-only the browser console tells you what is missing.
+the browser console is what tells you which file is missing.
+
+Toon looks for the two most common causes in the files of a version: a module
+script and a web font of the site's own. When a deploy has one, and the site
+is shielded and not public, `toon publish` prints a warning on stderr and
+still succeeds, the deploy answer has them in `shieldingRefuses` (`modules`,
+`fonts`), and the admin shows "Een deel van deze site laadt niet" on the
+site's tabs "Overzicht" and "Toegang". The check reads the HTML and CSS and
+does not run them. So a `fetch`, a worker, browser storage or an `import()`
+inside a script file goes unnoticed, and no warning is not a promise that
+every page works.
 
 Under the shielding the browser fetches some files in CORS mode, and from
 an opaque origin those requests reach Toon as `Origin: null` without the

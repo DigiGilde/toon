@@ -61,6 +61,17 @@ afterEach(() => {
 });
 
 describe('Done (the address is the answer)', () => {
+  it('warns when the shielding refuses files of the site just published', async () => {
+    backend.data.sites[0]!.access = { base: 'site_team', keys: false, invitees: false };
+    backend.data.shieldingRefuses = ['modules'];
+    const wrapper = await mountComponent('/team-aurora/website/done');
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="shielding-notice-to-access"]').exists()).toBe(true);
+
+    wrapper.unmount();
+  });
+
   it("shows the site's address on the content host, not on the admin origin", async () => {
     const wrapper = await mountComponent('/team-aurora/website/done');
     await flushPromises();

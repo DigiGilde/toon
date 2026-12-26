@@ -516,6 +516,24 @@ describe('TabAccess: shielding from other sites', () => {
     expect(section.text()).toContain('Astro, Vite');
   });
 
+  it('warns while it refuses files of the site, and follows what is saved', async () => {
+    backend.data.shieldingRefuses = ['modules'];
+    const wrapper = makeWrapper();
+    await untilIdle();
+    const warned = () => wrapper.find('[data-testid="shielding-notice"]').exists();
+    expect(warned()).toBe(true);
+    expect(wrapper.find('[data-testid="shielding-notice-to-access"]').exists()).toBe(false);
+
+    const field = wrapper.find('[data-testid="sandbox"]').element;
+    fireDetailEvent(field, 'change', { checked: false });
+    await untilIdle();
+    expect(warned()).toBe(false);
+
+    fireDetailEvent(field, 'change', { checked: true });
+    await untilIdle();
+    expect(warned()).toBe(true);
+  });
+
   it('is off when the site has turned it off', async () => {
     backend.data.sites[0]!.sandbox = false;
 

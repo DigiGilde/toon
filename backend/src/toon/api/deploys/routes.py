@@ -28,6 +28,7 @@ from toon.audit.log import ANONYMOUS
 from toon.ci import trust
 from toon.ci.tokens import CiTokenError
 from toon.constants import SLUG_RE
+from toon.ingest import shielding
 from toon.ingest.service import IngestError, IngestService
 from toon.ingest.store import ContentStore
 from toon.ingest.unpacker import BundleError
@@ -230,6 +231,7 @@ async def deploy(request: Request, group_slug: str, site_slug: str) -> DeployRes
         version_id=version_id,
         url=url,
         access=AccessOut(base=access.base, keys=access.keys, invitees=access.invitees),
+        shielding_refuses=await shielding.refused(store, site, access, version_id),
     )
 
 

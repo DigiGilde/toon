@@ -326,11 +326,11 @@ class TestDeployContract:
         assert "curl" in hint
         assert "TOON_INGEST_MAX_BODY" in hint
 
-    def test_response_is_version_id_url_and_access(self, schema) -> None:
+    def test_response_is_the_version_the_url_the_access_and_what_is_refused(self, schema) -> None:
         response = self._deploy(schema)["responses"]["201"]["content"]["application/json"]["schema"]
         model = schema["components"]["schemas"][response["$ref"].split("/")[-1]]
-        assert list(model["properties"]) == ["versionId", "url", "access"]
-        assert sorted(model["required"]) == ["access", "url", "versionId"]
+        assert list(model["properties"]) == ["versionId", "url", "access", "shieldingRefuses"]
+        assert sorted(model["required"]) == ["access", "shieldingRefuses", "url", "versionId"]
         # The same schema as the access of a site in the admin API.
         assert model["properties"]["access"]["$ref"] == "#/components/schemas/AccessOut"
 

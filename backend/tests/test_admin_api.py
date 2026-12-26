@@ -3385,6 +3385,42 @@ class TestVersionsPreviewsUpload:
         assert not (content_root / storage_ref).exists()
 
 
+class TestSiteShielding:
+    """What the live version loses under the shielding, for the site page."""
+
+    PATH = f"{BASE}/sites/team/site/shielding"
+
+    async def test_it_follows_the_live_version_and_the_settings_of_the_site(self, client, app, data, factory):
+        headers = login(client, app, sub="lid-a", email="a@example.nl")
+
+        async def refused(**values: object) -> list[str]:
+            async with factory() as db:
+                await db.execute(update(Site).where(Site.id == data.site.id).values(**values))
+                await db.commit()
+            return (await client.get(self.PATH)).json()["refused"]
+
+        assert await refused(access_base=AccessBase.SITE_TEAM, sandbox=True) == []
+        await client.post(
+            f"{BASE}/sites/team/site/deploys",
+            files=_upload(content=b'<script type="module" src="app.js"></script>'),
+            headers=headers,
+        )
+        assert await refused(access_base=AccessBase.SITE_TEAM) == ["modules"]
+        assert await refused(access_base=AccessBase.PUBLIC) == []
+        assert await refused(access_base=AccessBase.SITE_TEAM, sandbox=False) == []
+
+    async def test_a_reader_may_read_it_and_an_outsider_sees_the_neutral_404(self, client, app, data, factory):
+        login(client, app, sub="lid-b", email="b@example.nl")
+        outsider = await client.get(self.PATH)
+        missing = await client.get(f"{BASE}/sites/team/bestaat-niet/shielding")
+        assert outsider.status_code == 404
+        assert outsider.json() == missing.json()
+
+        await _join_group(factory, data.group, data.member_b, Role.READER)
+        login(client, app, sub="lid-b", email="b@example.nl")
+        assert (await client.get(self.PATH)).json() == {"refused": []}
+
+
 class TestSiteStorage:
     """What the Versions tab shows: the site's usage, the quota and the retention rule."""
 

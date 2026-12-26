@@ -37,6 +37,7 @@ import ErrorBanner from '@/components/ErrorBanner.vue';
 import Notices from '@/components/site/Notices.vue';
 import RowActions, { type RowAction } from '@/components/RowActions.vue';
 import SecretLink from '@/components/site/SecretLink.vue';
+import ShieldingNotice from '@/components/site/ShieldingNotice.vue';
 import SectionHeading from '@/components/SectionHeading.vue';
 
 // See TabOverview.vue for why inheritAttrs is off on every tab.
@@ -61,6 +62,8 @@ const notices = ref<InstanceType<typeof Notices> | null>(null);
 const access = ref<Access | null>(null);
 const externalSources = ref(true);
 const sandbox = ref(true);
+/** Goes up with every saved setting that decides what the shielding refuses. */
+const shieldingState = ref(0);
 
 const invitees = ref<Invitee[]>([]);
 const inviteeEmail = ref('');
@@ -121,6 +124,7 @@ async function save(next: Access, confirmation: string): Promise<void> {
   try {
     const updated = await toon.setAccess(props.group, props.site, next);
     access.value = updated.access;
+    shieldingState.value += 1;
     notices.value?.notify('success', confirmation, accessSummary(updated.access));
     emit('changed');
   } catch (f) {
@@ -197,6 +201,7 @@ async function chooseSandbox(event: Event): Promise<void> {
   try {
     const updated = await toon.setSandbox(props.group, props.site, next);
     sandbox.value = updated.sandbox;
+    shieldingState.value += 1;
     notices.value?.notify(
       'success',
       t('publish.access.sandbox.saved'),
@@ -696,6 +701,7 @@ function keyActions(key: Key): RowAction[] {
       <section aria-labelledby="heading-sandbox">
         <nldd-container layout="stack" gap="8">
           <SectionHeading id="heading-sandbox" :text="t('publish.access.sandbox.heading')" :intro="t('publish.access.sandbox.intro')" />
+          <ShieldingNotice :group="group" :site="site" :state="shieldingState" on-access-tab />
           <nldd-switch-field
             :label="t('publish.access.sandbox.label')"
             :checked="sandbox || undefined"

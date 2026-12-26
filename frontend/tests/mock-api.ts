@@ -282,6 +282,8 @@ interface MockData {
   siteRoles: MockSiteRole[];
   sites: Site[];
   versions: Version[];
+  /** What the shielding refuses of every live version, while a site is shielded and not public. */
+  shieldingRefuses: string[];
   /** What every site's storage endpoint reports about usage and quota. */
   storage: Pick<SiteStorage, 'usedBytes' | 'maxBytes'>;
   /** The platform default of previous live versions kept; 0 keeps all. */
@@ -733,6 +735,7 @@ function defaultData(): MockData {
         expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
       },
     ],
+    shieldingRefuses: [],
     storage: { usedBytes: 77594624, maxBytes: 524288000 },
     defaultLiveVersionsKept: 5,
     myLanguage: null,
@@ -2084,6 +2087,14 @@ export function makeMockBackend(seed: MockData = defaultData()): MockBackend {
           row.replies.push(reply);
           return json(201, reply);
         }
+      }
+
+      // shielding
+      if (rest.length === 4 && rest[3] === 'shielding' && method === 'GET') {
+        if (!siteRow) return siteNotFound();
+        const applies =
+          siteRow.hasLiveVersion && siteRow.sandbox && siteRow.access.base !== 'public';
+        return json(200, { refused: applies ? data.shieldingRefuses : [] });
       }
 
       // storage

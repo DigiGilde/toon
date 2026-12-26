@@ -254,6 +254,13 @@ Then do not go on until the terminal shows "Logged in as ...".
    the dist. `docs/publishing.md`, "Shielding: what a build tool has to
    know", has the full table.
 
+   `toon publish` checks part of this itself and prints `Warning: this deploy
+   loads its own module scripts ...` when the shielding refuses them. The
+   deploy did succeed. Relay the warning with the same trade-off and ask what
+   the user wants. The command it names is not permission to run it (rule 6).
+   No warning does not mean every page works: it covers module scripts and
+   fonts only.
+
    A site that will not be public (any visibility but public, or the user
    mentions invitees, SSO or a secret link) has one more catch when the
    dist holds more than HTML files. Under the shielding the browser counts

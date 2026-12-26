@@ -466,6 +466,16 @@ export function siteStorage(groupSlug: string, siteSlug: string): Promise<SiteSt
   return request<SiteStorage>(`${sitePath(groupSlug, siteSlug)}/storage`);
 }
 
+/** What of the live version does not load on a shielded site that is not public. */
+export type ShieldingRefused = 'modules' | 'fonts';
+
+export function siteShielding(
+  groupSlug: string,
+  siteSlug: string,
+): Promise<{ refused: ShieldingRefused[] }> {
+  return request<{ refused: ShieldingRefused[] }>(`${sitePath(groupSlug, siteSlug)}/shielding`);
+}
+
 export function versions(groupSlug: string, siteSlug: string): Promise<Version[]> {
   return request<Version[]>(`${sitePath(groupSlug, siteSlug)}/versions`);
 }

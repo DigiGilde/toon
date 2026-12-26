@@ -24,6 +24,7 @@ import { useLoader } from '@/composables/loader';
 import { takePublishedMark } from '@/composables/publishedMark';
 import { groupPath } from '@/composables/slug';
 import { siteNotFound } from '@/composables/siteGroup';
+import ShieldingNotice from '@/components/site/ShieldingNotice.vue';
 import SecretLink from '@/components/site/SecretLink.vue';
 import { accessSummary, formatTimestamp, siteUrl } from '@/format';
 import { t } from '@/i18n';
@@ -229,6 +230,8 @@ function keyErrorText(): string {
             "
             data-testid="done-confirmation"
           ></nldd-banner>
+
+          <ShieldingNotice :group="groupSlug" :site="siteSlug" />
         </template>
 
         <nldd-inline-dialog
