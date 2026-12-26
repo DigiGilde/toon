@@ -346,7 +346,8 @@ _SECURITY_SCHEMES: dict[str, dict[str, Any]] = {
             "`tooncli_...` from `toon login`. Paste the whole token under Authorize. Only the deploy endpoints "
             "and the CLI session endpoints accept it, and, with a CLI token only, creating a group, creating a "
             "site, linking a repository, turning a site's shielding on or off and reading, marking and answering "
-            "feedback; anywhere else a Bearer header yields 401, even when the token is valid."
+            "feedback; the counts of open feedback take a CI ID token only. Anywhere else a Bearer header yields 401, "
+            "even when the token is valid."
         ),
     },
 }

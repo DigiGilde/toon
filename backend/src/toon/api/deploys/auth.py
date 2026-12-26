@@ -81,6 +81,30 @@ async def cli_member(request: Request, db: AsyncSession, plaintext: str) -> tupl
     return session, member
 
 
+async def _verified_ci(request: Request, plaintext: str) -> tuple[_DeployAuth, VerifiedCiToken]:
+    verifier: CiTokenVerifier = request.app.state.ci_verifier
+    try:
+        token = await verifier.verify(plaintext)
+    except CiTokenError as error:
+        raise ci_error(error) from None
+    auth = _DeployAuth(
+        member=None,
+        ci=_CiPrincipal(token=token),
+        actor=Actor(ActorKind.CI, trust.refused_actor_identifier(token)),
+    )
+    return auth, token
+
+
+async def _authenticate_ci(request: Request) -> tuple[_DeployAuth, VerifiedCiToken]:
+    """The CI ID token alone: a CLI token or an admin session is no way in."""
+    plaintext = bearer_from_request(request)
+    if plaintext is None:
+        raise ApiError(401, "NO_AUTHENTICATION", headers=WWW_AUTHENTICATE_BEARER)
+    if not looks_like_jwt(plaintext):
+        raise _token_invalid()
+    return await _verified_ci(request, plaintext)
+
+
 async def _authenticate(request: Request, db: AsyncSession) -> _DeployAuth:
     plaintext = bearer_from_request(request)
     if plaintext is not None:
@@ -94,16 +118,8 @@ async def _authenticate(request: Request, db: AsyncSession) -> _DeployAuth:
                 cli_session_id=session.id,
             )
         if looks_like_jwt(plaintext):
-            verifier: CiTokenVerifier = request.app.state.ci_verifier
-            try:
-                token = await verifier.verify(plaintext)
-            except CiTokenError as error:
-                raise ci_error(error) from None
-            return _DeployAuth(
-                member=None,
-                ci=_CiPrincipal(token=token),
-                actor=Actor(ActorKind.CI, trust.refused_actor_identifier(token)),
-            )
+            auth, _ = await _verified_ci(request, plaintext)
+            return auth
         raise _token_invalid()
 
     session = sessions.session_from_request(request)

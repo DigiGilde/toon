@@ -1,9 +1,9 @@
 """CI deploys bound to the site id (api/deploys/auth.py, ci/trust.py; spec §6.3).
 
-The decision table, cell by cell, for a deploy and for a preview teardown:
-a token bound to site Y or without a site id, an address that leads to Y, to
-another site X or to nothing, the token's repository linked to which of
-them, and the links requiring a site id or not.
+The decision table, cell by cell, for a deploy, for a preview teardown and
+for the counts of open feedback: a token bound to site Y or without a site
+id, an address that leads to Y, to another site X or to nothing, the token's
+repository linked to which of them, and the links requiring a site id or not.
 
 What the table holds: a token bound to Y is used on Y or not at all, and is
 decided on Y first, whatever the address. A token whose repository is not
@@ -246,6 +246,36 @@ async def test_a_preview_teardown_follows_the_decision_table(
         assert f"{GROUP}/{SLUGS['y']}" in response.json()["detail"]
     await _assert_no_site_id_in(binding, response)
     await _assert_audited(binding, "preview_teardown", code, bound, address)
+
+
+@pytest.mark.parametrize(("bound", "address", "links", "required"), GRID, ids=[_cell_id(cell) for cell in GRID])
+async def test_reading_the_feedback_counts_follows_the_decision_table(
+    binding: Binding, bound: bool, address: str, links: str, required: bool
+) -> None:
+    """The same bar as a deploy; only the refusals leave a row."""
+    await _set_up_cell(binding, links, required)
+    async with binding.client() as client:
+        response = await client.get(
+            f"/-/api/v1/sites/{GROUP}/{SLUGS[address]}/feedback-counts", headers=_bearer(binding.token(bound))
+        )
+
+    status, code = _expected(bound, address, links, required)
+    assert response.status_code == status
+    if code is None:
+        assert response.json() == {
+            "live": {"new": 0, "seen": 0},
+            "previews": [],
+            "otherPreviews": {"new": 0, "seen": 0},
+        }
+        assert await binding.audit_rows() == []
+    else:
+        assert response.json()["code"] == code
+        await _assert_audited(binding, "feedback_counts", code, bound, address)
+    if code == "SITE_MOVED":
+        assert f"{GROUP}/{SLUGS['y']}" in response.json()["detail"]
+    if status == 401:
+        assert response.headers["www-authenticate"].startswith("Bearer")
+    await _assert_no_site_id_in(binding, response)
 
 
 # -- The cases the table is for ----------------------------------------------
