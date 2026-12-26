@@ -50,6 +50,15 @@ describe('TabOverview: states', () => {
     expect(tags[1]!.attributes('data-testid')).toBe('visibility-tag');
   });
 
+  it('warns when the shielding refuses files of the live version', async () => {
+    backend.data.sites[0]!.access = { base: 'site_team', keys: false, invitees: false };
+    backend.data.shieldingRefuses = ['modules'];
+    const wrapper = makeWrapper();
+    await untilIdle();
+
+    expect(wrapper.find('[data-testid="shielding-notice-to-access"]').exists()).toBe(true);
+  });
+
   it("doesn't repeat the deploy history: that lives on the Versies tab", async () => {
     const wrapper = makeWrapper();
     await untilIdle();

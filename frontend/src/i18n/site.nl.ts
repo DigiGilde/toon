@@ -40,6 +40,18 @@ export const siteNl = {
   'site.overview.published.title': 'Versie gepubliceerd',
   'site.overview.published.detail': 'De nieuwe versie staat nu live.',
 
+  // -- What the shielding refuses ---------------------------------------------
+  'site.shielding.title': 'Een deel van deze site laadt niet',
+  'site.shielding.modules':
+    'De site is afgeschermd van andere sites en niet openbaar. De browser weigert dan de eigen modulescripts van de site, waardoor een pagina leeg kan blijven of niet reageert.',
+  'site.shielding.fonts':
+    'De site is afgeschermd van andere sites en niet openbaar. De browser weigert dan de eigen lettertypen van de site, waardoor tekst er anders uitziet.',
+  'site.shielding.both':
+    'De site is afgeschermd van andere sites en niet openbaar. De browser weigert dan de eigen modulescripts en lettertypen van de site, waardoor een pagina leeg kan blijven of er anders uitziet.',
+  'site.shielding.choice':
+    'Een beheerder van de site kan de afscherming uitzetten, als je de inhoud vertrouwt, of de site openbaar maken, als iedereen de site mag zien.',
+  'site.shielding.action': 'Naar Toegang',
+
   // -- Previews tab ---------------------------------------------------------
   'site.previews.loading': 'Previews laden',
   'site.previews.heading': 'Previews',

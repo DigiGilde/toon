@@ -1002,6 +1002,39 @@ async def test_preview_deploy_answers_with_the_access_override_of_the_preview(
     assert again.json()["access"] == {"base": "nobody", "keys": True, "invitees": False}
 
 
+async def test_deploy_answers_with_what_the_shielding_refuses(environment: Environment) -> None:
+    """Per deploy, by the access that applies to it: a public preview of a
+    site for its team loads what the live site cannot."""
+    bundle = _zip_bytes({"index.html": b'<script type="module" src="app.js"></script>', "app.js": b"1"})
+    headers = _bearer(environment.cli_token)
+    async with environment.client() as client:
+        public = await client.post(DEPLOY_PATH, files=_upload(bundle), headers=headers)
+        assert public.json()["shieldingRefuses"] == []
+        await client.post(DEPLOY_PATH, files=_upload(bundle), data={"preview": "pr-42"}, headers=headers)
+        async with environment.session_factory() as db:
+            await db.execute(
+                update(Preview)
+                .where(Preview.site_id == environment.site.id, Preview.ref == "pr-42")
+                .values(
+                    access_base_override=AccessBase.PUBLIC,
+                    access_keys_override=False,
+                    access_invitees_override=False,
+                )
+            )
+            await db.execute(
+                update(Site).where(Site.id == environment.site.id).values(access_base=AccessBase.SITE_TEAM)
+            )
+            await db.commit()
+        team = await client.post(DEPLOY_PATH, files=_upload(bundle), headers=headers)
+        preview = await client.post(
+            DEPLOY_PATH, files=_upload(bundle), data={"preview": "pr-42"}, headers=headers
+        )
+
+    assert team.status_code == 201, team.text
+    assert team.json()["shieldingRefuses"] == ["modules"]
+    assert preview.json()["shieldingRefuses"] == []
+
+
 async def test_preview_ref_becomes_slug_validated(environment: Environment) -> None:
     async with environment.client() as client:
         for error_ref in ("PR-42", "pr_42", "-pr", "pr-", "a" * 64):

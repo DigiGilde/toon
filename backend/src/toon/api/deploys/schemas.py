@@ -9,6 +9,7 @@ from pydantic import Field
 from toon.api.deploys.upload import BASE_PATH_FIELD, FILE_FIELD, PREVIEW_FIELD
 from toon.api.schema import AccessOut, ApiModel
 from toon.constants import SLUG_RE
+from toon.ingest.shielding import Refused
 
 _DEPLOY_OPENAPI = {
     "requestBody": {
@@ -91,6 +92,14 @@ class DeployResult(ApiModel):
             "Who may see the deploy: for a preview the preview's own access if one is set, "
             "otherwise the site's. CI can use this to tell, alongside the link, whether signing in is needed."
         )
+    )
+    shielding_refuses: list[Refused] = Field(
+        description=(
+            "What of this version does not load because the site is shielded from other sites and not public: "
+            "`modules` for its own module scripts, `fonts` for its own web fonts. Empty when nothing is refused. "
+            "Found in the HTML and CSS, so a script that needs browser storage is not reported."
+        ),
+        examples=[["modules"]],
     )
 
 

@@ -124,6 +124,26 @@ def _determine_upload(dist_path: Path) -> tuple[IO[bytes], str, str]:
     return content, dist_path.name, content_type
 
 
+# What the server says the shielding refuses, in words. A kind this CLI does not
+# know is left out, and a server from before the field sends none.
+SHIELDING_REFUSES = {"modules": "module scripts", "fonts": "web fonts"}
+
+
+def _print_shielding(refused: object, site: str, host: str) -> None:
+    names = [
+        words for kind, words in SHIELDING_REFUSES.items() if isinstance(refused, list) and kind in refused
+    ]
+    if not names:
+        return
+    print(
+        f"Warning: this deploy loads its own {' and '.join(names)}. Browsers refuse those while the site is "
+        "shielded from other sites and not public, so pages may stay blank or look different. "
+        f"A site admin can turn the shielding off with 'toon site shielding {site} --off --host {host}', "
+        "only for a site whose content you trust.",
+        file=sys.stderr,
+    )
+
+
 def cmd_publish(args: argparse.Namespace) -> int:
     dist_path = Path(args.dist_path)
     host = _setup(args)
@@ -207,6 +227,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
             print(f"Published version {version_id}", file=sys.stderr)
         else:
             print(f"Published: {deploy_url} (version {version_id})", file=sys.stderr)
+        _print_shielding(response.json().get("shieldingRefuses"), f"{group}/{site}", host)
         return 0
 
     _print_problem_detail(response)

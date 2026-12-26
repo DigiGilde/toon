@@ -21,7 +21,7 @@ import shutil
 import stat
 import threading
 import uuid
-from collections.abc import Generator, Iterable
+from collections.abc import Generator, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -214,6 +214,19 @@ class ContentStore:
         except (StoreError, ValueError, OSError):
             return None
         return _contained_file(base, rel_path)
+
+    def version_files(self, storage_ref: str) -> Iterator[tuple[str, Path, bool]]:
+        """Every file of a stored version once: its relative path, where it
+        lies, and whether that is the gzip copy that stands in for it."""
+        base = self._version_root(storage_ref)
+        packed = base / ENCODED_SEGMENT / "gzip"
+        for root in (base, packed):
+            for directory, subdirectories, names in os.walk(root):
+                if directory == str(base) and ENCODED_SEGMENT in subdirectories:
+                    subdirectories.remove(ENCODED_SEGMENT)
+                for name in names:
+                    path = Path(directory) / name
+                    yield path.relative_to(root).as_posix(), path, root == packed
 
     def delete_version(self, storage_ref: str) -> None:
         path = self._version_root(storage_ref)

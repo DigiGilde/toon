@@ -480,6 +480,16 @@ token of the visitor. A non-public site that needs a web font of its own, ES
 modules or calls back to itself has to have this switch off. The feedback
 widget API answers with CORS headers too, and it reads no cookie (§16.8).
 
+Toon names what this breaks instead of leaving it to the browser console.
+`ingest/shielding.py` scans the HTML and CSS of a version for a module script
+or a web font of the site's own, up to a fixed number of bytes per file and
+per version, and only for a site that is shielded and not public. The deploy
+answer (`shieldingRefuses`) and `GET /sites/{group}/{site}/shielding` give the
+result. It is advice, never a refusal: an unreadable file or a full budget
+means no warning. Storage and workers are left out on purpose, since a script
+that mentions them often works without, and a false alarm would push an admin
+to give up the isolation for nothing.
+
 The boundary this draws is per site and one-directional: it keeps the content
 of *this* site away from what a visitor may see on the others. A site with the
 shielding off is back on the shared origin, so the platform is not isolated by

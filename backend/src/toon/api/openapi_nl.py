@@ -2886,7 +2886,43 @@ NL: Final[dict[str, str]] = {
         "Wie de deploy mag zien: bij een preview de eigen toegang van die preview als die is ingesteld, anders die van "
         "de site. CI kan hiermee bij de link zeggen of je moet inloggen."
     ),
+    (
+        "What of this version does not load because the site is shielded from other sites and not public: `modules` "
+        "for its own module scripts, `fonts` for its own web fonts. Empty when nothing is refused. Found in the HTML "
+        "and CSS, so a script that needs browser storage is not reported."
+    ): (
+        "Wat er van deze versie niet laadt omdat de site is afgeschermd van andere sites en niet openbaar is: "
+        "`modules` voor eigen modulescripts, `fonts` voor eigen weblettertypen. Leeg als er niets wordt geweigerd. "
+        "Gevonden in de HTML en CSS, dus een script dat opslag in de browser nodig heeft staat er niet bij."
+    ),
     "What CI gets back after a successful deploy.": "Wat CI terugkrijgt na een geslaagde deploy.",
+    "What the shielding from other sites refuses of the live version.": (
+        "Wat de afscherming van andere sites tegenhoudt van de live-versie."
+    ),
+    (
+        "`modules` when the pages load module scripts of their own, `fonts` when they load web fonts of their own. "
+        "Empty when the site is public or not shielded, when nothing is live, or when nothing is refused."
+    ): (
+        "`modules` als de pagina's eigen modulescripts laden, `fonts` als ze eigen weblettertypen laden. Leeg als de "
+        "site openbaar of niet afgeschermd is, als er niets live staat, of als er niets wordt geweigerd."
+    ),
+    "What the shielding refuses of the live version": "Wat de afscherming tegenhoudt van de live-versie",
+    "The kinds of files that do not load.": "De soorten bestanden die niet laden.",
+    (
+        "On a site that is shielded from other sites and not public, the browser refuses the module scripts and web "
+        "fonts of the site itself. This says whether the live version uses them, so an admin can decide to turn the "
+        "shielding off or make the site public. Found in the HTML and CSS, so a script that needs browser storage is "
+        "not reported.\n"
+        "\n"
+        "**Who can call this:** effective site role `reader` or higher."
+    ): (
+        "Op een site die is afgeschermd van andere sites en niet openbaar is, weigert de browser de eigen "
+        "modulescripts en weblettertypen van de site. Dit zegt of de live-versie die gebruikt, zodat een beheerder "
+        "kan besluiten de afscherming uit te zetten of de site openbaar te maken. Gevonden in de HTML en CSS, dus een "
+        "script dat opslag in de browser nodig heeft staat er niet bij.\n"
+        "\n"
+        "**Mag:** effectieve siterol `reader` of ruimer."
+    ),
     "Secret for the CLI itself: it uses this to request the tokens. Never show or log it.": (
         "Geheim voor de CLI zelf: hiermee vraagt hij de tokens op. Nooit tonen of loggen."
     ),

@@ -1,0 +1,1 @@
+- Publishing a site that is not public warns, in the admin and in `toon publish`, when "Shield from other sites" makes browsers refuse the site's own module scripts or fonts.

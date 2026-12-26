@@ -7,6 +7,7 @@ import { useSiteGroup } from '@/composables/siteGroup';
 import { t } from '@/i18n';
 import ErrorBanner from '@/components/ErrorBanner.vue';
 import Notices from '@/components/site/Notices.vue';
+import ShieldingNotice from '@/components/site/ShieldingNotice.vue';
 import UploadZone from '@/components/site/UploadZone.vue';
 import SectionHeading from '@/components/SectionHeading.vue';
 import CopyNotice from '@/components/CopyNotice.vue';
@@ -80,6 +81,8 @@ async function publish(file: File): Promise<void> {
   <Notices ref="notices" />
 
   <nldd-container layout="stack" gap="24">
+    <ShieldingNotice :group="group" :site="site" :state="siteInfo.lastPublishedAt" />
+
     <section aria-labelledby="heading-status">
       <nldd-container layout="stack" gap="8">
         <SectionHeading id="heading-status" :text="t('site.overview.status.heading')" />
