@@ -49,6 +49,7 @@ updates:
     directories:
       - /
       - /actions/publish
+      - /actions/feedback
       - /.github/actions/*
     multi-ecosystem-group: tooling
     patterns:
