@@ -2734,6 +2734,7 @@ ACTION_REFERENCE_FILES = (
     "frontend/src/components/site/TabDeploy.test.ts",
     "docs/publishing.md",
     "plugin/skills/toon-publish/SKILL.md",
+    "plugin/skills/toon-feedback/references/github-issue.md",
     "README.md",
 )
 

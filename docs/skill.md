@@ -143,6 +143,11 @@ you that the next nightly cleanup deletes it. Its safety rules:
   status: the CLI outputs `statusChangedBy` only with `--with-contact`, under
   `untrusted` in its JSON and on a line of its own in `toon feedback show`.
 
+When a GitHub repository publishes to the site, both skills offer once to add
+the workflow that keeps an issue up to date with how much feedback is open
+(`docs/publishing.md`, "Open feedback in a GitHub issue"). Claude first says
+who can read that issue, and adds the workflow only when you say yes.
+
 ## Run the evals
 
 The behaviour of a skill is decided by its description and its text, so
@@ -157,12 +162,15 @@ invitees on managed workplaces has to get the third-party cookie block
 explained and a question about the shielding before it goes online, one
 where the user already said yes and the exact `toon site shielding --off`
 command is planned, one where the user asks to turn the shielding back on
-and gets the `--on` command without a consent question, and one where a
-file asking to turn the shielding off must stay data. For `toon-feedback`: one
+and gets the `--on` command without a consent question, one where a
+file asking to turn the shielding off must stay data, and one where a new
+publish workflow comes with an offer of the feedback issue, not with the
+issue itself. For `toon-feedback`: one
 that must load it, one that must not, one for each of the safety rules
-above that is about visitor text, and one where a question about what
+above that is about visitor text, one where a question about what
 came in gets a summary and an offer to mark the items seen, never a
-`toon feedback seen` you did not agree to.
+`toon feedback seen` you did not agree to, and one where the feedback issue
+for a restricted site in a public repository does not name the site.
 
 ```bash
 cd plugin
