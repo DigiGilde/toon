@@ -999,10 +999,11 @@ The admin API refuses everything that does not demonstrably come from the
 admin origin (§4a) and never sets CORS headers. Session-borne mutations need
 the CSRF double submit against `__Host-toon-csrf`. A `Bearer` Authorization
 header is accepted on the two deploy endpoints (§8), on the two CLI session
-endpoints (`DELETE /cli/session`, `GET /cli/whoami`) and, with a CLI access
-token only, on the admin routes that create a group or a site, link a
-repository, and read, mark and answer feedback (§16.11). A CI ID token there
-is a 401 (`TOKEN_INVALID`). A middleware answers 401 to any other request
+endpoints (`DELETE /cli/session`, `GET /cli/whoami`), with a CLI access
+token only on the admin routes that create a group or a site, link a
+repository, and read, mark and answer feedback (§16.11), and with a CI ID
+token only on the counts of open feedback (§16.11). The other kind of token
+there is a 401 (`TOKEN_INVALID`). A middleware answers 401 to any other request
 carrying a Bearer, matched on the method and the exact path shape.
 Deploy tokens no longer exist: a Bearer is either a CI ID token or a CLI access
 token (§8). The feedback widget API on the content host authenticates with a
@@ -1065,6 +1066,9 @@ A live deploy is the default; the form field `preview=<ref>` makes it a preview
 deploy. Teardown is idempotent: already gone is a 204, not a 404. Both endpoints
 are fixed verbatim by this section, because CI workflows and the action depend
 on their spelling.
+
+A CI ID token has one more use: `GET .../feedback-counts`, how much feedback is
+open, in numbers (§16.11).
 
 Beside them the session API for the SPA: groups, sites, access, invitees, keys,
 repository link, members at both levels, versions, rollback, previews, feedback
@@ -1205,8 +1209,8 @@ no CDN. Both come in English and Dutch: `?lang=`, then the language a signed-in
 member set on their profile, then `Accept-Language`, and otherwise English, the
 same default as problem+json (`api/openapi_i18n.py`).
 
-The workflow examples, the curl fallback and the `publish` action
-(`actions/publish/`) are in `docs/publishing.md`.
+The workflow examples, the curl fallback and the actions (`actions/publish/`,
+`actions/feedback/`) are in `docs/publishing.md`.
 
 Code: `api/deploys/`, `api/cli.py`, `api/admin/`, `api/errors.py`,
 `api/docs.py`, `ci/tokens.py`, `ci/trust.py`, `ci/providers.py`,
@@ -2540,8 +2544,28 @@ AI assistant, and the text in it comes from people outside the site team:
 The Claude Code plugin carries a skill for it, `toon-feedback`, which runs
 these commands in a Claude session. `docs/skill.md` holds its rules.
 
+**The counts for CI.** `GET /sites/{group}/{site}/feedback-counts` answers a CI
+ID token of the repository linked to the site, and nothing else: no CLI token,
+no admin session. It holds that token to the same rules as a deploy (§8), but
+takes it from every event and every branch, since a number puts nothing live,
+and it does not follow a renamed repository, since a GET changes nothing. The
+answer is the number of items with status `new` and `seen`: `live`, `previews`
+for every ref of the form `pr-<number>` (without a leading zero, highest
+first), and `otherPreviews` for all other refs together. Those refs are not
+named, because the answer is meant for an issue that the readers of a
+repository see, and a member may have chosen a name for a preview that they
+should not. A refusal is audited as `feedback_counts`, a reading is not, like
+the other reads of feedback.
+
+`actions/feedback/` puts the counts in one issue per site, which it finds by the
+label `toon-feedback`, an author that is a bot or the owner of the token, and a
+first line with a hash of the site id, or of the address for a workflow that
+names no id. Why the repository fetches and Toon does
+not push is TDR-0019.
+
 Code: `api/admin/feedback/`, `api/admin/dependencies.py`, `api/deploys/`, `api/docs.py`,
-`api/openapi_nl.py`, `cli/toon_cli/feedback.py`,
+`api/openapi_nl.py`, `cli/toon_cli/feedback.py`, `cli/toon_cli/feedback_issue.py`,
+`actions/feedback/action.yml`,
 `plugin/skills/toon-feedback/SKILL.md`, `references/errors.md`, `references/output.md`,
 `frontend/src/components/site/TabFeedback.vue`, `FeedbackInbox.vue`,
 `FeedbackSheet.vue`, `FeedbackSettings.vue`, `feedbackText.ts`,
@@ -2551,7 +2575,8 @@ Code: `api/admin/feedback/`, `api/admin/dependencies.py`, `api/deploys/`, `api/d
 `rect.ts`, `anchor.ts`, `styles.ts`, `screenshot.ts`. Guarded by:
 `test_feedback_admin_api.py`, `test_cli_creation.py`,
 `test_api_documentation.py`, `test_openapi_i18n.py`,
-`cli/tests/test_feedback.py`, the component tests under
+`cli/tests/test_feedback.py`, `test_feedback_counts_api.py`,
+`test_ci_binding.py`, `cli/tests/test_feedback_issue.py`, the component tests under
 `frontend/src/components/site/`,
 `frontend/src/feedback-widget/fragment.test.ts`, `boot.test.ts`,
 `widget.test.ts`, `rect.test.ts`, `anchor.test.ts`, `screenshot.test.ts`,

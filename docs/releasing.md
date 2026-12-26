@@ -87,7 +87,7 @@ which component gets a new version. The list is `SHIPPED_PATHS` in
 - `containers/toon/`
 - `cli/toon_cli/`, `cli/pyproject.toml`, `cli/uv.lock`
 - `plugin/`, except `plugin/evals/`
-- `actions/publish/`
+- `actions/publish/`, `actions/feedback/`
 
 Tests never count, wherever they sit: a `tests/` or `__tests__/`
 directory, a `*.test.*` or `*.spec.*` file, `test_*.py`, `conftest.py`.

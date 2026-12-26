@@ -33,6 +33,7 @@ SHIPPED_PATHS = (
     "cli/uv.lock",
     "plugin/",
     "actions/publish/",
+    "actions/feedback/",
 )
 NOT_SHIPPED = ("plugin/evals/",)
 

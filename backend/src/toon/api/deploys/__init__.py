@@ -1,6 +1,7 @@
-"""Deploy API: live/preview deploys and preview teardown.
+"""Deploy API: live/preview deploys, preview teardown, and the feedback counts
+a workflow reads (feedback_counts.py, a CI ID token only).
 
-Auth is one of three:
+Auth on a deploy and a teardown is one of three:
 
 - a CI ID token (`Authorization: Bearer <JWT>` from GitHub or Forgejo
   Actions), verified by ci/tokens.py and matched against the site's linked
@@ -10,7 +11,7 @@ Auth is one of three:
   which acts as its member with exactly that member's roles;
 - an admin session with CSRF, for the upload in the SPA.
 
-Bearer is accepted on these two endpoints, the two CLI session endpoints and,
+Bearer is accepted on these three endpoints, the two CLI session endpoints and,
 with a CLI token only, on the admin routes that create a group or a site, link
 a repository, or read, mark or answer feedback (`accepts_bearer`), and nowhere
 else: `BearerOutsideDeploysMiddleware` rejects any other request carrying a
@@ -36,11 +37,16 @@ from toon.api.deploys.bearer import (
     is_creation_endpoint,
     is_deploy_endpoint,
     is_feedback_cli_endpoint,
+    is_feedback_counts_endpoint,
     is_repository_link_endpoint,
 )
+from toon.api.deploys.feedback_counts import FeedbackOpenCounts, feedback_counts
+from toon.api.deploys.feedback_counts import router as _feedback_counts_router
 from toon.api.deploys.routes import delete_preview, deploy, router
 from toon.api.deploys.schemas import DeployResult
 from toon.api.deploys.upload import BASE_PATH_FIELD, FILE_FIELD, MAX_FIELD_BYTES, MAX_FIELDS, PREVIEW_FIELD
+
+router.include_router(_feedback_counts_router)
 
 __all__ = [
     "AUDIT_ACTION_DEPLOY",
@@ -56,15 +62,18 @@ __all__ = [
     "PREVIEW_FIELD",
     "BearerOutsideDeploysMiddleware",
     "DeployResult",
+    "FeedbackOpenCounts",
     "accepts_bearer",
     "bearer_from_request",
     "ci_error",
     "cli_member",
     "delete_preview",
     "deploy",
+    "feedback_counts",
     "is_creation_endpoint",
     "is_deploy_endpoint",
     "is_feedback_cli_endpoint",
+    "is_feedback_counts_endpoint",
     "is_repository_link_endpoint",
     "router",
 ]

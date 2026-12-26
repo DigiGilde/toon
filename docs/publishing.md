@@ -11,7 +11,8 @@ your site adds to your pages.
 The CLI and the action live in this repository: `cli/` is the CLI (a uv
 project of its own, installing the `toon` command),
 `actions/publish/action.yml` the composite
-action, and `plugin/skills/toon-publish/` the Claude skill that
+action, `actions/feedback/action.yml` the one that reports open feedback
+(§10), and `plugin/skills/toon-publish/` the Claude skill that
 drives the CLI, shipped as the `toon` plugin (see `docs/skill.md`).
 Until 2026-09 they sat in a separate `plak-actions` repository; a
 `uses:` line that still names it points at code that no longer moves.
@@ -590,13 +591,13 @@ that name still belongs to the linked ids (see `docs/security.md`).
 ### Maintaining the action
 
 `actions/publish/action.yml` installs uv with `astral-sh/setup-uv`, on the
-same commit SHA as `.github/workflows/ci.yml` uses, so the repository has one
-uv installer to bump instead of two. It replaces a hand-rolled step that
+same commit SHA as `actions/feedback/action.yml` and `.github/workflows/ci.yml`
+use, so the repository has one uv installer to bump. It replaces a hand-rolled step that
 fetched `https://astral.sh/uv/<version>/install.sh` on every run and checked a
 pinned `UV_INSTALLER_SHA256` against it; the action resolves the version,
 verifies the download itself and reuses the runner's tool cache. Bump the SHA
 here and in `ci.yml` together; dependabot proposes both (`github-actions`,
-directories `/` and `/actions/publish`).
+directories `/`, `/actions/publish` and `/actions/feedback`).
 
 Caching stays on `enable-cache: 'auto'`, the action's default: the uv cache is
 uploaded on GitHub-hosted runners and left alone on self-hosted ones, where uv
@@ -604,8 +605,9 @@ keeps its cache on the runner's own filesystem and an Actions cache service is
 often not there at all.
 
 This is a nested `uses:` inside a composite action, so the commit SHA is the
-pin that matters (`docs/security.md`); `cli/tests/test_cli.py` fails on a
-`uses:` in this file that is not a 40-character SHA.
+pin that matters (`docs/security.md`); `cli/tests/test_cli.py` and
+`cli/tests/test_feedback_issue.py` fail on a `uses:` in either action that is
+not a 40-character SHA.
 
 **On Forgejo** the runner has to be able to fetch `astral-sh/setup-uv` from
 GitHub. Forgejo resolves a short `uses:` against its own
@@ -1465,3 +1467,78 @@ preview that is gone or has expired, the item says instead that the place
 can no longer be viewed. A reply, written there or
 with `toon feedback`, reaches a submitter who sent with their account, under
 "Mijn feedback" (my feedback) in the button, with your name.
+
+### Open feedback in a GitHub issue
+
+A workflow in the repository of your site can keep one issue up to date with
+how much feedback is open, on the live site and per preview, so your team
+sees in GitHub that something waits in Toon. The issue holds numbers and
+links, never a comment, a page or a name. It opens with the first open
+feedback, closes once everything is resolved and opens again when new
+feedback comes in. Closing it by hand resolves nothing: the next run opens it
+again.
+
+```yaml
+# .github/workflows/toon-feedback.yml
+name: Toon feedback
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: toon-feedback
+
+jobs:
+  issue:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      issues: write
+    steps:
+      - uses: DigiGilde/toon/actions/feedback@<commit-sha>
+        with:
+          host: https://beheer.toon.example.org
+          site: team-aurora/website
+          site-id: <site-id>
+```
+
+It needs no secret: Toon checks the ID token of the job against the
+repository linked to the site, as with a deploy (§3). One workflow serves the
+whole repository, however many pull requests are open. With several sites in
+one repository, add a step per site: each gets an issue of its own.
+
+- **How often** is the `cron` line, so every repository chooses for itself.
+  GitHub runs a schedule every five minutes at most, can start it late when it
+  is busy, most of all at the start of the hour, and runs it from the default
+  branch only.
+- **What it costs.** In a private repository every run counts for the Actions
+  minutes, rounded up to a whole minute: hourly is some 720 minutes a month.
+- **When it stops.** GitHub turns a schedule off in a public repository after
+  60 days without activity there. The runs are on the Actions tab. An open
+  issue also says on which day it was last checked. A closed one is not
+  touched while nothing is open.
+- **Who gets a message.** GitHub notifies the people who watch the repository
+  when the issue opens. A changed number is an edit of the issue, so new
+  feedback on top of what is already open sends no message.
+- **Previews.** A preview named `pr-<number>`, as in the workflow of §3, has a
+  row of its own that links to the pull request. Previews with any other name
+  are counted together, because their names may say more than the readers of
+  the repository should know. Feedback on a preview that is gone still counts
+  until it is resolved.
+- **A site that should not be named.** `show-site: "false"` leaves the name and
+  the links out of the issue, and the action then needs `site-id`. Pass `site`
+  as a secret as well (`site: ${{ secrets.TOON_SITE }}`), because the run log
+  shows the inputs. Do this from the first run: GitHub keeps the earlier texts
+  of an issue.
+- **The label** `toon-feedback` is how the workflow finds its issue, so leave
+  it on.
+- **Keep the job to this one step.** `id-token: write` holds for the whole job,
+  and an ID token of this repository can also publish to the site.
+
+The action works on GitHub Actions only. The endpoint behind it,
+`GET /-/api/v1/sites/{group}/{site}/feedback-counts`, takes an ID token from
+Forgejo Actions too (`docs/design.md` §16.11).

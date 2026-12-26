@@ -422,7 +422,12 @@ class TestSecurity:
             (f"{feedback}/{{item_id}}/screenshot", "get"),
             (f"{feedback}/{{item_id}}/status", "put"),
             (f"{feedback}/{{item_id}}/replies", "post"),
+            (f"{feedback}-counts", "get"),
         }
+
+    def test_the_feedback_counts_take_a_token_and_no_session(self, schema) -> None:
+        operation = schema["paths"]["/-/api/v1/sites/{group_slug}/{site_slug}/feedback-counts"]["get"]
+        assert operation["security"] == [{SECURITY_BEARER: []}]
 
     def test_the_documented_token_endpoints_are_exactly_the_ones_the_middleware_lets_through(
         self, schema

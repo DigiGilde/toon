@@ -70,6 +70,20 @@ class GitHub:
             page += 1
 
 
+def make_client(token: str, transport: httpx.BaseTransport | None = None) -> httpx.Client:
+    return httpx.Client(
+        base_url=os.environ["GITHUB_API_URL"],
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": f"toon-cli/{VERSION}",
+        },
+        timeout=30.0,
+        transport=transport,
+    )
+
+
 def _tasks(site: str, preview_ref: str | None) -> tuple[str, str]:
     # The task tells this site's previews apart within one environment, so
     # one pull request never touches another's deployment. The second is the
@@ -148,10 +162,11 @@ def create_deployment(
         _deactivate(github, environment, tasks, keep=deployment["id"])
 
 
-def _is_ours(github: GitHub, comment: dict) -> bool:
-    # Anyone who can comment can start a comment with the marker. Only an app
-    # installed on the repository writes as a bot, GITHUB_TOKEN among them.
-    author = comment.get("user") or {}
+def is_ours(github: GitHub, item: dict) -> bool:
+    # Anyone who can comment or open an issue can start it with the marker.
+    # Only an app installed on the repository writes as a bot, GITHUB_TOKEN
+    # among them.
+    author = item.get("user") or {}
     return author.get("type") == "Bot" or ("login" in author and author["login"] == github.token_owner)
 
 
@@ -161,7 +176,7 @@ def _find_comment(github: GitHub, number: int, markers: tuple[str, str]) -> dict
         body = comment.get("body") or ""
         # The whole first line: site website is a prefix of site website-2.
         first_line = body.splitlines()[0] if body else ""
-        if (first_line == heading or body.startswith(old_marker)) and _is_ours(github, comment):
+        if (first_line == heading or body.startswith(old_marker)) and is_ours(github, comment):
             return comment
     return None
 
@@ -225,18 +240,7 @@ def run(argv: list[str], transport: httpx.BaseTransport | None = None) -> int:
     preview_ref = args.preview_ref or None
     event = _event()
     number = event.get("pull_request", {}).get("number")
-    client = httpx.Client(
-        base_url=os.environ["GITHUB_API_URL"],
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": f"toon-cli/{VERSION}",
-        },
-        timeout=30.0,
-        transport=transport,
-    )
-    github = GitHub(client, os.environ["GITHUB_REPOSITORY"])
+    github = GitHub(make_client(token, transport), os.environ["GITHUB_REPOSITORY"])
     try:
         if args.command == "publish":
             if args.environment:
