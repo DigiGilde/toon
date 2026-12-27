@@ -35,7 +35,7 @@ export const feedbackNl = {
   // -- What the list says when it has nothing to show ------------------------
   'feedback.empty.off': 'Feedback staat uit',
   'feedback.empty.off.admin':
-    'Zet feedback hierboven aan, onder Feedback verzamelen. Dan krijgen de previews van deze site een feedbackknop.',
+    'Zet feedback hierboven aan, bij Feedbackinstellingen. Dan krijgen de previews van deze site een feedbackknop.',
   'feedback.empty.off.member': 'Een beheerder van deze site kan feedback aanzetten.',
   'feedback.empty.none': 'Nog geen feedback',
   'feedback.empty.none.detail': 'Wat bezoekers met de feedbackknop sturen, komt hier binnen.',
@@ -43,7 +43,7 @@ export const feedbackNl = {
   'feedback.empty.nowhere.previews': 'Deze site heeft geen previews, en op de live site staat feedback uit.',
   'feedback.empty.nowhere.publish': 'Er staat nog geen versie live en deze site heeft geen previews.',
   'feedback.empty.nowhere.previews.admin':
-    'Zet feedback hierboven, onder Feedback verzamelen, ook op de live site aan, of publiceer een preview met de CLI of vanuit je repository.',
+    'Zet feedback hierboven, bij Feedbackinstellingen, ook op de live site aan, of publiceer een preview met de CLI of vanuit je repository.',
   'feedback.empty.nowhere.publish.admin': 'Publiceer eerst een versie van de site.',
   'feedback.empty.filter': 'Geen feedback bij deze keuze',
   'feedback.empty.filter.detail': 'Kies hierboven een andere status of plek.',
@@ -148,6 +148,7 @@ export const feedbackNl = {
   'feedback.delete.failed.detail': 'Verwijderen lukte niet. Probeer het opnieuw.',
 
   // -- Settings -------------------------------------------------------------
+  'feedback.settings.open': 'Feedbackinstellingen',
   'feedback.settings.heading': 'Feedback verzamelen',
   'feedback.settings.intro':
     "Met feedback aan voegt Toon een knop Feedback toe aan de pagina's van deze site. Daarmee wijzen bezoekers een plek of een tekst aan en sturen ze een opmerking, met een schermafbeelding als ze dat willen.",
@@ -170,9 +171,9 @@ export const feedbackNl = {
     'De live site is openbaar en feedback geven kan zonder in te loggen. Reken op spam: voor open feedback geldt per site een maximum. Is dat bereikt, dan neemt de site niets nieuws meer aan. Je organisatie moet deze verzameling ook in haar eigen privacyverklaring noemen.',
   'feedback.settings.public.detail.previews':
     'Iedereen met de link naar een preview kan feedback geven zonder in te loggen. Reken op spam: voor open feedback geldt per site een maximum. Is dat bereikt, dan neemt de site niets nieuws meer aan. Je organisatie moet deze verzameling ook in haar eigen privacyverklaring noemen.',
-  'feedback.settings.saved': 'Feedback-instelling opgeslagen',
+  'feedback.settings.saved': 'Feedbackinstelling opgeslagen',
   'feedback.settings.saved.off': 'Bezoekers zien de feedbackknop niet meer.',
-  'feedback.settings.failed': 'Feedback-instelling niet opgeslagen',
+  'feedback.settings.failed': 'Feedbackinstelling niet opgeslagen',
   'feedback.settings.failed.detail': 'Opslaan lukte niet. Probeer het opnieuw.',
   'feedback.settings.summary.off': 'Feedback staat uit.',
   'feedback.settings.summary.off.others': 'Alleen een beheerder van deze site kan dat veranderen.',

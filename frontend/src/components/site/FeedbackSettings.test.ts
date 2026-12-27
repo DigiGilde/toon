@@ -26,25 +26,15 @@ function site(): Site {
   return backend.data.sites[0]!;
 }
 
-function makeWrapper(canAdmin = true, publicPreview = false) {
+function admin(publicPreview = false) {
   return mount(FeedbackSettings, {
-    props: { group: 'team-aurora', site: 'website', canAdmin, publicPreview },
+    props: { group: 'team-aurora', site: 'website', publicPreview },
     global: { provide: provideSiteGroup(backend) },
   });
 }
 
-/** The settings as a site admin sees them. */
-function admin(publicPreview = false) {
-  return makeWrapper(true, publicPreview);
-}
-
-/** The one line a member who cannot change the settings gets. */
-function summary(): string {
-  return makeWrapper(false).find('[data-testid="feedback-summary"]').text();
-}
-
 /** The help text under the live switch. */
-function liveHint(wrapper: ReturnType<typeof makeWrapper>): string | undefined {
+function liveHint(wrapper: ReturnType<typeof admin>): string | undefined {
   return wrapper
     .find('[data-testid="feedback-live"]')
     .element.closest('nldd-form-field')
@@ -67,26 +57,20 @@ function recordSettingsCalls(): unknown[] {
   return bodies;
 }
 
-describe('FeedbackSettings: a section of the tab', () => {
-  it('gives an admin the settings in place under their heading, with no line or button in between', () => {
+describe('FeedbackSettings: a section of the sheet', () => {
+  it('stands under its own heading, one level below the title of the sheet', () => {
     const wrapper = admin();
 
     const section = wrapper.find('section');
     expect(section.attributes('aria-labelledby')).toBe('heading-feedback-settings');
-    expect(section.find('h2#heading-feedback-settings').text()).toBe('Feedback verzamelen');
-    expect(section.find('nldd-title').text()).toContain('voegt Toon een knop Feedback toe');
+    expect(section.find('h3#heading-feedback-settings').text()).toBe('Feedback verzamelen');
     expect(section.find('[data-testid="feedback-enabled"]').exists()).toBe(true);
-    // The switches say what the line would: an admin gets no second account of it.
-    expect(wrapper.find('[data-testid="feedback-summary"]').exists()).toBe(false);
-    expect(wrapper.find('nldd-sheet').exists()).toBe(false);
-    expect(wrapper.find('nldd-button').exists()).toBe(false);
   });
 
   it('has no link that brings a hidden feedback button back: that is for the visitors, on the site itself', () => {
-    for (const wrapper of [admin(), makeWrapper(false)]) {
-      expect(wrapper.find('nldd-link').exists()).toBe(false);
-      expect(wrapper.html()).not.toContain('/-/feedback/show');
-    }
+    const wrapper = admin();
+    expect(wrapper.find('nldd-link').exists()).toBe(false);
+    expect(wrapper.html()).not.toContain('/-/feedback/show');
   });
 });
 
@@ -94,16 +78,16 @@ describe('FeedbackSettings: for an admin', () => {
   it('shows the switch, the three ways to give feedback and the live switch while feedback is on', async () => {
     const wrapper = admin();
 
-    expect(wrapper.find('h2').text()).toBe('Feedback verzamelen');
+    expect(wrapper.find('h3').text()).toBe('Feedback verzamelen');
     expect(wrapper.text()).toContain('voegt Toon een knop Feedback toe');
     const enabled = wrapper.find('[data-testid="feedback-enabled"]');
     expect(enabled.attributes('label')).toBe('Feedback toestaan');
     expect(enabled.attributes('checked')).toBeDefined();
 
     // A sub-heading inside the section, as on the Settings tab of a group.
-    const subheading = wrapper.find('h3#heading-feedback-identity');
+    const subheading = wrapper.find('h4#heading-feedback-identity');
     expect(subheading.text()).toBe('Wie mag feedback geven');
-    expect(subheading.element.closest('nldd-title')?.getAttribute('size')).toBe('display-5');
+    expect(subheading.element.closest('nldd-title')?.getAttribute('size')).toBe('display-6');
 
     const list = wrapper.find('[data-testid="feedback-identity"]');
     expect(list.attributes('type')).toBe('radiogroup');
@@ -153,7 +137,7 @@ describe('FeedbackSettings: for an admin', () => {
     expect(bodies).toEqual([{ enabled: false, identity: 'name', live: false }]);
     expect(site().feedbackEnabled).toBe(false);
     const notice = wrapper.find('nldd-notification[variant="success"]');
-    expect(notice.attributes('text')).toBe('Feedback-instelling opgeslagen');
+    expect(notice.attributes('text')).toBe('Feedbackinstelling opgeslagen');
     expect(notice.attributes('supporting-text')).toBe('Bezoekers zien de feedbackknop niet meer.');
     expect(wrapper.emitted('saved')![0]![0]).toMatchObject({ feedbackEnabled: false });
   });
@@ -216,7 +200,7 @@ describe('FeedbackSettings: for an admin', () => {
 
     expect(wrapper.find('[data-testid="feedback-live"]').attributes('checked')).toBeUndefined();
     const notice = wrapper.find('nldd-notification[variant="critical"]');
-    expect(notice.attributes('text')).toBe('Feedback-instelling niet opgeslagen');
+    expect(notice.attributes('text')).toBe('Feedbackinstelling niet opgeslagen');
     expect(notice.attributes('supporting-text')).toBe('Hiervoor heb je minimaal de rol beheerder nodig.');
     expect(wrapper.emitted('saved')).toBeUndefined();
   });
@@ -252,7 +236,7 @@ describe('FeedbackSettings: while a save is on its way', () => {
   }
 
   /** Whether each control is disabled: the switch, the three ways to give feedback and the live switch. */
-  function disabled(wrapper: ReturnType<typeof makeWrapper>): boolean[] {
+  function disabled(wrapper: ReturnType<typeof admin>): boolean[] {
     return wrapper
       .findAll('[data-testid="feedback-enabled"], [data-testid="feedback-identity"] nldd-list-item, [data-testid="feedback-live"]')
       .map((control) => control.attributes('disabled') !== undefined);
@@ -386,29 +370,13 @@ describe('FeedbackSettings: when no page carries the button', () => {
     );
   });
 
-  it('says why in the summary for anyone who cannot change it', () => {
-    withoutPreviews();
-    site().feedbackLive = true;
-    site().hasLiveVersion = false;
-    site().liveVersionId = null;
-
-    expect(summary()).toBe(
-      'Feedback staat aan op de previews en de live site. Geven kan met een account of een zelf ingevulde naam. Er staat nog geen versie live en deze site heeft geen previews, dus nog geen enkele pagina heeft de feedbackknop.',
-    );
-  });
-
-  it('drops the line once the live site takes feedback, and says nothing of it with feedback off', async () => {
+  it('drops the line once the live site takes feedback', async () => {
     withoutPreviews();
     const wrapper = admin();
 
     fireDetailEvent(wrapper.find('[data-testid="feedback-live"]').element, 'change', { checked: true });
     await untilIdle();
     expect(liveHint(wrapper)).toBe('Anders alleen op previews.');
-
-    site().feedbackEnabled = false;
-    expect(summary()).toBe(
-      'Feedback staat uit. Alleen een beheerder van deze site kan dat veranderen.',
-    );
   });
 
   it('says it in English', async () => {
@@ -418,59 +386,6 @@ describe('FeedbackSettings: when no page carries the button', () => {
     expect(liveHint(admin())).toBe(
       'Otherwise on previews only. This site has no previews, so no page has the feedback button now. Turn feedback on for the live site too, or publish a preview with the CLI or from your repository.',
     );
-    site().feedbackLive = true;
-    site().hasLiveVersion = false;
-    site().liveVersionId = null;
-    expect(summary()).toBe(
-      'Feedback is on for the previews and the live site. It can be given with an account or with a name typed in. No version is live yet and this site has no previews, so no page has the feedback button yet.',
-    );
-  });
-});
-
-describe('FeedbackSettings: for everyone else', () => {
-  it('says under the heading in one line where feedback is on and from whom, without any control', () => {
-    site().feedbackLive = true;
-    site().feedbackIdentity = 'anonymous';
-    const wrapper = makeWrapper(false, true);
-
-    expect(wrapper.find('h2#heading-feedback-settings').text()).toBe('Feedback verzamelen');
-    expect(wrapper.find('nldd-title').text()).not.toContain('voegt Toon een knop Feedback toe');
-    for (const control of ['feedback-enabled', 'feedback-identity', 'feedback-live', 'feedback-public-warning']) {
-      expect(wrapper.find(`[data-testid="${control}"]`).exists()).toBe(false);
-    }
-    expect(wrapper.find('nldd-button').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="feedback-summary"]').text()).toBe(
-      'Feedback staat aan op de previews en de live site. Geven kan ook zonder naam.',
-    );
-  });
-
-  it('says it for a site that takes feedback on its previews only', () => {
-    const wrapper = makeWrapper(false);
-
-    expect(wrapper.find('[data-testid="feedback-summary"]').text()).toBe(
-      'Feedback staat aan op de previews. Geven kan met een account of een zelf ingevulde naam.',
-    );
-  });
-
-  it('names the live site and each way to give feedback', () => {
-    site().feedbackLive = true;
-    site().feedbackIdentity = 'account';
-    expect(summary()).toBe(
-      'Feedback staat aan op de previews en de live site. Geven kan alleen met een account.',
-    );
-
-    site().feedbackIdentity = 'anonymous';
-    expect(summary()).toBe(
-      'Feedback staat aan op de previews en de live site. Geven kan ook zonder naam.',
-    );
-  });
-
-  it('says that feedback is off and who can change that', () => {
-    site().feedbackEnabled = false;
-
-    expect(summary()).toBe(
-      'Feedback staat uit. Alleen een beheerder van deze site kan dat veranderen.',
-    );
   });
 });
 
@@ -479,10 +394,7 @@ describe('FeedbackSettings: in English', () => {
     _setLocaleForTest('en');
     const wrapper = admin();
 
-    expect(wrapper.find('h2').text()).toBe('Collecting feedback');
+    expect(wrapper.find('h3').text()).toBe('Collecting feedback');
     expect(wrapper.find('[data-testid="feedback-enabled"]').attributes('label')).toBe('Allow feedback');
-    expect(summary()).toBe(
-      'Feedback is on for the previews. It can be given with an account or with a name typed in.',
-    );
   });
 });

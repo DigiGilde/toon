@@ -47,6 +47,17 @@ export function noButton(
   return site.hasLiveVersion ? null : 'publish';
 }
 
+export function settingsOf(site: Site): FeedbackSettings {
+  return { enabled: site.feedbackEnabled, identity: site.feedbackIdentity, live: site.feedbackLive };
+}
+
+/** Whether feedback is on, where, and from whom. */
+export function settingsSummary({ enabled, identity, live }: FeedbackSettings): string {
+  if (!enabled) return t('feedback.settings.summary.off');
+  const where = live ? t('feedback.settings.summary.live') : t('feedback.settings.summary.previews');
+  return `${where} ${t(`feedback.settings.summary.${identity}`)}`;
+}
+
 /** The colour a status badge takes: what needs attention stands out, what is done reads as done. */
 const STATUS_COLORS: Record<FeedbackStatus, 'accent' | 'neutral' | 'success'> = {
   new: 'accent',

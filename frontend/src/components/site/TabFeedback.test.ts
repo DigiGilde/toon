@@ -41,7 +41,7 @@ afterEach(() => {
 function makeWrapper(router = feedbackRouter(), provide = provideSiteGroup(backend)) {
   return mount(TabFeedback, {
     props: { group: 'team-aurora', site: 'website', contentBase: MOCK_CONTENT_BASE },
-    global: { stubs: { teleport: true }, provide, plugins: [router] },
+    global: { stubs: { teleport: true, FeedbackEmailChoice: true, FeedbackWebhook: true }, provide, plugins: [router] },
   });
 }
 
@@ -183,7 +183,7 @@ describe('TabFeedback: the first load', () => {
     answer();
     await untilIdle();
     expect(wrapper.find('[data-testid="feedback-first-load"]').exists()).toBe(false);
-    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(['Feedback verzamelen', 'Ontvangen feedback']);
+    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(['Feedbackinstellingen', 'Ontvangen feedback']);
   });
 });
 
@@ -194,18 +194,16 @@ describe('TabFeedback: the list', () => {
     expect(rowIds(wrapper)).toEqual(['fb-1', 'fb-2']);
     expect(wrapper.find('[data-testid="feedback-status-open"]').attributes('text')).toBe('Open (2)');
     expect(wrapper.find('[data-testid="feedback-status-all"]').attributes('text')).toBe('Alles (3)');
-    // The settings are a section of their own at the top of the tab, in place.
-    const headings = wrapper.findAll('h2').map((heading) => heading.text());
-    expect(headings).toEqual(['Feedback verzamelen', 'Ontvangen feedback']);
-    const enabled = wrapper.find('[data-testid="feedback-enabled"]').element;
-    expect(enabled.compareDocumentPosition(wrapper.find('#heading-feedback-inbox').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The settings are one button above it.
+    const settings = wrapper.find('[data-testid="feedback-settings-open"]').element;
+    expect(settings.compareDocumentPosition(wrapper.find('#heading-feedback-inbox').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('gives those who cannot change the settings one line about them above the list', async () => {
     signInWithSiteRole('reader');
     const wrapper = await loaded();
 
-    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(['Feedback verzamelen', 'Ontvangen feedback']);
+    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(['Feedbackinstellingen', 'Ontvangen feedback']);
     const line = wrapper.find('[data-testid="feedback-summary"]').element;
     expect(line.textContent?.trim()).toBe(
       'Feedback staat aan op de previews. Geven kan met een account of een zelf ingevulde naam.',
@@ -903,7 +901,7 @@ describe('TabFeedback: no page carries the button', () => {
     const empty = wrapper.find('[data-testid="feedback-empty-nowhere"]');
     expect(empty.attributes('text')).toBe('Nog geen pagina heeft de feedbackknop');
     expect(empty.attributes('supporting-text')).toBe(
-      'Deze site heeft geen previews, en op de live site staat feedback uit. Zet feedback hierboven, onder Feedback verzamelen, ook op de live site aan, of publiceer een preview met de CLI of vanuit je repository.',
+      'Deze site heeft geen previews, en op de live site staat feedback uit. Zet feedback hierboven, bij Feedbackinstellingen, ook op de live site aan, of publiceer een preview met de CLI of vanuit je repository.',
     );
     expect(empty.find('[slot="actions"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="feedback-empty-none"]').exists()).toBe(false);
@@ -968,7 +966,7 @@ describe('TabFeedback: no page carries the button', () => {
 
     expect(wrapper.find('[data-testid="feedback-empty-nowhere"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="feedback-empty-none"]').exists()).toBe(true);
-    expect(liveHint(wrapper)).toBe('Anders alleen op previews.');
+    expect(wrapper.find('[data-testid="feedback-summary"]').text()).not.toContain('geen enkele pagina');
   });
 });
 
@@ -1050,7 +1048,7 @@ describe('TabFeedback: feedback off', () => {
 
     const empty = wrapper.find('[data-testid="feedback-empty-off"]');
     expect(empty.attributes('supporting-text')).toBe(
-      'Zet feedback hierboven aan, onder Feedback verzamelen. Dan krijgen de previews van deze site een feedbackknop.',
+      'Zet feedback hierboven aan, bij Feedbackinstellingen. Dan krijgen de previews van deze site een feedbackknop.',
     );
     expect(empty.find('[slot="actions"]').exists()).toBe(false);
     const enabled = wrapper.find('[data-testid="feedback-enabled"]');

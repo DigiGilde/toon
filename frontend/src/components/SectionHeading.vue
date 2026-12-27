@@ -11,7 +11,7 @@ withDefaults(
     id?: string;
     /** The size it looks; the level below is what it is. */
     size?: 1 | 2 | 3 | 4 | 5 | 6;
-    level?: 1 | 2 | 3;
+    level?: 1 | 2 | 3 | 4;
     intro?: string;
   }>(),
   { id: undefined, size: 4, level: 2, intro: undefined },

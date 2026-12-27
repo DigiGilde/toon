@@ -26,7 +26,7 @@ import { errorText } from '@/api/client';
 import type { FeedbackCounts, FeedbackDetail, FeedbackItem, Me, Preview, Site } from '@/api/types';
 import ErrorBanner from '@/components/ErrorBanner.vue';
 import FeedbackInbox from '@/components/site/FeedbackInbox.vue';
-import FeedbackSettings from '@/components/site/FeedbackSettings.vue';
+import FeedbackSettingsSheet from '@/components/site/FeedbackSettingsSheet.vue';
 import FeedbackSheet from '@/components/site/FeedbackSheet.vue';
 import Notices from '@/components/site/Notices.vue';
 import { filtersOf, ONE_PREVIEW, queryOf, takeDeletedMark, type FeedbackFilters } from '@/components/site/feedbackRoute';
@@ -272,8 +272,8 @@ function settingsSaved(site: Site): void {
 <template>
   <Notices ref="notices" />
 
-  <!-- The two parts appear together: the settings sit on top, and would push
-       the list down when they came in after it. -->
+  <!-- The two parts appear together: the line about the settings sits on
+       top, and would push the list down when it came in after it. -->
   <nldd-inline-dialog
     v-if="!ready || (!loaded && !error)"
     variant="loading"
@@ -282,7 +282,7 @@ function settingsSaved(site: Site): void {
   ></nldd-inline-dialog>
 
   <nldd-container v-else layout="stack" gap="24">
-    <FeedbackSettings
+    <FeedbackSettingsSheet
       :group="group"
       :site="site"
       :can-admin="canAdmin"
