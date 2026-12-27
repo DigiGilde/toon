@@ -275,7 +275,7 @@ describe('FeedbackInbox: nothing to show', () => {
     const empty = wrapper.find('[data-testid="feedback-empty-off"]');
     expect(empty.attributes('text')).toBe('Feedback staat uit');
     expect(empty.attributes('supporting-text')).toBe(
-      'Zet feedback hierboven aan, onder Feedback verzamelen. Dan krijgen de previews van deze site een feedbackknop.',
+      'Zet feedback hierboven aan, bij Feedbackinstellingen. Dan krijgen de previews van deze site een feedbackknop.',
     );
     // The switch is in view right above: a button that only focused it looked like it did nothing.
     expect(empty.find('[slot="actions"]').exists()).toBe(false);
@@ -286,7 +286,7 @@ describe('FeedbackInbox: nothing to show', () => {
     const wrapper = makeWrapper({ items: [], counts: NONE, enabled: false, canAdmin: true });
 
     expect(wrapper.find('[data-testid="feedback-empty-off"]').attributes('supporting-text')).toBe(
-      'Turn it on above, under Collecting feedback. The previews of this site then get a feedback button.',
+      'Turn it on above, under Feedback settings. The previews of this site then get a feedback button.',
     );
   });
 
@@ -318,7 +318,7 @@ describe('FeedbackInbox: nothing to show', () => {
     const empty = wrapper.find('[data-testid="feedback-empty-nowhere"]');
     expect(empty.attributes('text')).toBe('Nog geen pagina heeft de feedbackknop');
     expect(empty.attributes('supporting-text')).toBe(
-      'Deze site heeft geen previews, en op de live site staat feedback uit. Zet feedback hierboven, onder Feedback verzamelen, ook op de live site aan, of publiceer een preview met de CLI of vanuit je repository.',
+      'Deze site heeft geen previews, en op de live site staat feedback uit. Zet feedback hierboven, bij Feedbackinstellingen, ook op de live site aan, of publiceer een preview met de CLI of vanuit je repository.',
     );
     expect(empty.find('[slot="actions"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="feedback-empty-none"]').exists()).toBe(false);
@@ -479,7 +479,7 @@ describe('FeedbackInbox: in English', () => {
       'No page has the feedback button yet',
     );
     expect(nowhere.find('[data-testid="feedback-empty-nowhere"]').attributes('supporting-text')).toBe(
-      'This site has no previews, and feedback is off for the live site. Turn feedback on for the live site too, above under Collecting feedback, or publish a preview with the CLI or from your repository.',
+      'This site has no previews, and feedback is off for the live site. Turn feedback on for the live site too, above under Feedback settings, or publish a preview with the CLI or from your repository.',
     );
     const publish = makeWrapper({ items: [], counts: NONE, noButton: 'publish' });
     expect(publish.find('[data-testid="feedback-empty-nowhere"]').attributes('supporting-text')).toBe(

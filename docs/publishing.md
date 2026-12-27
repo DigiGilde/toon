@@ -1361,9 +1361,10 @@ a site admin turns it on. The rules behind it are in `docs/design.md` §16.
 
 ### Turning it on
 
-The settings are at the top of the site's "Feedback" tab, inline, for site
-admins. Everyone else sees one line there that says where the site stands.
-Under "Feedback verzamelen" (collecting feedback), a site admin turns on
+A line at the top of the site's "Feedback" tab says where the site stands. The
+button "Feedbackinstellingen" (feedback settings) opens a panel with the
+settings, for site admins. Everyone else finds only their own email about new
+feedback there. Under "Feedback verzamelen" (collecting feedback), a site admin turns on
 "Feedback toestaan" (allow feedback), and each change saves at once. Two
 choices follow:
 

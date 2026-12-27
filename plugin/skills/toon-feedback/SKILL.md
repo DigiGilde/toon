@@ -120,7 +120,7 @@ yourself (rule 2 of `toon-publish`).
 
 | Action | Who | Needs |
 | --- | --- | --- |
-| Turn feedback on, choose who may give it and whether the live site gets the button ("Allow feedback" / "Feedback toestaan" on the Feedback tab) | user | Site admin, in the admin environment: the CLI does not offer it |
+| Turn feedback on, choose who may give it and whether the live site gets the button ("Allow feedback" / "Feedback toestaan" under "Feedback settings" / "Feedbackinstellingen" on the Feedback tab) | user | Site admin, in the admin environment: the CLI does not offer it |
 | Delete an item | user | Site admin, in the admin environment: the CLI does not offer it |
 | List feedback, show an item, fetch its screenshot | you | The `reader` role on the site |
 | Mark items seen | you, only after the user said yes to it (step 5) | The `editor` role |

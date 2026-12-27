@@ -32,7 +32,7 @@ export const feedbackEn: Record<keyof typeof feedbackNl, string> = {
   // -- What the list says when it has nothing to show ------------------------
   'feedback.empty.off': 'Feedback is off',
   'feedback.empty.off.admin':
-    'Turn it on above, under Collecting feedback. The previews of this site then get a feedback button.',
+    'Turn it on above, under Feedback settings. The previews of this site then get a feedback button.',
   'feedback.empty.off.member': 'An administrator of this site can turn feedback on.',
   'feedback.empty.none': 'No feedback yet',
   'feedback.empty.none.detail': 'What visitors send with the feedback button arrives here.',
@@ -40,7 +40,7 @@ export const feedbackEn: Record<keyof typeof feedbackNl, string> = {
   'feedback.empty.nowhere.previews': 'This site has no previews, and feedback is off for the live site.',
   'feedback.empty.nowhere.publish': 'No version is live yet and this site has no previews.',
   'feedback.empty.nowhere.previews.admin':
-    'Turn feedback on for the live site too, above under Collecting feedback, or publish a preview with the CLI or from your repository.',
+    'Turn feedback on for the live site too, above under Feedback settings, or publish a preview with the CLI or from your repository.',
   'feedback.empty.nowhere.publish.admin': 'Publish a version of the site first.',
   'feedback.empty.filter': 'No feedback for this choice',
   'feedback.empty.filter.detail': 'Choose another status or place above.',
@@ -144,6 +144,7 @@ export const feedbackEn: Record<keyof typeof feedbackNl, string> = {
   'feedback.delete.failed.detail': 'Deleting did not work. Try again.',
 
   // -- Settings -------------------------------------------------------------
+  'feedback.settings.open': 'Feedback settings',
   'feedback.settings.heading': 'Collecting feedback',
   'feedback.settings.intro':
     'With feedback on, Toon adds a Feedback button to the pages of this site. With it, visitors point at a place or a text and send a remark, with a screenshot if they want.',
@@ -152,7 +153,7 @@ export const feedbackEn: Record<keyof typeof feedbackNl, string> = {
   'feedback.settings.identity.heading': 'Who may give feedback',
   'feedback.settings.identity.account': 'Only with an account',
   'feedback.settings.identity.account.hint':
-    'Whoever gives feedback signs in. The site team sees the name, editors and administrators the e-mail address too.',
+    'Whoever gives feedback signs in. The site team sees the name, editors and administrators the email address too.',
   'feedback.settings.identity.name': 'Also with a name they type themselves',
   'feedback.settings.identity.name.hint': 'Signing in is then not needed. Toon does not check that name.',
   'feedback.settings.identity.anonymous': 'Also without a name',
