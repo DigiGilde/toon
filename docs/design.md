@@ -904,7 +904,7 @@ and the `site_team` route; the other ways in do not depend on member status.
 A member is the `sub` of the identity provider, never the email address: OpenID
 Connect lets a provider change an address and give it to someone else (Core
 §5.7). Roles hang on the member, and an invitation matches the address in the
-session (§5), so a changed address moves no role. `members.email` serves to find
+session (§7.1), so a changed address moves no role. `members.email` serves to find
 and reach someone, and follows every login on either host:
 
 - An address the provider marks verified replaces the stored one.
