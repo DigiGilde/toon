@@ -23,10 +23,10 @@ async function mounted(value: string, maxLength = 10): Promise<FeedbackEditor> {
 }
 
 describe('the feedback editor', () => {
-  it('is defined once, next to nldd-text-editor', () => {
+  it('is defined once, next to nldd-rich-text-editor', () => {
     defineEditor(customElements);
     expect(customElements.get(EDITOR_TAG)).toBe(FeedbackEditor);
-    expect(customElements.get('nldd-text-editor')).toBeDefined();
+    expect(customElements.get('nldd-rich-text-editor')).toBeDefined();
   });
 
   it('holds the text to its maximum length', async () => {

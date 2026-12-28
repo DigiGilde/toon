@@ -65,7 +65,7 @@ function setUp(create?: () => FrameEditor) {
         editors.push(editor);
         return editor;
       }),
-    words: (lang): Record<string, string> => (lang === 'en' ? { 'components.text-editor.task-open-label': 'Task, open' } : {}),
+    words: (lang): Record<string, string> => (lang === 'en' ? { 'components.rich-text-editor.task-open-label': 'Task, open' } : {}),
     observeSize: (element, listener) => sizes.push([element, listener]),
   };
   startFrame(options);
@@ -123,7 +123,7 @@ describe('showing the field', () => {
     expect(shown.rows).toBe(5);
     expect(shown.maxLength).toBe(5000);
     expect(shown.accessibleLabel).toBe('Je feedback');
-    expect(shown.translations).toEqual({ 'components.text-editor.task-open-label': 'Task, open' });
+    expect(shown.translations).toEqual({ 'components.rich-text-editor.task-open-label': 'Task, open' });
     expect(shown.caretToEnd).toHaveBeenCalledOnce();
     expect(document.documentElement.lang).toBe('en');
     expect(document.documentElement.dataset.scheme).toBe('dark');

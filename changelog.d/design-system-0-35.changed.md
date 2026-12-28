@@ -1,0 +1,2 @@
+- The admin interface and the feedback editor follow version 0.35 of the design system. When you add a member, a screen reader now announces the suggestion you are on.
+- The admin interface runs on patch releases of Vue and Vue Router.

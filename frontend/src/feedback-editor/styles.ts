@@ -4,7 +4,7 @@
  * would not load here: the frame's origin is opaque, and a font is fetched
  * in CORS mode, which an opaque origin cannot pass.
  */
-import tokens from '@nldd/design-system/styles/variables?inline';
+import tokens from '@nldd/design-system/styles/theme-base?inline';
 
 import { FONT } from '../feedback-widget/styles';
 import { FRAME_PADDING } from './protocol';

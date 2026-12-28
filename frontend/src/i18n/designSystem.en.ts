@@ -7,6 +7,8 @@ export const designSystemEn = {
   'designSystem.comboBox.openMenu': 'Show options',
   'designSystem.documentTabBar.showMoreTabs': 'Show more tabs',
   'designSystem.fileField.showOptions': 'Show options',
+  'designSystem.message.showLess': 'Show less',
+  'designSystem.message.showMore': 'Show more',
   'designSystem.passwordField.show': 'Show',
   'designSystem.passwordField.showLabel': 'Show password',
   'designSystem.token.openMenu': 'Show options',

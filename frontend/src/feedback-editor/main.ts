@@ -7,7 +7,7 @@ import { startFrame } from './frame';
 import { FRAME_STYLES } from './styles';
 
 const ENGLISH = Object.fromEntries(
-  Object.entries(enUS).filter(([key]) => key.startsWith('components.text-editor.')),
+  Object.entries(enUS).filter(([key]) => key.startsWith('components.rich-text-editor.')),
 ) as Record<string, string>;
 
 // A constructed sheet, not a <style> element: the frame's policy admits no
