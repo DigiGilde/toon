@@ -40,7 +40,7 @@ from toon.api.origin_guard import REASON_OTHER_ORIGIN, admin_origin_ok
 from toon.audit import vocabulary
 from toon.audit.log import ANONYMOUS, Actor, AuditLog
 from toon.auth.content_viewers import upsert_content_viewer
-from toon.auth.members import record_admin_login
+from toon.auth.members import record_login
 from toon.auth.oidc import OidcClient, OidcError
 from toon.auth.sessions import (
     CONTENT_ANCHOR_COOKIE,
@@ -398,11 +398,10 @@ async def _handle_callback(request: Request, profile: _LoginProfile) -> Redirect
             )
         except Exception:
             _logger.exception("Updating content_viewers skipped (fail-open)")
-    else:
-        try:
-            await record_admin_login(request.app.state.session_factory, session.sub)
-        except Exception:
-            _logger.exception("Recording the admin login skipped (fail-open)")
+    try:
+        await record_login(request.app.state.session_factory, session)
+    except Exception:
+        _logger.exception("Recording the login on the member skipped (fail-open)")
 
     target = valid_return_to(attempt.return_to, profile.default_return_to)
     response = RedirectResponse(target, status_code=303)

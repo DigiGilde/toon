@@ -3,7 +3,8 @@
 Viewing never creates a member record (data minimisation); a record comes
 into being only once require_active_member runs, so on management endpoints.
 `last_login_at` is the moment of signing in: an admin login stamps it on an
-existing record, and a record created later takes it from the session.
+existing record, and a record created later takes it from the session. The
+email address of an existing record follows the IdP at every login.
 """
 
 from __future__ import annotations
@@ -12,12 +13,12 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Annotated
 
 from fastapi import Depends, Request
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from toon.api.errors import ApiError
-from toon.auth.sessions import Session, session_from_request
+from toon.auth.sessions import Session, SessionKind, session_from_request
 from toon.constants import Role
 from toon.db import request_db
 from toon.models.identity import Group, GroupMember, Member, MemberStatus, PlatformRole
@@ -38,6 +39,15 @@ REASON_NO_SESSION = "NO_SESSION"
 PREVIEW_GROUP = "rijksoverheid"
 
 
+def _verified_email(session: Session) -> str:
+    """The address the IdP vouched for, or empty.
+
+    Adding a member with a role resolves an email to a member (api/admin/),
+    and an unverified claim is whatever someone typed into their IdP profile.
+    """
+    return (session.email or "").lower() if session.email_verified else ""
+
+
 async def get_or_create_member(
     db: AsyncSession, session: Session, bootstrap_sub: str, preview_group: str | None = None
 ) -> Member:
@@ -51,10 +61,6 @@ async def get_or_create_member(
     becomes an editor of the group with that slug, if there is one.
     """
     is_bootstrap = bool(bootstrap_sub) and session.sub == bootstrap_sub
-    # Only an address the IdP vouched for is stored: adding a member with a
-    # role resolves an email to a member (api/admin/), and an unverified
-    # claim is whatever someone typed into their IdP profile.
-    verified_email = (session.email or "").lower() if session.email_verified else ""
     # The display name has no verified counterpart in OIDC, so there is nothing
     # to hold it against; it is shown next to the email, never matched on.
     claimed_name = (session.name or "").strip()
@@ -72,7 +78,7 @@ async def get_or_create_member(
         )
         member = Member(
             sso_subject=session.sub,
-            email=verified_email,
+            email=_verified_email(session),
             name=claimed_name or None,
             platform_role=PlatformRole.ADMIN if is_bootstrap else PlatformRole.MEMBER,
             status=MemberStatus.ACTIVE,
@@ -99,12 +105,9 @@ async def get_or_create_member(
         member.platform_role = PlatformRole.ADMIN
         member.status = MemberStatus.ACTIVE
         changed = True
-    if not member.email and verified_email:
-        member.email = verified_email
-        changed = True
-    # Unlike the email, which is only filled in where it is missing because
-    # adding a member by address resolves against it, the name follows the IdP:
-    # nothing else writes it, and a changed name should show.
+    # The name follows the IdP here, the email only at the login (record_login):
+    # adding a member by address resolves against it, and a session from before
+    # the address changed would put the old one back.
     if claimed_name and member.name != claimed_name:
         member.name = claimed_name
         changed = True
@@ -113,13 +116,38 @@ async def get_or_create_member(
     return member
 
 
-async def record_admin_login(session_factory: async_sessionmaker[AsyncSession], sub: str) -> None:
-    """Stamps `last_login_at` on the member with this sub, if there is one.
+def _email_after_login(stored: str, session: Session) -> str:
+    """The address a member has after this login.
+
+    A verified address replaces the stored one. Without one, the stored
+    address stays unless the IdP names another: a missing claim, or the same
+    address no longer marked verified, does not say the person lost it.
+    Another address does, and it cannot take the place of the old one while
+    it is unverified, so the member is left without.
+    """
+    if verified := _verified_email(session):
+        return verified
+    claimed = (session.email or "").lower()
+    return stored if claimed in ("", stored) else ""
+
+
+async def record_login(session_factory: async_sessionmaker[AsyncSession], session: Session) -> None:
+    """Brings the member behind this login up to date, if there is one.
+
+    The email follows a login on either host, `last_login_at` only one on the
+    admin host. The member is found by sub, never by address: an address can
+    move from one person to another. Two members may therefore hold the same
+    one, and a lookup by that address refuses to choose (api/admin/lookup.py).
 
     Never creates a record: logging in alone makes no member.
     """
     async with session_factory() as db:
-        await db.execute(update(Member).where(Member.sso_subject == sub).values(last_login_at=datetime.now(UTC)))
+        member = await db.scalar(select(Member).where(Member.sso_subject == session.sub))
+        if member is None:
+            return
+        member.email = _email_after_login(member.email, session)
+        if session.kind is SessionKind.ADMIN:
+            member.last_login_at = datetime.now(UTC)
         await db.commit()
 
 
@@ -157,6 +185,6 @@ __all__ = [
     "REASON_DEACTIVATED",
     "REASON_NO_SESSION",
     "get_or_create_member",
-    "record_admin_login",
+    "record_login",
     "require_active_member",
 ]

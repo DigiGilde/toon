@@ -272,8 +272,11 @@ supports it:
 
 - **Access/rectification for a member**: a member can see and edit their own
   profile (`/-/profile`, `language` and, presumably, other self-service
-  fields; not independently verified beyond `language`). An operator can
-  look up and correct `members`/`invitees` rows directly.
+  fields; not independently verified beyond `language`). The email address
+  follows the identity provider at every login (accuracy, art. 5(1)(d);
+  `docs/design.md` §7.5), so a correction there reaches Toon by logging in
+  again. An operator can look up and correct `members`/`invitees` rows
+  directly.
 - **Erasure of a member**: deactivating a member (`MemberStatus.DEACTIVATED`)
   revokes access and CLI sessions immediately (`docs/security.md`); this is
   not the same as deleting the row, and whether/how a `members` row is

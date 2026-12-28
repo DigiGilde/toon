@@ -837,15 +837,16 @@ not end up in a query string and thereby not in a proxy log.
 
 `actor-pseudonym` searches first on the exact SSO subject (unique per member
 and per content viewer, so never ambiguous); only if that gives no hit does
-an email address count, and then only a verified email address of a
-content viewer (an unverified claim is no proof that someone controls that
-address). If an email address belongs to more than one subject, the answer
-is 409 `IDENTIFIER_AMBIGUOUS`: search on the SSO subject in that case. An
-identifier that is an email address (contains an `@`) and belongs to no one
-gives 404 `IDENTIFIER_UNKNOWN` instead of a pseudonym, because that
-pseudonym can never occur in the log anyway. A non-email address that
-belongs to nothing (a loose SSO subject, say) is still pseudonymised
-literally, as `unknown`.
+an email address count, and then only a verified email address of a content
+viewer (an unverified claim is no proof that someone controls that address).
+It is the address of the last login that counts: an earlier address finds
+nobody, or whoever has it now. If an email address belongs to more than one
+subject, the answer is 409 `IDENTIFIER_AMBIGUOUS`: search on the SSO subject
+in that case. An identifier that is an email address (contains an `@`) and
+belongs to no one gives 404 `IDENTIFIER_UNKNOWN` instead of a pseudonym,
+because that pseudonym can never occur in the log anyway. A non-email
+address that belongs to nothing (a loose SSO subject, say) is still
+pseudonymised literally, as `unknown`.
 
 If `identifier` matches no member and no content viewer, and contains no
 `@`, then `actor-pseudonym` tries it as a linked repository: `owner/repo`,

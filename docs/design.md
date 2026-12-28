@@ -901,6 +901,22 @@ Toon. `TOON_BOOTSTRAP_ADMIN_SUB` additionally makes that member a platform
 administrator, idempotently. A member set to `deactivated` loses admin access
 and the `site_team` route; the other ways in do not depend on member status.
 
+A member is the `sub` of the identity provider, never the email address: OpenID
+Connect lets a provider change an address and give it to someone else (Core
+§5.7). Roles hang on the member, and an invitation matches the address in the
+session (§5), so a changed address moves no role. `members.email` serves to find
+and reach someone, and follows every login on either host:
+
+- An address the provider marks verified replaces the stored one.
+- Without an address in the claims, or with the stored one no longer marked
+  verified, the stored one stays: neither says that the person lost it.
+- Another address that is not verified clears the stored one, which is then
+  outdated. The member has no address until a login brings a verified one.
+
+Two members can hold the same address, for instance when someone took it over
+from a colleague who has not logged in since. Adding a member by that address
+then answers 409 `IDENTIFIER_AMBIGUOUS` instead of choosing.
+
 Because a viewer has no member row, an SSO viewer of protected content is
 recorded in `content_viewers` instead, upserted on every successful content-host
 login, purged after 180 days without one. Without it the audit log would have
