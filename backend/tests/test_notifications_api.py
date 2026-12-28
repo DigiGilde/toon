@@ -14,6 +14,7 @@ import json
 import uuid
 from dataclasses import dataclass
 
+import httpx
 import pytest
 import pytest_asyncio
 from fastapi import FastAPI
@@ -36,6 +37,8 @@ from toon.models.audit import AuditLogEntry
 from toon.models.identity import Group, GroupMember, Member, MemberLanguage, MemberStatus, PlatformRole, SiteMember
 from toon.models.notifications import FeedbackWebhook, SiteFeedbackEmail
 from toon.models.publication import Site
+from toon.notifications.webhooks import make_client
+from toon.ratelimit import InMemoryCounter
 
 BASE = "/-/api/v1"
 PROBLEM = "application/problem+json"
@@ -87,6 +90,7 @@ def _build_app(factory, tmp_path, *, email: bool, hosts: str) -> FastAPI:
     app.state.session_store = SessionStore()
     app.state.session_factory = factory
     app.state.content_store = ContentStore(content_root)
+    app.state.webhook_tests = InMemoryCounter()
     app.state.audit_log = AuditLog(factory, settings.audit_pepper, settings.audit_ip_key_bytes)
     register_error_handlers(app)
     app.add_middleware(BearerOutsideDeploysMiddleware)
@@ -999,3 +1003,139 @@ async def test_deleting_the_site_webhook_leaves_the_group_webhook(client, app, f
     await client.delete(WEBHOOK_ROUTES["site"], headers=headers)
     [hook] = await _hooks(factory)
     assert hook.group_id == world.group.id
+
+
+# -- Webhooks: a test message ------------------------------------------------
+
+TEST_ROUTES = {level: f"{route}/test" for level, route in WEBHOOK_ROUTES.items()}
+TEST_AUDIT = {level: f"{action}_test" for level, action in WEBHOOK_AUDIT.items()}
+
+
+class Mattermost:
+    """What the test messages arrive at: keeps each post, answers `status`."""
+
+    def __init__(self) -> None:
+        self.posts: list[tuple[str, dict]] = []
+        self.status = 200
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.posts.append((str(request.url), json.loads(request.content)))
+        if self.status == 0:
+            raise httpx.ConnectError(f"no route to {request.url}")
+        return httpx.Response(self.status, text=f"about {request.url}")
+
+
+@pytest_asyncio.fixture
+async def mattermost(app):
+    receiver = Mattermost()
+    async with make_client(httpx.MockTransport(receiver)) as http:
+        app.state.webhook_http = http
+        yield receiver
+
+
+@pytest.mark.parametrize("level", ["group", "site"])
+@pytest.mark.parametrize("caller", CALLERS)
+async def test_the_webhook_role_matrix_on_a_test_message(client, app, factory, world, mattermost, level, caller):
+    await _put_hook(factory, world, level=level)
+    headers = _login(client, app, getattr(world, caller))
+    response = await client.post(TEST_ROUTES[level], headers=headers)
+    status, code = _webhook_expectation(level, caller)
+    if code:
+        _problem(response, status, code)
+        assert mattermost.posts == []
+        assert await _rows(factory, TEST_AUDIT[level]) == []
+    else:
+        assert response.status_code == 204, response.text
+        assert len(mattermost.posts) == 1
+
+
+@pytest.mark.parametrize("level", ["group", "site"])
+async def test_a_test_message_without_the_csrf_header_or_a_session_is_refused(
+    client, app, factory, world, mattermost, level
+):
+    await _put_hook(factory, world, level=level)
+    _problem(await client.post(TEST_ROUTES[level]), 401, "NO_SESSION")
+    _login(client, app, world.admin)
+    _problem(await client.post(TEST_ROUTES[level]), 403, "CSRF_INVALID")
+    assert mattermost.posts == []
+
+
+@pytest.mark.parametrize(
+    ("level", "where"), [("group", "de sites van Team"), ("site", "Docs")], ids=["group", "site"]
+)
+async def test_a_test_message_says_what_it_is_and_is_audited(client, app, factory, world, mattermost, level, where):
+    await _put_hook(factory, world, level=level)
+    headers = _login(client, app, world.admin)
+    response = await client.post(TEST_ROUTES[level], headers=headers)
+    assert response.status_code == 204
+    text = f"Dit is een testbericht van Toon. Hier komen meldingen over nieuwe feedback op {where}."
+    assert mattermost.posts == [(URL, {"text": text, "username": "Toon"})]
+    [row] = await _rows(factory, TEST_AUDIT[level])
+    expected = {"group": "team", "host": "mattermost.example.org", "delivered": True}
+    if level == "site":
+        expected["site"] = "docs"
+    assert row.refs == expected
+    assert row.result == "allowed"
+
+
+async def test_a_test_message_is_in_the_language_of_the_webhook(client, app, factory, world, mattermost):
+    headers = _login(client, app, world.admin)
+    await client.put(WEBHOOK_ROUTES["site"], json={"url": URL, "language": "en"}, headers=headers)
+    await client.post(TEST_ROUTES["site"], headers={**headers, "Accept-Language": "nl"})
+    assert mattermost.posts[0][1]["text"].startswith("This is a test message from Toon.")
+
+
+async def test_a_site_without_a_webhook_does_not_test_the_one_of_its_group(client, app, factory, world, mattermost):
+    await _put_hook(factory, world, level="group")
+    headers = _login(client, app, world.site_admin)
+    _problem(await client.post(TEST_ROUTES["site"], headers=headers), 409, "WEBHOOK_NOT_SET")
+    assert mattermost.posts == []
+
+
+async def test_a_test_message_goes_nowhere_when_the_installation_has_no_hosts(bare_client, bare_app, factory, world):
+    await _put_hook(factory, world, level="group")
+    headers = _login(bare_client, bare_app, world.admin)
+    _problem(await bare_client.post(TEST_ROUTES["group"], headers=headers), 409, "WEBHOOKS_UNAVAILABLE")
+
+
+async def test_a_test_message_goes_nowhere_when_the_host_left_the_list(client, app, factory, world, mattermost):
+    await _put_hook(factory, world, level="group", url=f"https://weg.example.org/hooks/{HIDDEN_PATH}")
+    headers = _login(client, app, world.admin)
+    response = await client.post(TEST_ROUTES["group"], headers=headers)
+    _problem(response, 409, "WEBHOOK_HOST_NOT_ALLOWED")
+    assert HIDDEN_PATH not in response.text
+    assert mattermost.posts == []
+
+
+@pytest.mark.parametrize(
+    ("answer", "status", "code"),
+    [(400, 409, "WEBHOOK_REFUSED"), (500, 503, "WEBHOOK_UNREACHABLE"), (0, 503, "WEBHOOK_UNREACHABLE")],
+    ids=["refused", "server error", "no connection"],
+)
+async def test_a_test_message_that_does_not_arrive_says_why(
+    client, app, factory, world, mattermost, answer, status, code
+):
+    await _put_hook(factory, world, level="site")
+    mattermost.status = answer
+    headers = _login(client, app, world.admin)
+    response = await client.post(TEST_ROUTES["site"], headers=headers)
+    _problem(response, status, code)
+    assert HIDDEN_PATH not in response.text
+    [row] = await _rows(factory, TEST_AUDIT["site"])
+    assert row.refs["delivered"] is False
+    assert HIDDEN_PATH not in json.dumps(row.refs)
+
+
+async def test_a_member_sends_three_test_messages_a_minute_over_all_webhooks(client, app, factory, world, mattermost):
+    await _put_hook(factory, world, level="group")
+    await _put_hook(factory, world, level="site")
+    headers = _login(client, app, world.admin)
+    for level in ("group", "site", "group"):
+        assert (await client.post(TEST_ROUTES[level], headers=headers)).status_code == 204
+    response = await client.post(TEST_ROUTES["site"], headers=headers)
+    _problem(response, 429, "TOO_MANY_REQUESTS")
+    assert 1 <= int(response.headers["retry-after"]) <= 60
+    assert len(mattermost.posts) == 3
+    # Somebody else's budget is their own.
+    headers = _login(client, app, world.site_admin)
+    assert (await client.post(TEST_ROUTES["site"], headers=headers)).status_code == 204

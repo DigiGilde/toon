@@ -516,6 +516,79 @@ describe('FeedbackWebhook: the language of the posts', () => {
   });
 });
 
+describe('FeedbackWebhook: a test message', () => {
+  function testButton(wrapper: Wrapper) {
+    return wrapper.find('[data-testid="feedback-webhook-test"]');
+  }
+
+  it.each([
+    ['group', '/-/api/v1/groups/team-aurora/feedback-webhook/test'],
+    ['site', '/-/api/v1/sites/team-aurora/website/feedback-webhook/test'],
+  ] as const)('sends one to the channel of a %s and says where to look', async (level, path) => {
+    mock.webhook[level] = OWN;
+    const wrapper = await mountFor(level);
+    expect(testButton(wrapper).attributes('text')).toBe('Testbericht sturen');
+
+    await testButton(wrapper).trigger('click');
+    await untilIdle();
+
+    expect(mock.writes).toEqual([[path, null]]);
+    const notice = wrapper.find('nldd-notification[variant="success"]');
+    expect(notice.attributes('text')).toBe('Testbericht verstuurd');
+    expect(notice.attributes('supporting-text')).toBe('Kijk in het Mattermost-kanaal of het er staat.');
+  });
+
+  it('sends one message for two quick clicks', async () => {
+    mock.webhook.group = OWN;
+    const wrapper = await mountFor('group');
+
+    void testButton(wrapper).trigger('click');
+    void testButton(wrapper).trigger('click');
+    await nextTick();
+    expect(testButton(wrapper).attributes('loading')).toBeDefined();
+    await untilIdle();
+    expect(testButton(wrapper).attributes('loading')).toBeUndefined();
+    expect(mock.writes).toHaveLength(1);
+
+    await testButton(wrapper).trigger('click');
+    await untilIdle();
+    expect(mock.writes).toHaveLength(2);
+  });
+
+  it('is not offered without a channel here, the one of the group included', async () => {
+    mock.webhook.site = { ...mock.webhook.site, groupHost: 'groep.example.nl' };
+
+    expect(testButton(await mountFor('site')).exists()).toBe(false);
+    expect(testButton(await mountFor('group')).exists()).toBe(false);
+  });
+
+  it('shows what the server says when the message does not arrive', async () => {
+    mock.webhook.group = OWN;
+    const wrapper = await mountFor('group');
+    mock.refuse.set('/feedback-webhook/test', {
+      status: 409,
+      body: { title: 'Conflict', detail: 'Mattermost heeft het bericht geweigerd.', code: 'WEBHOOK_REFUSED' },
+    });
+
+    await testButton(wrapper).trigger('click');
+    await untilIdle();
+
+    expect(critical(wrapper).attributes('text')).toBe('Kon het testbericht niet versturen');
+    expect(critical(wrapper).attributes('supporting-text')).toBe('Mattermost heeft het bericht geweigerd.');
+  });
+
+  it('gives its own sentence when the network fails', async () => {
+    mock.webhook.group = OWN;
+    const wrapper = await mountFor('group');
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('network down')));
+
+    await testButton(wrapper).trigger('click');
+    await untilIdle();
+
+    expect(critical(wrapper).attributes('supporting-text')).toBe('Probeer het opnieuw.');
+  });
+});
+
 describe('FeedbackWebhook: removing', () => {
   it('asks first, and removes only when confirmed', async () => {
     mock.webhook.group = OWN;

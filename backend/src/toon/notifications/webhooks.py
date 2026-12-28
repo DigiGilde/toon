@@ -38,6 +38,9 @@ _HOOK_ID = re.compile(r"[\w-]+", re.ASCII)
 for _name in ("httpx", "httpcore"):
     logging.getLogger(_name).setLevel(logging.WARNING)
 
+# A 4xx is about the webhook, except these two, which pass.
+_REFUSED = frozenset(range(400, 500)) - {408, 429}
+
 # The problem+json keys of a refused URL (toon/messages.py).
 KEY_LENGTH = "WEBHOOK_URL_INVALID.length"
 KEY_FORM = "WEBHOOK_URL_INVALID.form"
@@ -57,7 +60,13 @@ class WebhookUrlError(ValueError):
 
 
 class WebhookDeliveryError(Exception):
-    """A post that did not get a 2xx. Its text never holds the URL."""
+    """A post that did not get a 2xx. Its text never holds the URL. `refused`
+    is whether Mattermost itself turned it down, as it does for a webhook or a
+    channel that is gone: trying again does not help."""
+
+    def __init__(self, reason: str, *, refused: bool = False) -> None:
+        self.refused = refused
+        super().__init__(reason)
 
 
 def _server_path(path: str) -> str | None:
@@ -134,4 +143,4 @@ async def post(client: httpx.AsyncClient, url: str, text: str) -> None:
         # class only: a message can hold the URL.
         raise WebhookDeliveryError(type(error).__name__) from None
     if not 200 <= status < 300:
-        raise WebhookDeliveryError(f"HTTP {status}")
+        raise WebhookDeliveryError(f"HTTP {status}", refused=status in _REFUSED)

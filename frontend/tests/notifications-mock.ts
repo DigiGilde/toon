@@ -48,7 +48,7 @@ function json(status: number, body: unknown): Response {
 
 /** The level an address is about, or null when it is not one of ours. */
 function levelOf(path: string): { kind: 'email' | 'webhook'; level: 'me' | 'group' | 'site' } | null {
-  const match = /\/(me|groups\/[^/]+|sites\/[^/]+\/[^/]+)\/feedback-(email|webhook)$/.exec(path);
+  const match = /\/(me|groups\/[^/]+|sites\/[^/]+\/[^/]+)\/feedback-(email|webhook)(?:\/test)?$/.exec(path);
   if (match === null) return null;
   const where = match[1]!;
   const level = where === 'me' ? 'me' : where.startsWith('groups') ? 'group' : 'site';
@@ -93,6 +93,7 @@ export function makeNotificationsMock(inner: typeof fetch): NotificationsMock {
         return json(200, mock.email[target.level]);
       }
       const level = target.level as 'group' | 'site';
+      if (method === 'POST') return json(204, undefined);
       if (method === 'PUT') {
         const put = body as { url?: string; language: 'nl' | 'en' };
         mock.webhook[level] = {

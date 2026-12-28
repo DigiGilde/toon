@@ -266,6 +266,23 @@ def test_a_title_neither_formats_the_post_nor_calls_anyone() -> None:
 # -- The webhook URL --------------------------------------------------------
 
 
+def test_a_test_message_names_the_site_or_the_group() -> None:
+    assert mattermost.build_test_post("nl", site="Jaarverslag 2025") == (
+        "Dit is een testbericht van Toon. Hier komen meldingen over nieuwe feedback op Jaarverslag 2025."
+    )
+    assert mattermost.build_test_post("en", group="Team") == (
+        "This is a test message from Toon. Notifications of new feedback on the sites of Team will appear here."
+    )
+
+
+def test_a_name_in_a_test_message_neither_formats_it_nor_calls_anyone() -> None:
+    hostile = "@all <!channel> [x](https://evil.test)"
+    for post_text in (mattermost.build_test_post("nl", site=hostile), mattermost.build_test_post("nl", group=hostile)):
+        assert "@all" not in post_text
+        assert "<!channel>" not in post_text
+        assert "[x]" not in post_text
+
+
 def test_an_allowed_url_gives_its_host_and_port() -> None:
     target = check_url(HOOK, ALLOWED)
     assert (target.host, target.port) == ("mattermost.example.org", 443)
@@ -403,14 +420,19 @@ async def test_a_redirect_is_not_followed() -> None:
             await post(client, HOOK, "hallo")
     assert seen == [HOOK]
     assert str(failure.value) == "HTTP 302"
+    assert failure.value.refused is False
 
 
-@pytest.mark.parametrize("status", [400, 403, 404, 500, 503])
-async def test_an_answer_that_is_not_2xx_fails(status: int) -> None:
+@pytest.mark.parametrize(
+    ("status", "refused"),
+    [(400, True), (403, True), (404, True), (408, False), (429, False), (500, False), (501, False), (503, False)],
+)
+async def test_an_answer_that_is_not_2xx_fails(status: int, refused: bool) -> None:
     async with make_client(httpx.MockTransport(lambda request: httpx.Response(status))) as client:
         with pytest.raises(WebhookDeliveryError) as failure:
             await post(client, HOOK, "hallo")
     assert str(failure.value) == f"HTTP {status}"
+    assert failure.value.refused is refused
 
 
 async def test_a_transport_failure_names_no_url() -> None:
@@ -421,6 +443,7 @@ async def test_a_transport_failure_names_no_url() -> None:
         with pytest.raises(WebhookDeliveryError) as failure:
             await post(client, HOOK, "hallo")
     assert str(failure.value) == "ConnectTimeout"
+    assert failure.value.refused is False
     assert failure.value.__cause__ is None
     assert failure.value.__suppress_context__ is True
 

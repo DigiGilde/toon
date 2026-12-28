@@ -218,6 +218,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.feedback_editor = load_feedback_editor(
             settings.spa_path / "feedback-editor.js", content_base_url=settings.content_base_url
         )
+        # What a test message from the admin goes through, and how many each
+        # member sent (api/admin/notifications.py).
+        app.state.webhook_http = webhook_http
+        app.state.webhook_tests = InMemoryCounter()
         app.state.oidc_client = OidcClient(settings, oidc_http)
         app.state.ci_verifier = CiTokenVerifier(settings, ci_http)
         app.state.ci_providers = ProviderClient(ci_http)

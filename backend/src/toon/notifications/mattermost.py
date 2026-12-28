@@ -57,6 +57,14 @@ def _item_line(lang: str, batch: Batch, item: Item) -> str:
     return f"- {line}. [{texts.t(lang, 'open')}]({batch.item_url(item)})"
 
 
+def build_test_post(lang: str, *, site: str | None = None, group: str = "") -> str:
+    """The text of a test message: for the channel of `site`, by its title, or
+    without one for the channel of `group`, by its name."""
+    if site is not None:
+        return texts.t(lang, "test.site", site=_as_text(site))
+    return texts.t(lang, "test.group", group=_as_text(group))
+
+
 def build_post(batch: Batch, lang: str) -> str:
     """The text of one post about `batch`."""
     lang = texts.language(lang)

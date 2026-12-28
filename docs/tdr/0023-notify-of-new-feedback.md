@@ -42,7 +42,8 @@ email and through a Mattermost incoming webhook (`docs/design.md`
   of the site and, per item, the kind, the page, the live site or the
   preview, and a link. No comment, no submitter. A site admin sets the
   site's webhook, a group admin the group's, and a site without one posts
-  to its group's.
+  to its group's. They can send a test message, and saving a webhook sends
+  none: a change of the language alone would post in the channel too.
 - **Both are off by default.** An installation without an SMTP host sends
   no email, and one without listed hosts posts nothing.
 - **Both are batched per site over 10 minutes.** Each window is a setting
