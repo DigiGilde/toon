@@ -13,6 +13,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import AuditPurgeWarning from './components/AuditPurgeWarning.vue';
+import SignedOutNotice from './components/SignedOutNotice.vue';
 import { fetchCurrentMember, currentMemberState, isPlatformAdmin } from './composables/currentMember';
 import { breadcrumbsFor } from './composables/breadcrumbs';
 import { useRouteAnnouncer } from './composables/routeAnnouncer';
@@ -323,6 +324,7 @@ function logout(): void {
   <!-- Always in the page, so a screen reader is already listening when the
        text changes after a navigation. -->
   <nldd-visually-hidden role="status" data-testid="route-announcer">{{ announcement }}</nldd-visually-hidden>
+  <SignedOutNotice />
   <form ref="logoutForm" method="post" action="/-/logout" hidden></form>
 </template>
 

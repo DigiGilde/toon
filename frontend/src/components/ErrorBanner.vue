@@ -6,7 +6,8 @@
  * the session is gone, and the only way on is to log in again. Shown as a bare
  * error it is a dead end: "Niet geauthenticeerd. Niet ingelogd." with nothing
  * to press. The way back carries the current path, so logging in returns you
- * to where you were instead of to the overview.
+ * to where you were instead of to the overview. Leaving the page would lose what
+ * was typed for a refused change, so SignedOutNotice.vue takes that one.
  */
 import { computed } from 'vue';
 
@@ -22,6 +23,8 @@ const props = defineProps<{
 const expired = computed(
   () => props.error instanceof ApiError && props.error.problem.status === 401,
 );
+
+const noticed = computed(() => props.error instanceof ApiError && props.error.noticed);
 
 const renamed = computed(
   () =>
@@ -59,6 +62,7 @@ const loginHref = computed(
 
 <template>
   <nldd-banner
+    v-if="!noticed"
     :variant="expired ? 'warning' : 'critical'"
     :text="title"
     :supporting-text="detail"

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError, errorText, request, sendJson } from './client';
+import { ApiError, errorText, request, sendJson, signedOutRefusals } from './client';
 import { _setLocaleForTest } from '../i18n';
 
 let calls: Array<{ url: string; init: RequestInit }>;
@@ -197,5 +197,47 @@ describe('errorText', () => {
 
   it('uses the fallback for anything that is not an ApiError', () => {
     expect(errorText(new TypeError('network down'), 'terugval')).toBe('terugval');
+  });
+});
+
+describe('a request without a session', () => {
+  async function refused(method: string, path: string, status = 401): Promise<{ error: ApiError; counted: number }> {
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(
+        new Response(JSON.stringify({ title: 'Nee', detail: 'Geen bearer-token.', status, code: 'NEE' }), {
+          status,
+          headers: { 'content-type': 'application/problem+json' },
+        }),
+      ),
+    );
+    const before = signedOutRefusals.value;
+    const error = await request(path, { method }).catch((f: unknown) => f as ApiError);
+    return { error: error as ApiError, counted: signedOutRefusals.value - before };
+  }
+
+  it('counts for a change, so the notice offers the login', async () => {
+    const { error, counted } = await refused('POST', '/-/api/groups');
+
+    expect(counted).toBe(1);
+    expect(error.noticed).toBe(true);
+  });
+
+  it('says to sign in again, in the words of the interface, and keeps the code', async () => {
+    const { error } = await refused('GET', '/-/api/groups');
+
+    expect(errorText(error, '')).toBe('Je was niet meer ingelogd. Probeer het nog eens nadat je opnieuw hebt ingelogd.');
+    expect(error.problem.title).toBe('Je bent niet meer ingelogd');
+    expect(error.problem.code).toBe('NEE');
+  });
+
+  it.each([
+    ['a failed read, which the page tells itself', 'GET', '/-/api/groups', 401],
+    ['linking a device, which has a login of its own', 'POST', '/-/api/cli/device-authorizations/approve', 401],
+    ['a refusal of another kind', 'POST', '/-/api/groups', 403],
+  ])('does not count for %s', async (_name, method, path, status) => {
+    const { error, counted } = await refused(method, path, status);
+
+    expect(counted).toBe(0);
+    expect(error.noticed).toBe(false);
   });
 });
