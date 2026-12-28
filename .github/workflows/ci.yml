@@ -197,7 +197,7 @@ jobs:
 
       - name: CLI tests
         working-directory: cli
-        run: uv run pytest tests -q -rs
+        run: uv run pytest tests -q -rs -n auto
 
   # The required check over `cli-version`, so a new Python in its matrix
   # needs no change to the ruleset. `!cancelled()` for the same reason as in
