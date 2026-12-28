@@ -1,1 +1,0 @@
-- "Shield from other sites" shields a site more strictly. A page that is open while an admin turns it on has to be reloaded once.

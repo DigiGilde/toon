@@ -1,1 +1,0 @@
-- The CLI cleans up text from the server more thoroughly before it prints it.

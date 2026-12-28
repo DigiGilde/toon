@@ -1,1 +1,0 @@
-- On a site's "Feedback" tab the settings, such as who may give feedback, are behind one button, "Feedback settings". A line above it says how they stand.

@@ -1,1 +1,0 @@
-- When your email address changes at your organisation, Toon takes over the new one at your next login, once your organisation has verified it. Toon used to keep the address of your first visit to the admin interface.

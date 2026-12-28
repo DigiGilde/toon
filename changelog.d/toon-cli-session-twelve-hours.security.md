@@ -1,1 +1,0 @@
-- A CLI session ends twelve hours after `toon login`, instead of up to 90 days. This holds for existing sessions too: after the update, run `toon login` again if your last login is longer ago.
