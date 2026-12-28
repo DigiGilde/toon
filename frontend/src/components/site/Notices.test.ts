@@ -1,6 +1,9 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
+import { acceptedChanges } from '@/api/client';
+import { t } from '@/i18n';
+
 import Notices from './Notices.vue';
 
 type Variant = 'neutral' | 'accent' | 'success' | 'warning' | 'critical';
@@ -54,6 +57,21 @@ describe('Notifications', () => {
     await wrapper.vm.$nextTick();
 
     expect(durations(wrapper)).toEqual(['9000', '4000']);
+  });
+
+  it('takes away that you are signed out once a change is accepted, and nothing else', async () => {
+    const { wrapper, notify } = makeWrapper();
+    notify('critical', 'Naam niet opgeslagen', t('error.expired.again'));
+    notify('critical', 'Groep niet verwijderd', 'De groep heeft nog sites.');
+    await wrapper.vm.$nextTick();
+    expect(wrapper.findAll('nldd-notification')).toHaveLength(2);
+
+    acceptedChanges.value += 1;
+    await wrapper.vm.$nextTick();
+
+    const rest = wrapper.findAll('nldd-notification');
+    expect(rest).toHaveLength(1);
+    expect(rest[0].attributes('text')).toBe('Groep niet verwijderd');
   });
 
   it('stacks notifications in order and removes only the dismissed one', async () => {

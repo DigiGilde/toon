@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
-import { ApiError } from '@/api/client';
+import { acceptedChanges, ApiError } from '@/api/client';
 import type { GroupMember, GroupSiteRole, MemberSuggestion, Role } from '@/api/types';
 import { SEARCH_DEBOUNCE_MS } from '@/composables/memberSearch';
 
@@ -854,6 +854,22 @@ describe('GroupMembersManager (error)', () => {
     expect(wrapper.find('nldd-notification nldd-button[slot="actions"]').exists()).toBe(
       refusal.again,
     );
+  });
+
+  it.each([
+    { status: 401, left: 0 },
+    { status: 500, left: 1 },
+  ])('leaves $left notices of a $status once a change is accepted', async ({ status, left }) => {
+    const add = vi.fn().mockRejectedValue(new ApiError({ type: 'about:blank', title: 'Fout', status }));
+    const wrapper = mountComponent({ add });
+    await fillInAndSubmit(wrapper, 'lid@voorbeeld.nl');
+    await flushPromises();
+    expect(wrapper.findAll('nldd-notification')).toHaveLength(1);
+
+    acceptedChanges.value += 1;
+    await flushPromises();
+
+    expect(wrapper.findAll('nldd-notification')).toHaveLength(left);
   });
 
   it('offers another go when there was no answer at all', async () => {

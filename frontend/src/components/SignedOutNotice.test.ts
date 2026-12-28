@@ -3,7 +3,7 @@ import '@nldd/design-system';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { signedOutRefusals } from '@/api/client';
+import { acceptedChanges, signedOutRefusals } from '@/api/client';
 
 import SignedOutNotice from './SignedOutNotice.vue';
 
@@ -61,6 +61,15 @@ describe('SignedOutNotice', () => {
     await refuse();
 
     expect(shown()).toHaveLength(1);
+  });
+
+  it('goes once a change is accepted, however the member signed in again', async () => {
+    await refuse();
+
+    acceptedChanges.value += 1;
+    await flushPromises();
+
+    expect(shown()).toHaveLength(0);
   });
 
   it('goes once the login is opened: coming back, it would no longer be true', async () => {

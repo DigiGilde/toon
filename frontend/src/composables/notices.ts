@@ -5,9 +5,9 @@
  * optimistisch bij"). One list per component; the `nldd-notification` elements
  * find their own spot on screen and stack up there together.
  */
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 
-import { ApiError } from '../api/client';
+import { acceptedChanges, ApiError } from '../api/client';
 import { t } from '../i18n';
 import type { MessageKey } from '../i18n/nl';
 
@@ -56,6 +56,8 @@ export interface Notice {
   detail: string;
   /** Input to retry the action with; empty when there is nothing to retry. */
   retry: string;
+  /** Says that the member is signed out, which stops being true. */
+  signedOut: boolean;
 }
 
 export function useNotices() {
@@ -70,7 +72,7 @@ export function useNotices() {
     }
     const guidance = GUIDANCE[error.problem.code ?? ''];
     const said = error.problem.detail ?? error.problem.title;
-    add(text, guidance ? `${said} ${t(guidance)}` : said, again);
+    add(text, guidance ? `${said} ${t(guidance)}` : said, again, error.problem.status === SIGNED_OUT);
   }
 
   /** A notification that is not about a failed request: why something is not possible. */
@@ -78,10 +80,14 @@ export function useNotices() {
     add(text, detail, '');
   }
 
-  function add(text: string, detail: string, retry: string): void {
+  function add(text: string, detail: string, retry: string, signedOut = false): void {
     nextId += 1;
-    notices.value = [...notices.value, { id: nextId, text, detail, retry }];
+    notices.value = [...notices.value, { id: nextId, text, detail, retry, signedOut }];
   }
+
+  watch(acceptedChanges, () => {
+    notices.value = notices.value.filter((notice) => !notice.signedOut);
+  });
 
   function dismissNotice(id: number): void {
     notices.value = notices.value.filter((notice) => notice.id !== id);
