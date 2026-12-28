@@ -26,10 +26,13 @@ const GUIDANCE: Partial<Record<string, MessageKey>> = {
 };
 
 /**
- * The one refusal that is about the moment rather than about the request: the
+ * A refusal that is about the moment rather than about the request: the
  * rate limit, whose own `detail` already says to try again later.
  */
 const RATE_LIMITED = 429;
+
+/** No session: the same request goes through once the member has signed in again. */
+const SIGNED_OUT = 401;
 
 /**
  * Whether pressing the button again could land differently.
@@ -38,13 +41,13 @@ const RATE_LIMITED = 429;
  * the address is already a member, the role may not, the group is gone. The
  * same request gets the same answer, so offering another go promises something
  * that cannot happen. What is worth repeating is an answer about the moment: a
- * fault on the server, or no answer at all, which is every failure that never
- * became an ApiError.
+ * fault on the server, a session that is gone, or no answer at all, which is
+ * every failure that never became an ApiError.
  */
 function worthRepeating(error: unknown): boolean {
   if (!(error instanceof ApiError)) return true;
   const { status } = error.problem;
-  return status >= 500 || status === RATE_LIMITED;
+  return status >= 500 || status === RATE_LIMITED || status === SIGNED_OUT;
 }
 
 export interface Notice {

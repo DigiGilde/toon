@@ -1,3 +1,5 @@
+import { ref } from 'vue';
+
 import { currentLocale, t } from '../i18n';
 
 const CSRF_COOKIE = '__Host-toon-csrf';
@@ -28,12 +30,40 @@ export interface Problem {
 
 export class ApiError extends Error {
   readonly problem: Problem;
+  /** SignedOutNotice.vue tells this one already, so a banner has nothing to add. */
+  readonly noticed: boolean;
 
-  constructor(problem: Problem) {
+  constructor(problem: Problem, noticed = false) {
     super(problem.title);
     this.name = 'ApiError';
     this.problem = problem;
+    this.noticed = noticed;
   }
+}
+
+/**
+ * How many changes were refused because the session is gone. App-wide, so that
+ * one notice (SignedOutNotice.vue) offers the login wherever the change was
+ * made. A failed read does not count: ErrorBanner tells that in the page.
+ */
+export const signedOutRefusals = ref(0);
+
+const SIGNED_OUT = 401;
+
+/**
+ * Linking a device never leaves its code on screen through a login (see
+ * CliLink.vue), so that page offers a login of its own.
+ */
+const OWN_LOGIN = '/cli/device-authorizations/';
+
+function refusal(problem: Problem, method: string, path: string): ApiError {
+  if (problem.status !== SIGNED_OUT) return new ApiError(problem);
+  const noticed = MUTATION_METHODS.has(method) && !path.includes(OWN_LOGIN);
+  if (noticed) signedOutRefusals.value += 1;
+  // The API words this for every client, bearer tokens included. Here it is
+  // always a member whose session is gone.
+  const told = { title: t('error.expired.title'), detail: t('error.expired.again') };
+  return new ApiError({ ...problem, ...told }, noticed);
 }
 
 /** The sentence a failed action shows: the API's own reason, or `fallback` for anything else. */
@@ -95,7 +125,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   });
 
   if (!response.ok) {
-    throw new ApiError(await parseError(response));
+    throw refusal(await parseError(response), method, path);
   }
 
   if (response.status === 204) {

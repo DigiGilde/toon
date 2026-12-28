@@ -833,6 +833,7 @@ describe('GroupMembersManager (error)', () => {
   it.each([
     { status: 409, detail: 'Dit lid zit al in de groep.', again: false },
     { status: 404, detail: 'Deze groep bestaat niet.', again: false },
+    { status: 401, detail: 'Je bent niet ingelogd.', again: true },
     { status: 429, detail: 'Het ratelimit-budget is op.', again: true },
     { status: 500, detail: 'Er ging iets mis.', again: true },
     { status: 503, detail: 'Even niet bereikbaar.', again: true },

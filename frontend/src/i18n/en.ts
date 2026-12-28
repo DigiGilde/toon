@@ -23,6 +23,9 @@ const shared = {
   'error.expired.title': 'You are no longer signed in',
   'error.expired.detail':
     'Your session expired or was ended. Sign in again to continue where you were.',
+  'error.expired.again': 'You were no longer signed in. Try once more after signing in again.',
+  'error.expired.unsaved':
+    'Your change was not saved. Sign in again in a new tab, then come back here and try once more. What you typed stays here.',
   'error.expired.action': 'Sign in again',
   'error.guidance.ALREADY_GROUP_MEMBER': 'You change their role from the menu behind their row.',
   'error.guidance.ALREADY_SITE_MEMBER': 'You change that role from the menu behind their row.',

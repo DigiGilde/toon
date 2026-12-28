@@ -60,6 +60,13 @@ describe('ErrorBanner', () => {
     );
   });
 
+  it('leaves a refused change to the notice that already offers the login', () => {
+    const error = new ApiError({ type: 'about:blank', title: 'Niet ingelogd', status: 401 }, true);
+    const wrapper = mount(ErrorBanner, { props: { error } });
+
+    expect(wrapper.find('nldd-banner').exists()).toBe(false);
+  });
+
   describe('when a site or group may have been renamed', () => {
     it('points to the overview on a page that asks for it, when nothing is found there', () => {
       const wrapper = mount(ErrorBanner, {

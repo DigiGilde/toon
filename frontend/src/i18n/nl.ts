@@ -30,6 +30,13 @@ const shared = {
   'error.expired.title': 'Je bent niet meer ingelogd',
   'error.expired.detail':
     'Je sessie is verlopen of beëindigd. Log opnieuw in om verder te gaan waar je was.',
+  // Under what did not work out: "Naam niet opgeslagen". In the past tense, as
+  // that notification stays until it is dismissed, so also after the login.
+  'error.expired.again':
+    'Je was niet meer ingelogd. Probeer het nog eens nadat je opnieuw hebt ingelogd.',
+  // The login opens in a new tab, so that what was typed on this page survives it.
+  'error.expired.unsaved':
+    'Je wijziging is niet opgeslagen. Log opnieuw in via een nieuw tabblad en probeer het daarna hier nog eens. Wat je hebt getypt, blijft hier staan.',
   'error.expired.action': 'Opnieuw inloggen',
   // What this interface can add to a refusal that holds for every client of
   // the API: where, on this screen, the thing it names is changed.

@@ -79,6 +79,8 @@ and on the usual Linux setups).
   browser: a `fetch()` or a frame gets no widget and no token, a hide form
   posted from another site without a valid token is the neutral 404 and
   sets no cookie.
+- `tests/signed-out.spec.ts`: a session that ends while a form is open: the
+  login opens in a new tab and the form keeps what was typed.
 - `helpers/feedback.ts`: what the feedback scenarios share.
 
 Scenarios that need the content origin login handoff (spec §4a, task
