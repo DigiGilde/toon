@@ -1,1 +1,1 @@
-- The CLI prints `##[` in text from the server as `## [`, and escapes it in `--json` output.
+- The CLI cleans up text from the server more thoroughly before it prints it.

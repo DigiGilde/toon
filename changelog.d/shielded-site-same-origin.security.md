@@ -1,1 +1,1 @@
-- A site with "Shield from other sites" on now refuses every request for its non-public files that comes from a page of another site, also when that other site has its shielding off.
+- "Shield from other sites" shields a site more strictly. A page that is open while an admin turns it on has to be reloaded once.

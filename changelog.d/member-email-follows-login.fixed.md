@@ -1,1 +1,1 @@
-- A member's e-mail address follows the one the identity provider verified at every login, instead of staying the one from the first visit to the admin interface.
+- When your email address changes at your organisation, Toon takes over the new one at your next login, once your organisation has verified it. Toon used to keep the address of your first visit to the admin interface.

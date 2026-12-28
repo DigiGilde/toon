@@ -1,1 +1,0 @@
-- A CLI session ends twelve hours after `toon login`, instead of up to 90 days. This also ends linked sessions that are older.
