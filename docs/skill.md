@@ -65,6 +65,10 @@ public, so the install needs no credentials. A CLI installed before the
 feedback commands answers `toon feedback` with `invalid choice: 'feedback'`.
 `uv tool upgrade toon` brings an install from `beta` up to date.
 
+On Windows, Smart App Control may block `toon.exe`. The skills then run the
+CLI on the signed Python from python.org, once you agree to set that up
+(`docs/publishing.md` §6, "Windows: when `toon.exe` is blocked").
+
 ## What the skills do
 
 The skill `toon-publish` loads when you ask Claude to put a static

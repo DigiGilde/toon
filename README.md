@@ -180,6 +180,10 @@ The repository is public, so either form clones without credentials.
 (Token-Oriented Object Notation). If `toon --version` does not print
 `toon-cli`, that other program comes first on your `PATH`.
 
+Smart App Control on Windows may block the `toon.exe` that uv makes.
+`docs/publishing.md` §6, "Windows: when `toon.exe` is blocked", says how
+to get a `toon` that is not blocked.
+
 Then log in once and publish:
 
 ```bash

@@ -29,6 +29,8 @@ The Toon CLI answers `toon-cli <version>`.
 
 - Output that starts with `toon-cli`: go on.
 - The shell does not know `toon`: install the CLI, see step 1 of "The path".
+- Windows blocks it ("An Application Control policy has blocked this file",
+  `os error 4551`): see "When Windows blocks `toon.exe`" below.
 - Any other output: another `toon` is on the PATH. Do not run the commands
   below with it. Tell the user so, and say how to install this CLI: the
   `uv tool install` command from step 1 of "The path". Install it only when
@@ -38,6 +40,53 @@ The Toon CLI answers `toon-cli <version>`.
   after the install, the other program comes first: tell the user and let
   them decide how to arrange their PATH. Never pass `--force` on your own,
   and never remove the other program.
+
+### When Windows blocks `toon.exe`
+
+Smart App Control blocks programs without a signature, on and off. The
+`toon.exe` that uv makes has none, and the Python that uv downloads may not
+have one either. The CLI also runs on the signed Python from python.org.
+Check in PowerShell whether that is set up already:
+
+```powershell
+& "$env:LOCALAPPDATA\toon-cli\Scripts\python.exe" -P -m toon_cli --version
+```
+
+If it answers `toon-cli <version>`, use that form for every `toon` command
+in the Toon skills, for the rest of the conversation. In Git Bash it is
+`"$LOCALAPPDATA/toon-cli/Scripts/python.exe" -P -m toon_cli`. Keep the `-P`:
+without it Python runs a file from the current directory that has the name of
+one of its modules.
+
+If it is not there, tell the user what is blocked and ask whether you may
+install Python from python.org and set up the CLI on it. Say that this
+replaces the `toon` that uv installed. After a yes, run in PowerShell:
+
+```powershell
+winget install 9NQ7512CXL7T -e
+```
+
+and in a new PowerShell session, so that `py` is found:
+
+```powershell
+py install 3.14
+uv tool uninstall toon
+uv venv --clear --python 3.14 --no-managed-python "$env:LOCALAPPDATA\toon-cli"
+uv pip install --refresh-package toon --python "$env:LOCALAPPDATA\toon-cli" "toon @ git+https://github.com/DigiGilde/toon@beta#subdirectory=cli"
+New-Item -ItemType Directory -Force "$(uv tool dir --bin)" | Out-Null
+Set-Content "$(uv tool dir --bin)\toon.cmd" '@"%LOCALAPPDATA%\toon-cli\Scripts\python.exe" -P -m toon_cli %*'
+```
+
+The uninstall reports an error when uv had no Toon, which does no harm. The
+last line writes `toon.cmd`, so that the user can keep typing `toon`. Use the
+longer form yourself: Windows reads characters such as `&` and `%` in an
+argument when it starts a `.cmd`. To update this install, run the same
+commands again, not `uv tool upgrade toon`.
+
+Never turn Smart App Control off and never advise it: that lowers the
+protection of the whole machine. If this form is blocked too, or the user
+does not want the install, they can upload the site in the admin
+environment.
 
 ## Rules that always apply
 

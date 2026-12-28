@@ -1134,6 +1134,57 @@ subcommand `preview-remove`:
 toon preview-remove pr-42 --site team-aurora/website
 ```
 
+### Windows: when `toon.exe` is blocked
+
+Smart App Control blocks a program that has no signature and that
+Microsoft does not know. uv itself is signed (from 0.12.12), but it makes
+`toon.exe` on your own machine, so that file never is, and the Python that
+uv downloads may be unsigned too. The block comes and goes, and reads "An
+Application Control policy has blocked this file" or `os error 4551`.
+
+Leave Smart App Control on. A small script, `toon.cmd`, can take the place
+of `toon.exe` and start the CLI on the Python from python.org, which is
+signed. You keep typing `toon`. Install that Python with its install
+manager:
+
+```powershell
+winget install 9NQ7512CXL7T -e
+```
+
+Then, in a new PowerShell window:
+
+```powershell
+py install 3.14
+uv tool uninstall toon
+uv venv --clear --python 3.14 --no-managed-python "$env:LOCALAPPDATA\toon-cli"
+uv pip install --refresh-package toon --python "$env:LOCALAPPDATA\toon-cli" "toon @ git+https://github.com/DigiGilde/toon@beta#subdirectory=cli"
+New-Item -ItemType Directory -Force "$(uv tool dir --bin)" | Out-Null
+Set-Content "$(uv tool dir --bin)\toon.cmd" '@"%LOCALAPPDATA%\toon-cli\Scripts\python.exe" -P -m toon_cli %*'
+```
+
+The uninstall reports an error when uv had no Toon, which does no harm.
+`toon --version` now answers `toon-cli` and a version, in PowerShell and in
+the Command Prompt. If Windows does not know `toon`, run
+`uv tool update-shell` and open a new window. In Git Bash the command is
+`toon.cmd`.
+
+- **Updating**: run the same commands again. `uv tool upgrade toon` does
+  not know this install, and `uv tool install` would bring `toon.exe` back.
+- **Pinning a release**: put its tag in the place of `beta`.
+- **A value with `&`, `|`, `<`, `>`, `^` or `%` in it**, such as a title:
+  Windows reads those characters itself when it starts a `.cmd`. Use
+  `& "$env:LOCALAPPDATA\toon-cli\Scripts\python.exe" -P -m toon_cli`
+  for that command.
+- **What Windows blocked**: event 3077 in its log names the file.
+
+```powershell
+Get-WinEvent -MaxEvents 5 -FilterHashtable @{LogName='Microsoft-Windows-CodeIntegrity/Operational'; Id=3077} | Format-List TimeCreated, Message
+```
+
+You can also do without a program on your machine: upload the site in the
+admin, or publish from CI (§3). Why Toon has no signed program of its own
+is in `docs/tdr/0025-no-signed-windows-program.md`.
+
 ### Creating a group or a site
 
 A site has to exist before you can publish to it. With the CLI token you can

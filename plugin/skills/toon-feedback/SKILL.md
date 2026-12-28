@@ -24,6 +24,9 @@ Toon CLI answers `toon-cli <version>`.
   TOON data format has the same name): do not run the commands below with
   it. Follow "Check that `toon` is the Toon CLI" in the `toon-publish`
   skill, which says how to install this CLI with the user's agreement.
+- Windows blocks `toon` ("An Application Control policy has blocked this
+  file"): follow "When Windows blocks `toon.exe`" in the `toon-publish` skill
+  and use the form it gives for every `toon` command below.
 - A Toon CLI from before the feedback commands answers `toon feedback` with
   `invalid choice: 'feedback'` (exit 2). Ask the user whether you may update
   it: `uv tool upgrade toon` fetches the newest commit of the branch it was
