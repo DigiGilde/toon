@@ -1,1 +1,1 @@
-- The collapsible blocks on the Members and Deploy tabs look like the other parts of the design system.
+- The collapsible blocks on the Members and Deploy tabs have their arrow on the right and a heading that stands out more.
