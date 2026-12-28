@@ -1,1 +1,1 @@
-- A member's e-mail address follows the identity provider at every login, instead of staying the one from the first visit to the admin interface.
+- A member's e-mail address follows the one the identity provider verified at every login, instead of staying the one from the first visit to the admin interface.
