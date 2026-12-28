@@ -13,6 +13,7 @@ import pytest
 import pytest_asyncio
 from fastapi import Depends
 from helpers_oidc import (
+    OMIT,
     MockIdP,
     complete_login,
     make_app,
@@ -78,6 +79,14 @@ def _make_admin_app(idp: MockIdP, factory, **settings_overrides):
 async def _members(factory) -> list[Member]:
     async with factory() as db:
         return list((await db.execute(select(Member))).scalars())
+
+
+async def _member(factory, sub: str, email: str, platform_role: PlatformRole = PlatformRole.MEMBER) -> Member:
+    async with factory() as db:
+        member = Member(sso_subject=sub, email=email, platform_role=platform_role, status=MemberStatus.ACTIVE)
+        db.add(member)
+        await db.commit()
+        return member
 
 
 class TestLoginCreatesNoMember:
@@ -183,18 +192,9 @@ class TestRequireActiveMember:
         members = await _members(factory)
         assert members[0].email == ""
 
-    async def test_a_later_verified_email_fills_the_gap(self, idp, db_environment):
-        _, factory = db_environment
-        app = _make_admin_app(idp, factory)
-        async with make_test_client(app) as client:
-            set_session_cookie(client, app, email="alice@example.nl", email_verified=False)
-            await client.get("/admin")
-            set_session_cookie(client, app, email="Gebruiker@Example.NL", email_verified=True)
-            await client.get("/admin")
-        members = await _members(factory)
-        assert [member.email for member in members] == ["gebruiker@example.nl"]
-
-    async def test_a_stored_email_is_not_replaced_by_a_later_login(self, idp, db_environment):
+    async def test_a_visit_leaves_the_stored_email_alone(self, idp, db_environment):
+        """The email follows a login, not a request: with two sessions open the
+        one from before the address changed would put the old one back."""
         _, factory = db_environment
         app = _make_admin_app(idp, factory)
         async with make_test_client(app) as client:
@@ -202,10 +202,103 @@ class TestRequireActiveMember:
             await client.get("/admin")
             set_session_cookie(client, app, email="ander@example.nl", email_verified=True)
             await client.get("/admin")
-            set_session_cookie(client, app, email="alice@example.nl", email_verified=False)
-            await client.get("/admin")
         members = await _members(factory)
         assert [member.email for member in members] == ["gebruiker@example.nl"]
+
+
+async def _login(app, idp: MockIdP, make_client=make_test_client, **claims) -> None:
+    idp.token_claim_overrides = claims
+    async with make_client(app) as client:
+        assert (await complete_login(client, idp)).status_code == 303
+
+
+class TestTheEmailFollowsTheLogin:
+    """`members.email` is what the IdP last vouched for, for the same sub."""
+
+    @pytest.mark.parametrize("make_client", [make_test_client, make_content_test_client])
+    async def test_a_login_on_either_host_takes_over_the_verified_address(self, idp, db_environment, make_client):
+        _, factory = db_environment
+        app = _make_admin_app(idp, factory)
+        await _member(factory, "gebruiker-1", "oud@example.nl")
+
+        await _login(app, idp, make_client, email="Nieuw@Example.NL")
+
+        members = await _members(factory)
+        assert [member.email for member in members] == ["nieuw@example.nl"]
+
+    async def test_a_verified_address_fills_an_empty_one(self, idp, db_environment):
+        _, factory = db_environment
+        app = _make_admin_app(idp, factory)
+        await _member(factory, "gebruiker-1", "")
+
+        await _login(app, idp, email="nieuw@example.nl")
+
+        members = await _members(factory)
+        assert members[0].email == "nieuw@example.nl"
+
+    @pytest.mark.parametrize(
+        "claims",
+        [
+            {"email": OMIT, "email_verified": OMIT},
+            {"email": OMIT, "email_verified": True},
+            {"email": "", "email_verified": True},
+            {"email": "Oud@Example.NL", "email_verified": False},
+            {"email": "oud@example.nl", "email_verified": OMIT},
+        ],
+    )
+    async def test_a_login_that_names_no_other_address_keeps_the_stored_one(self, idp, db_environment, claims):
+        _, factory = db_environment
+        app = _make_admin_app(idp, factory)
+        await _member(factory, "gebruiker-1", "oud@example.nl")
+
+        await _login(app, idp, **claims)
+
+        members = await _members(factory)
+        assert members[0].email == "oud@example.nl"
+
+    @pytest.mark.parametrize("verified", [False, OMIT, "true"])
+    async def test_another_unverified_address_clears_the_stored_one(self, idp, db_environment, verified):
+        """The old address is no longer this person's, and nobody vouched for
+        the new one."""
+        _, factory = db_environment
+        app = _make_admin_app(idp, factory)
+        await _member(factory, "gebruiker-1", "oud@example.nl")
+
+        await _login(app, idp, email="nieuw@example.nl", email_verified=verified)
+
+        members = await _members(factory)
+        assert members[0].email == ""
+
+    async def test_a_login_changes_only_its_own_member(self, idp, db_environment):
+        """An address that already stands on another member: the login finds its
+        member by sub, so the other one keeps its address and its role, and
+        this one gains no role."""
+        _, factory = db_environment
+        app = _make_admin_app(idp, factory)
+        other = await _member(factory, "ander-sub", "gedeeld@example.nl", platform_role=PlatformRole.ADMIN)
+        own = await _member(factory, "gebruiker-1", "oud@example.nl")
+
+        await _login(app, idp, email="gedeeld@example.nl")
+
+        members = {member.id: member for member in await _members(factory)}
+        assert members.keys() == {other.id, own.id}
+        assert {member.email for member in members.values()} == {"gedeeld@example.nl"}
+        assert members[other.id].platform_role is PlatformRole.ADMIN
+        assert members[own.id].platform_role is PlatformRole.MEMBER
+
+    async def test_the_roles_stay_with_the_member_when_the_address_changes(self, idp, db_environment):
+        _, factory = db_environment
+        app = _make_admin_app(idp, factory)
+        await _demo_group(factory)
+        member = await _member(factory, "gebruiker-1", "oud@example.nl")
+        async with factory() as db:
+            group_id = await db.scalar(select(Group.id).where(Group.slug == PREVIEW_GROUP))
+            db.add(GroupMember(group_id=group_id, member_id=member.id, role=Role.EDITOR))
+            await db.commit()
+
+        await _login(app, idp, email="nieuw@example.nl")
+
+        assert await _memberships(factory) == [("gebruiker-1", PREVIEW_GROUP, Role.EDITOR)]
 
 
 _LONG_AGO = datetime(2026, 1, 1, tzinfo=UTC)
@@ -283,11 +376,11 @@ class TestLastLogin:
         members = await _members(factory)
         assert members[0].last_login_at == _LONG_AGO
 
-    async def test_a_failing_stamp_does_not_block_the_login(self, idp, db_environment, monkeypatch):
+    async def test_a_failing_update_does_not_block_the_login(self, idp, db_environment, monkeypatch):
         _, factory = db_environment
         app = _make_admin_app(idp, factory)
         stamp = AsyncMock(side_effect=RuntimeError("database gone"))
-        monkeypatch.setattr(pages, "record_admin_login", stamp)
+        monkeypatch.setattr(pages, "record_login", stamp)
         async with make_test_client(app) as client:
             response = await complete_login(client, idp)
         assert response.status_code == 303
@@ -397,8 +490,8 @@ class TestTheDisplayName:
         assert member.name == "Stéphanie Anne-marie de Vries"
 
     async def test_a_changed_name_follows_on_the_next_visit(self, idp, db_environment):
-        """Unlike the email, which is only filled where it is missing, the name
-        follows the IdP: nothing else writes it, so a correction has to show."""
+        """The name follows the IdP: nothing else writes it, so a correction has
+        to show."""
         _, factory = db_environment
         store = SessionStore()
         first = store.create_session(
