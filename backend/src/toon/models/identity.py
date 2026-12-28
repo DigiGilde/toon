@@ -74,6 +74,9 @@ class Member(IDMixin, Base):
         nullable=True,
         default=None,
     )
+    # Email about new site feedback, at the level of the profile: NULL is
+    # "not set", which sends nothing unless a group or site says otherwise.
+    feedback_email_enabled: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=None)
 
     __table_args__ = (CheckConstraint("email = lower(email)", name="ck_members_email_lowercase"),)
 
@@ -109,6 +112,9 @@ class GroupMember(Base):
     # Deliberately no default: whoever adds someone to a group picks the role,
     # instead of silently getting the strongest one thrown in.
     role: Mapped[Role] = mapped_column(ROLE_ENUM, nullable=False)
+    # The member's own choice of email about new feedback, for every site of
+    # this group: NULL is "not set". On the membership, so it goes with it.
+    feedback_email_enabled: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=None)
 
 
 class SiteMember(Base):

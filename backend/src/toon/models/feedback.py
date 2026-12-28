@@ -82,6 +82,10 @@ class FeedbackItem(IDMixin, Base):
     )
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    # When the notification job dealt with the item for that channel, also
+    # when nobody was to be told. NULL while it waits (models/notifications.py).
+    email_processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    mattermost_processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
         CheckConstraint("(target = 'preview') = (preview_ref IS NOT NULL)", name="ck_feedback_items_preview_ref"),
