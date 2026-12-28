@@ -126,6 +126,7 @@ who attempted it, and more personal data adds little for investigation.
 | `site_repository_set`, `site_repository_remove`, `site_repository_site_id_required` | `allowed` |
 | `site_feedback`, `feedback_status`, `feedback_reply`, `feedback_delete` | `allowed` |
 | `group_feedback_webhook`, `site_feedback_webhook` | `allowed` |
+| `group_feedback_webhook_test`, `site_feedback_webhook_test` | `allowed` |
 | `member_activate`, `member_deactivate`, `member_platform_role` | `allowed` |
 | `admin_access` | `refused` |
 
@@ -191,6 +192,11 @@ the language of the posts) and `refs.set` as `true`. Removing one writes only
 that is not there writes no row. The URL is never in a row, not even in
 part: it is a secret, and whoever has it posts in the channel. Reading a
 webhook is not audited.
+
+`group_feedback_webhook_test` and `site_feedback_webhook_test` are a test
+message that such an admin sent to that webhook. `refs` carries `group` (and
+`site` for the site's), `host` and `delivered`: `true` when Mattermost
+accepted the message, `false` when it refused it or did not answer.
 
 `feedback_status` is written when a site editor or admin marks a feedback item
 seen or resolved, or opens it again. `refs` carries group, site, `item` (the id

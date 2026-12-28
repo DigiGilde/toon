@@ -647,6 +647,11 @@ export function deleteGroupFeedbackWebhook(group: string): Promise<void> {
   return request<void>(`${groupPath(group)}/feedback-webhook`, { method: 'DELETE' });
 }
 
+/** Posts a test message in the group's channel. Refused with what is wrong when it does not arrive. */
+export function testGroupFeedbackWebhook(group: string): Promise<void> {
+  return request<void>(`${groupPath(group)}/feedback-webhook/test`, { method: 'POST' });
+}
+
 /** The Mattermost webhook of a site. Needs site role admin. */
 export function siteFeedbackWebhook(group: string, site: string): Promise<FeedbackWebhook> {
   return request<FeedbackWebhook>(`${sitePath(group, site)}/feedback-webhook`);
@@ -662,6 +667,11 @@ export function setSiteFeedbackWebhook(
 
 export function deleteSiteFeedbackWebhook(group: string, site: string): Promise<void> {
   return request<void>(`${sitePath(group, site)}/feedback-webhook`, { method: 'DELETE' });
+}
+
+/** Posts a test message in the site's own channel, like `testGroupFeedbackWebhook`. */
+export function testSiteFeedbackWebhook(group: string, site: string): Promise<void> {
+  return request<void>(`${sitePath(group, site)}/feedback-webhook/test`, { method: 'POST' });
 }
 
 /**

@@ -2763,6 +2763,63 @@ NL: Final[dict[str, str]] = {
     "A member's own choice about email on new feedback, at one level.": (
         "De eigen keuze van een lid over e-mail bij nieuwe feedback, op een niveau."
     ),
+    (
+        "Conflict. There is no webhook here (`WEBHOOK_NOT_SET`), Mattermost refused the message, for example because "
+        "the webhook or its channel is gone (`WEBHOOK_REFUSED`), or the operator no longer allows any webhook "
+        "(`WEBHOOKS_UNAVAILABLE`) or this one (`WEBHOOK_HOST_NOT_ALLOWED`, `WEBHOOK_URL_INVALID`)."
+    ): (
+        "Conflict. Er is hier geen webhook (`WEBHOOK_NOT_SET`), Mattermost weigerde het bericht, bijvoorbeeld omdat "
+        "de webhook of het kanaal weg is (`WEBHOOK_REFUSED`), of de beheerder van de installatie staat geen webhooks "
+        "meer toe (`WEBHOOKS_UNAVAILABLE`) of deze niet meer (`WEBHOOK_HOST_NOT_ALLOWED`, `WEBHOOK_URL_INVALID`)."
+    ),
+    "Mattermost accepted the message. No content is returned.": (
+        "Mattermost heeft het bericht aangenomen. Er komt geen inhoud terug."
+    ),
+    (
+        "Posts one message that says it is a test and names the group, and waits for Mattermost, so whoever "
+        "set the webhook knows at once whether it works.\n\n"
+        "The message is in the language of the webhook. A member can send 3 a minute, over all groups and sites "
+        "together. The answer never repeats the URL.\n\n"
+        "**Who can call this:** group role `admin`, with a valid CSRF header."
+    ): (
+        "Plaatst één bericht dat zegt dat het een test is en dat de groep noemt, en wacht op Mattermost, zodat "
+        "wie de webhook instelde meteen weet of die werkt.\n\n"
+        "Het bericht is in de taal van de webhook. Een lid kan er 3 per minuut versturen, over alle groepen en sites "
+        "samen. Het antwoord herhaalt de URL nooit.\n\n"
+        "**Wie mag dit:** groepsrol `admin`, met een geldige CSRF-header."
+    ),
+    (
+        "Posts one message that says it is a test and names the site, and waits for Mattermost, so whoever "
+        "set the webhook knows at once whether it works. Only the site's own webhook, never its group's.\n\n"
+        "The message is in the language of the webhook. A member can send 3 a minute, over all groups and sites "
+        "together. The answer never repeats the URL.\n\n"
+        "**Who can call this:** effective site role `admin`, with a valid CSRF header."
+    ): (
+        "Plaatst één bericht dat zegt dat het een test is en dat de site noemt, en wacht op Mattermost, zodat "
+        "wie de webhook instelde meteen weet of die werkt. Alleen de eigen webhook van de site, nooit die van de "
+        "groep.\n\n"
+        "Het bericht is in de taal van de webhook. Een lid kan er 3 per minuut versturen, over alle groepen en sites "
+        "samen. Het antwoord herhaalt de URL nooit.\n\n"
+        "**Wie mag dit:** effectieve siterol `admin`, met een geldige CSRF-header."
+    ),
+    "Send a test message to the Mattermost webhook of a group": (
+        "Een testbericht sturen naar de Mattermost-webhook van een groep"
+    ),
+    "Send a test message to the Mattermost webhook of a site": (
+        "Een testbericht sturen naar de Mattermost-webhook van een site"
+    ),
+    (
+        "Too many requests. The rate limit budget for this session is used up; try again later. This member sent 3 "
+        "test messages in the past minute (`TOO_MANY_REQUESTS`); the `Retry-After` header says after how many seconds "
+        "it is allowed again."
+    ): (
+        "Te veel verzoeken. Het ratelimit-budget voor deze sessie is op; probeer het later opnieuw. Dit lid heeft in "
+        "de afgelopen minuut 3 testberichten verstuurd (`TOO_MANY_REQUESTS`); de header `Retry-After` zegt na hoeveel "
+        "seconden het weer kan."
+    ),
+    "Unavailable. Toon could not reach Mattermost, or Mattermost had an error of its own (`WEBHOOK_UNREACHABLE`).": (
+        "Niet beschikbaar. Toon kon Mattermost niet bereiken, of Mattermost had zelf een fout (`WEBHOOK_UNREACHABLE`)."
+    ),
     "Conflict. This installation allows no Mattermost webhooks (`WEBHOOKS_UNAVAILABLE`).": (
         "Conflict. Deze installatie staat geen Mattermost-webhooks toe (`WEBHOOKS_UNAVAILABLE`)."
     ),

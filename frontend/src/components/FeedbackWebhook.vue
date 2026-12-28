@@ -7,7 +7,7 @@
  * Without a channel it is a form for the URL and the language of the posts,
  * and "Replace webhook" opens that same form.
  * With one it says so first, then the language, which saves on change, and the
- * buttons to replace or remove it. A site that uses the channel of its
+ * buttons to test, replace or remove it. A site that uses the channel of its
  * group says that, and offers one of its own.
  *
  * The URL of a webhook is a secret, so the field is write-only: the API says
@@ -200,6 +200,30 @@ async function saveLanguage(next: MemberLanguage): Promise<void> {
   }
 }
 
+const testing = ref(false);
+
+async function sendTest(): Promise<void> {
+  if (testing.value) return;
+  testing.value = true;
+  try {
+    if (onSite.value) await toon.testSiteFeedbackWebhook(props.group, props.site);
+    else await toon.testGroupFeedbackWebhook(props.group);
+    notices.value?.notify(
+      'success',
+      t('notifications.webhook.tested'),
+      t('notifications.webhook.tested.detail'),
+    );
+  } catch (f) {
+    notices.value?.notify(
+      'critical',
+      t('notifications.webhook.testFailed'),
+      errorText(f, t('notifications.webhook.testFailed.detail')),
+    );
+  } finally {
+    testing.value = false;
+  }
+}
+
 let removed = false;
 
 async function remove(): Promise<void> {
@@ -288,6 +312,14 @@ function removeClosed(): void {
       />
 
       <nldd-button-group v-if="status !== null && !formOpen" orientation="horizontal">
+        <nldd-button
+          v-if="webhook.configured"
+          appearance="secondary"
+          :text="t('notifications.webhook.test')"
+          :loading="testing || undefined"
+          data-testid="feedback-webhook-test"
+          @click="sendTest"
+        ></nldd-button>
         <nldd-button
           ref="replaceButton"
           appearance="secondary"

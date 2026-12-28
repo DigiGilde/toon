@@ -251,6 +251,7 @@ EN: Final[dict[str, str]] = {
     "TOO_MANY_CREATIONS": "At most {limit} new groups, sites and addresses per hour. Try again later.",
     "TOO_MANY_REQUESTS": "Too many requests. Try again in a few moments.",
     "TOO_MANY_REQUESTS.cli_login": "Too many sign-in attempts from this address. Try again later.",
+    "TOO_MANY_REQUESTS.webhook_test": "You just sent a few test messages. Try again in a minute.",
     "TOO_MANY_REQUESTS.feedback": "A lot of feedback is coming in right now. Try again in a few minutes.",
     "INVALID_GRANT.device_code_missing": "`deviceCode` is missing.",
     "INVALID_GRANT.device_code_unknown": "Unknown or already used device code.",
@@ -418,6 +419,15 @@ EN: Final[dict[str, str]] = {
     # -- Notifications of new feedback ----------------------------------------
     "FEEDBACK_EMAIL_UNAVAILABLE": "This installation sends no email about new feedback.",
     "WEBHOOKS_UNAVAILABLE": "This installation makes no posts about new feedback in Mattermost.",
+    "WEBHOOK_NOT_SET": "No webhook is set here. Save one first.",
+    "WEBHOOK_REFUSED": (
+        "Mattermost refused the message. The webhook or its channel may have been removed. Create a new webhook in "
+        "Mattermost and set it here."
+    ),
+    "WEBHOOK_UNREACHABLE": (
+        "Toon got no good answer from Mattermost. Try again later. If that does not help, ask the administrator of "
+        "your Mattermost."
+    ),
     "WEBHOOK_URL_INVALID.scheme": "The webhook URL must start with https://.",
     "WEBHOOK_URL_INVALID.credentials": "The webhook URL may not hold a user name or a password.",
     "WEBHOOK_URL_INVALID.ip_literal": "The webhook URL must hold the name of the server, not an IP address.",
@@ -624,6 +634,7 @@ NL: Final[dict[str, str]] = {
     "TOO_MANY_CREATIONS": "Hoogstens {limit} nieuwe groepen, sites en adressen per uur. Probeer het later opnieuw.",
     "TOO_MANY_REQUESTS": "Te veel verzoeken. Probeer het over enkele ogenblikken opnieuw.",
     "TOO_MANY_REQUESTS.cli_login": "Te veel inlogpogingen vanaf dit adres. Probeer het later opnieuw.",
+    "TOO_MANY_REQUESTS.webhook_test": "Je hebt net een paar testberichten gestuurd. Probeer het zo weer.",
     "TOO_MANY_REQUESTS.feedback": "Er komt nu veel feedback binnen. Probeer het over een paar minuten opnieuw.",
     "INVALID_GRANT.device_code_missing": "`deviceCode` ontbreekt.",
     "INVALID_GRANT.device_code_unknown": "Onbekende of al gebruikte apparaatcode.",
@@ -793,6 +804,15 @@ NL: Final[dict[str, str]] = {
     # -- Notifications of new feedback ----------------------------------------
     "FEEDBACK_EMAIL_UNAVAILABLE": "Deze installatie verstuurt geen e-mail over nieuwe feedback.",
     "WEBHOOKS_UNAVAILABLE": "Deze installatie zet geen berichten over nieuwe feedback in Mattermost.",
+    "WEBHOOK_NOT_SET": "Er is hier geen webhook ingesteld. Sla er eerst een op.",
+    "WEBHOOK_REFUSED": (
+        "Mattermost heeft het bericht geweigerd. Misschien is de webhook of het kanaal verwijderd. Maak in Mattermost "
+        "een nieuwe webhook en stel die hier in."
+    ),
+    "WEBHOOK_UNREACHABLE": (
+        "Toon kreeg geen goede reactie van Mattermost. Probeer het later opnieuw. Helpt dat niet, vraag het dan aan "
+        "de beheerder van je Mattermost."
+    ),
     "WEBHOOK_URL_INVALID.scheme": "Het webhookadres moet beginnen met https://.",
     "WEBHOOK_URL_INVALID.credentials": "Het webhookadres mag geen gebruikersnaam of wachtwoord bevatten.",
     "WEBHOOK_URL_INVALID.ip_literal": "In het webhookadres moet de naam van de server staan, geen IP-adres.",

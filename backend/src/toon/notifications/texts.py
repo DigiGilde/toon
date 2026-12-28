@@ -45,6 +45,10 @@ NL: Final[dict[str, str]] = {
     ),
     "why.profile": "of op je profiel:",
     "open": "Openen in Toon",
+    "test.site": "Dit is een testbericht van Toon. Hier komen meldingen over nieuwe feedback op {site}.",
+    "test.group": (
+        "Dit is een testbericht van Toon. Hier komen meldingen over nieuwe feedback op de sites van {group}."
+    ),
 }
 
 EN: Final[dict[str, str]] = {
@@ -70,6 +74,10 @@ EN: Final[dict[str, str]] = {
     ),
     "why.profile": "or on your profile:",
     "open": "Open in Toon",
+    "test.site": "This is a test message from Toon. Notifications of new feedback on {site} will appear here.",
+    "test.group": (
+        "This is a test message from Toon. Notifications of new feedback on the sites of {group} will appear here."
+    ),
 }
 
 _CATALOGUES: Final[dict[str, dict[str, str]]] = {"nl": NL, "en": EN}

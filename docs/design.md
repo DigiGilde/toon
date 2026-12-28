@@ -2855,6 +2855,17 @@ escaped. A post asks for "Toon" as the name above it. A Mattermost server
 that does not let a webhook choose its name (`EnablePostUsernameOverride`)
 ignores that and shows its own.
 
+**A test message.** Whoever may set a webhook can send a test message to it:
+one sentence that says it is a test and names the site or the group, in the
+language of the webhook. The request waits for Mattermost, so the admin
+interface says at once whether it arrived. A 4xx from Mattermost means the
+webhook or its channel is gone or closed, and the answer says to create a new
+one (409 `WEBHOOK_REFUSED`). No answer, or a server error, is 503
+`WEBHOOK_UNREACHABLE`. The URL is checked as before any post. A member sends
+at most 3 a minute over all groups and sites together, counted in the memory
+of the process. Saving a webhook sends nothing by itself. A site that posts to
+the webhook of its group has none to test.
+
 **The webhook URL is a secret.** Whoever has it posts in the channel. The
 API takes it (`PUT`) and removes it (`DELETE`) and never gives it back: a
 read says whether one is set, on which server of the list, in which language
@@ -2941,6 +2952,8 @@ so for the whole installation, and Mattermost goes on.
 | `GET`, `PUT /sites/{group}/{site}/feedback-email` | effective site `reader` | `feedback_email` |
 | `GET`, `PUT`, `DELETE /groups/{group}/feedback-webhook` | group `admin` | `group_feedback_webhook` |
 | `GET`, `PUT`, `DELETE /sites/{group}/{site}/feedback-webhook` | effective site `admin` | `site_feedback_webhook` |
+| `POST /groups/{group}/feedback-webhook/test` | group `admin` | `group_feedback_webhook_test` |
+| `POST /sites/{group}/{site}/feedback-webhook/test` | effective site `admin` | `site_feedback_webhook_test` |
 
 Reads are not audited. An email choice answers with the choice at that
 level, whether email applies there, which level decides (`site`, `group`,
@@ -2961,8 +2974,8 @@ is for the member alone, and at every level which address the email goes to. A
 member without an address reads that instead of choosing. The webhook sits
 with the group's settings and on the site's Feedback tab, for those who may
 set it. With a webhook it says so first, with the server, then the language of
-the posts, which saves on change, and the buttons to replace the webhook or
-remove it. The form holds the steps to create a webhook
+the posts, which saves on change, and the buttons to send a test message,
+replace the webhook or remove it. The form holds the steps to create a webhook
 in Mattermost, the URL, with the hosts it may point at, and the language.
 "Replace webhook" opens the same form, with the language of the channel. On
 the Feedback tab both are in the sheet behind "Feedback settings" (§16.1).

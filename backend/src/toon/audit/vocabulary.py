@@ -79,6 +79,8 @@ ADMIN_ACTIONS: Final = frozenset(
         "feedback_delete",
         "group_feedback_webhook",
         "site_feedback_webhook",
+        "group_feedback_webhook_test",
+        "site_feedback_webhook_test",
     }
 )
 

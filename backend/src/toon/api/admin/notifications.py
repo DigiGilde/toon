@@ -9,7 +9,10 @@ log records the host and never the URL, and a refusal never quotes it.
 
 from __future__ import annotations
 
+import math
+import time
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Request
@@ -39,8 +42,20 @@ from toon.constants import Role
 from toon.models.identity import GroupMember, Member, MemberLanguage
 from toon.models.notifications import WEBHOOK_URL_MAX, FeedbackWebhook, SiteFeedbackEmail
 from toon.models.publication import Site
+from toon.notifications.mattermost import build_test_post
 from toon.notifications.recipients import Source, is_sendable, resolve
-from toon.notifications.webhooks import KEY_FORM, WebhookUrlError, check_url
+from toon.notifications.webhooks import (
+    KEY_FORM,
+    WebhookDeliveryError,
+    WebhookUrlError,
+    check_url,
+    post,
+)
+from toon.ratelimit import InMemoryCounter
+
+# Test messages per member, over all their groups and sites.
+TESTS_PER_MEMBER = 3
+TESTS_WINDOW_S = 60
 
 
 class EmailChoice(SessionBody):
@@ -177,6 +192,18 @@ _ERROR_WEBHOOK_URL = {
         "operator allows (`WEBHOOK_HOST_NOT_ALLOWED`). The answer never repeats the URL."
     )
 }
+_ERROR_WEBHOOK_TEST = {
+    409: (
+        "There is no webhook here (`WEBHOOK_NOT_SET`), Mattermost refused the message, for example because the "
+        "webhook or its channel is gone (`WEBHOOK_REFUSED`), or the operator no longer allows any webhook "
+        "(`WEBHOOKS_UNAVAILABLE`) or this one (`WEBHOOK_HOST_NOT_ALLOWED`, `WEBHOOK_URL_INVALID`)."
+    ),
+    429: (
+        f"This member sent {TESTS_PER_MEMBER} test messages in the past minute (`TOO_MANY_REQUESTS`); the "
+        "`Retry-After` header says after how many seconds it is allowed again."
+    ),
+    503: "Toon could not reach Mattermost, or Mattermost had an error of its own (`WEBHOOK_UNREACHABLE`).",
+}
 _EMAIL_LEVELS = (
     "A member gets email about new feedback on a site when the narrowest level they set says so: the site, "
     "else its group, else their profile. Nothing set anywhere is no email. Toon decides when it sends: the "
@@ -187,6 +214,11 @@ _EMAIL_LEVELS = (
 _WEBHOOK_RULE = (
     "A post names the kind, the page and the live site or the preview of each new item, and links to it in "
     "Toon. It never holds the comment or who sent it."
+)
+
+_TEST_RULE = (
+    f"The message is in the language of the webhook. A member can send {TESTS_PER_MEMBER} a minute, over all "
+    "groups and sites together. The answer never repeats the URL."
 )
 
 
@@ -342,6 +374,44 @@ async def _remove_hook(db: AsyncSession, column, owner: uuid.UUID) -> bool:
     found = removed.first() is not None
     await db.commit()
     return found
+
+
+async def _send_test(
+    request: Request,
+    db: AsyncSession,
+    member: Member,
+    hook: FeedbackWebhook | None,
+    action: str,
+    refs: dict,
+    build: Callable[[str], str],
+) -> None:
+    """Posts what `build` makes to `hook` and audits whether it arrived. An
+    ApiError says what is wrong when it did not."""
+    settings = _settings(request)
+    if not settings.webhook_servers:
+        raise ApiError(409, "WEBHOOKS_UNAVAILABLE")
+    if hook is None:
+        raise ApiError(409, "WEBHOOK_NOT_SET")
+    try:
+        check_url(hook.url, settings.webhook_servers)
+    except WebhookUrlError as refusal:
+        raise ApiError(409, refusal.key) from None
+    # Per member and not per webhook: one person can set many.
+    tests: InMemoryCounter = request.app.state.webhook_tests
+    sent = tests.add(f"member:{member.id}", TESTS_WINDOW_S, time.monotonic())
+    if sent.count > TESTS_PER_MEMBER:
+        retry_after = {"Retry-After": str(max(1, math.ceil(sent.remaining_s)))}
+        raise ApiError(429, "TOO_MANY_REQUESTS.webhook_test", headers=retry_after)
+    # Gives the connection back: Mattermost may take its time.
+    await db.commit()
+    failure: WebhookDeliveryError | None = None
+    try:
+        await post(request.app.state.webhook_http, hook.url, build(str(hook.language)))
+    except WebhookDeliveryError as error:
+        failure = error
+    await _audit(request, member, action, {**refs, "host": hook.host, "delivered": failure is None})
+    if failure is not None:
+        raise ApiError(409, "WEBHOOK_REFUSED") if failure.refused else ApiError(503, "WEBHOOK_UNREACHABLE")
 
 
 def add_routes(router: APIRouter) -> None:
@@ -555,6 +625,37 @@ def add_routes(router: APIRouter) -> None:
             await _audit(request, member, "group_feedback_webhook", {"group": group_slug, "set": False})
         return Response(status_code=204)
 
+    @router.post(
+        "/groups/{group_slug}/feedback-webhook/test",
+        status_code=204,
+        tags=[TAG_FEEDBACK],
+        summary="Send a test message to the Mattermost webhook of a group",
+        description=(
+            "Posts one message that says it is a test and names the group, and waits for Mattermost, so whoever "
+            "set the webhook knows at once whether it works.\n\n"
+            f"{_TEST_RULE}\n\n"
+            "**Who can call this:** group role `admin`, with a valid CSRF header."
+        ),
+        responses=_deleted("Mattermost accepted the message.")
+        | _errors(_ERROR_CSRF, _ERROR_GROUP_ROLE, _ERROR_GROUP, _ERROR_WEBHOOK_TEST),
+    )
+    async def test_group_feedback_webhook(
+        request: Request, group_slug: str, _csrf: Csrf, member: ActiveMember, db: Db
+    ) -> Response:
+        group = await _group_with_role(db, member, group_slug, Role.ADMIN)
+        hook = await _hook(db, FeedbackWebhook.group_id, group.id)
+        refs = {"group": group_slug}
+        await _send_test(
+            request,
+            db,
+            member,
+            hook,
+            "group_feedback_webhook_test",
+            refs,
+            lambda lang: build_test_post(lang, group=group.name),
+        )
+        return Response(status_code=204)
+
     # -- Mattermost: a site --
 
     @router.get(
@@ -640,4 +741,35 @@ def add_routes(router: APIRouter) -> None:
             await _audit(
                 request, member, "site_feedback_webhook", {"group": group_slug, "site": site_slug, "set": False}
             )
+        return Response(status_code=204)
+
+    @router.post(
+        "/sites/{group_slug}/{site_slug}/feedback-webhook/test",
+        status_code=204,
+        tags=[TAG_FEEDBACK],
+        summary="Send a test message to the Mattermost webhook of a site",
+        description=(
+            "Posts one message that says it is a test and names the site, and waits for Mattermost, so whoever "
+            "set the webhook knows at once whether it works. Only the site's own webhook, never its group's.\n\n"
+            f"{_TEST_RULE}\n\n"
+            "**Who can call this:** effective site role `admin`, with a valid CSRF header."
+        ),
+        responses=_deleted("Mattermost accepted the message.")
+        | _errors(_ERROR_CSRF, _ERROR_SITE_ROLE, _ERROR_SITE, _ERROR_WEBHOOK_TEST),
+    )
+    async def test_site_feedback_webhook(
+        request: Request, group_slug: str, site_slug: str, _csrf: Csrf, member: ActiveMember, db: Db
+    ) -> Response:
+        _group, site = await _site_with_role(db, member, group_slug, site_slug, Role.ADMIN)
+        hook = await _hook(db, FeedbackWebhook.site_id, site.id)
+        refs = {"group": group_slug, "site": site_slug}
+        await _send_test(
+            request,
+            db,
+            member,
+            hook,
+            "site_feedback_webhook_test",
+            refs,
+            lambda lang: build_test_post(lang, site=site.title),
+        )
         return Response(status_code=204)
