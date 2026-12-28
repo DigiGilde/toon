@@ -1,0 +1,1 @@
+- The server runs on patch releases of FastAPI and python-multipart.
