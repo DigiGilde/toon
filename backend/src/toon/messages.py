@@ -415,6 +415,21 @@ EN: Final[dict[str, str]] = {
     "FEEDBACK_TIMEOUT": "Sending took too long. Try again, without the screenshot if need be.",
     "FEEDBACK_NOT_FOUND": "Unknown feedback.",
     "FEEDBACK_REF_WITHOUT_PREVIEW": "The filter ref only works together with target=preview.",
+    # -- Notifications of new feedback ----------------------------------------
+    "FEEDBACK_EMAIL_UNAVAILABLE": "This installation sends no email about new feedback.",
+    "WEBHOOKS_UNAVAILABLE": "This installation makes no posts about new feedback in Mattermost.",
+    "WEBHOOK_URL_INVALID.scheme": "The webhook URL must start with https://.",
+    "WEBHOOK_URL_INVALID.credentials": "The webhook URL may not hold a user name or a password.",
+    "WEBHOOK_URL_INVALID.ip_literal": "The webhook URL must hold the name of the server, not an IP address.",
+    "WEBHOOK_URL_INVALID.port": "The webhook URL uses a port that is not allowed for this server.",
+    "WEBHOOK_URL_INVALID.length": "The webhook URL is longer than 2048 characters.",
+    "WEBHOOK_URL_INVALID.form": (
+        "This is not a webhook URL. Copy the whole URL of the incoming webhook from Mattermost."
+    ),
+    "WEBHOOK_HOST_NOT_ALLOWED": (
+        "You cannot use a webhook from this Mattermost server. Ask the organisation that runs Toon which "
+        "server you can use."
+    ),
     # -- Examples in the OpenAPI document, one per status code ----------------
     "example.401": "There is no active session.",
     "example.403": "You have no access here.",
@@ -775,6 +790,21 @@ NL: Final[dict[str, str]] = {
     ),
     "FEEDBACK_NOT_FOUND": "Onbekende feedback.",
     "FEEDBACK_REF_WITHOUT_PREVIEW": "Het filter ref werkt alleen samen met target=preview.",
+    # -- Notifications of new feedback ----------------------------------------
+    "FEEDBACK_EMAIL_UNAVAILABLE": "Deze installatie verstuurt geen e-mail over nieuwe feedback.",
+    "WEBHOOKS_UNAVAILABLE": "Deze installatie zet geen berichten over nieuwe feedback in Mattermost.",
+    "WEBHOOK_URL_INVALID.scheme": "Het webhookadres moet beginnen met https://.",
+    "WEBHOOK_URL_INVALID.credentials": "Het webhookadres mag geen gebruikersnaam of wachtwoord bevatten.",
+    "WEBHOOK_URL_INVALID.ip_literal": "In het webhookadres moet de naam van de server staan, geen IP-adres.",
+    "WEBHOOK_URL_INVALID.port": "Het webhookadres gebruikt een poort die niet is toegestaan voor deze server.",
+    "WEBHOOK_URL_INVALID.length": "Het webhookadres is langer dan 2048 tekens.",
+    "WEBHOOK_URL_INVALID.form": (
+        "Dit is geen webhookadres. Kopieer het hele adres van de inkomende webhook uit Mattermost."
+    ),
+    "WEBHOOK_HOST_NOT_ALLOWED": (
+        "Je kunt geen webhook van deze Mattermost-server gebruiken. Vraag de organisatie die Toon aanbiedt "
+        "welke server je wel kunt gebruiken."
+    ),
     # -- Examples in the OpenAPI document, one per status code ----------------
     "example.401": "Er is geen actieve sessie.",
     "example.403": "Je hebt hier geen toegang.",
