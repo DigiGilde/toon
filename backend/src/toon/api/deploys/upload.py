@@ -185,7 +185,10 @@ async def _spool_upload(
                 room.reserve(sum(map(len, spooler.to_write)))
                 await run_in_threadpool(spool.writelines, spooler.to_write)
                 spooler.to_write = []
-        parser.finalize()
+        try:
+            parser.finalize()
+        except FormParserError as error:
+            raise _invalid_multipart(error) from error
         await run_in_threadpool(spool.close)
         if not spooler.filename or not spooler.file_complete:
             raise ApiError(422, "FILE_MISSING", params={"field": FILE_FIELD})

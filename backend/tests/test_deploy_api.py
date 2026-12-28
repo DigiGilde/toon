@@ -1117,19 +1117,28 @@ async def test_deeply_nested_ci_token_401(environment: Environment) -> None:
     assert content["code"] == "CI_TOKEN_INVALID"
 
 
-async def test_malformed_multipart_carries_no_parser_text(environment: Environment) -> None:
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(b"rommel", id="no-boundary"),
+        pytest.param(f"--{BOUNDARY}\r\nno header\r\n".encode(), id="bad-header"),
+    ],
+)
+async def test_malformed_multipart_carries_no_parser_text(environment: Environment, body: bytes) -> None:
     """api/errors.py: `detail` never carries internal details, so the wording
-    python-multipart chose stays out of the answer."""
+    python-multipart chose stays out of the answer. It refuses a bad header
+    while the body streams in, and a body without a boundary at its end."""
     async with environment.client() as client:
         resp = await client.post(
             DEPLOY_PATH,
-            content=b"rommel",
+            content=body,
             headers={**_bearer(environment.ci_token), **MULTIPART_HEADERS},
         )
 
     content = _assert_problem(resp, 422)
     assert content["code"] == "MULTIPART_INVALID"
     assert content["detail"] == "Invalid multipart request."
+    assert list(_tmp_dir(environment).iterdir()) == []
 
 
 async def _no_space(*_args: object, **_kwargs: object) -> None:
