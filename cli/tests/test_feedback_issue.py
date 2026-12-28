@@ -7,7 +7,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 
 import httpx
@@ -28,7 +28,7 @@ from toon_cli.feedback_issue import LABEL, Counts, Open, make_body, markers
 SITE = "team-aurora/website"
 SITE_ID = "0f8fad5b-d9cb-469f-a165-70867728950e"
 COUNTS_PATH = "/-/api/v1/sites/team-aurora/website/feedback-counts"
-TODAY = datetime.now(UTC).date().isoformat()
+TODAY = "2026-01-02"
 NONE = {"new": 0, "seen": 0}
 SOME = {
     "live": {"new": 2, "seen": 1},
@@ -36,6 +36,14 @@ SOME = {
     "otherPreviews": {"new": 0, "seen": 3},
 }
 NOTHING = {"live": NONE, "previews": [], "otherPreviews": NONE}
+
+
+class _Clock(datetime):
+    """Stands still at the start of TODAY in UTC."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return datetime.fromisoformat(f"{TODAY}T00:30:00+00:00").astimezone(tz)
 
 
 @pytest.fixture
@@ -57,6 +65,7 @@ def runner(monkeypatch, host):
     monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_URL", f"{host}/oidc-token")
     monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "runner-bearer")
     monkeypatch.delenv("TOON_SITE_ID", raising=False)
+    monkeypatch.setattr(feedback_issue, "datetime", _Clock)
 
 
 def _toon(stub_server, *answers, tokens=("oidc-jwt",)) -> None:
