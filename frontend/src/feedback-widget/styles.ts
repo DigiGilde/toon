@@ -3,7 +3,7 @@
  * a site's `html { font-size: 62.5% }` cannot shrink it, and `:host` resets
  * whatever the page sets on the host (an !important declaration inside the
  * shadow tree wins over the page's own). The colours mirror a dozen NLDD
- * tokens (lintblauw, coolgray, rood), converted from oklch to hex so an older
+ * tokens (lintblauw, neutral, rood), converted from oklch to hex so an older
  * browser does not drop them.
  */
 import { FRAME_PADDING } from '../feedback-editor/protocol';

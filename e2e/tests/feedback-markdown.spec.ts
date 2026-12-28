@@ -226,7 +226,7 @@ test.describe.serial('Markdown in feedback', () => {
     expect(replies).toEqual([]);
 
     await field.locator('textarea').fill(`${'a'.repeat(4998)}\u{1f600}`);
-    await expect(field).toContainText('0 characters left');
+    await expect(field).toContainText('Character limit reached');
     await send.click();
     await expect(field.locator('textarea')).toHaveValue('');
     expect(replies).toEqual([201]);

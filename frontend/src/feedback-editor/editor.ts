@@ -1,19 +1,19 @@
 /**
- * nldd-text-editor with what the feedback field needs that it does not
+ * nldd-rich-text-editor with what the feedback field needs that it does not
  * offer: a maximum length, select all, the caret at the end, and whether a
  * list of its own shows.
  * Registered under a name of its own; importing the base class defines
- * nldd-text-editor as well, in the frame's own registry.
+ * nldd-rich-text-editor as well, in the frame's own registry.
  */
 import { EditorSelection, type Extension } from '@codemirror/state';
-import { NLDDTextEditor } from '@nldd/design-system/text-editor';
+import { NLDDRichTextEditor } from '@nldd/design-system/rich-text-editor';
 
 import type { FrameEditor } from './frame';
 import { lengthLimit } from './limit';
 
 export const EDITOR_TAG = 'toon-feedback-editor';
 
-export class FeedbackEditor extends NLDDTextEditor implements FrameEditor {
+export class FeedbackEditor extends NLDDRichTextEditor implements FrameEditor {
   maxLength = Number.MAX_SAFE_INTEGER;
 
   constructor() {

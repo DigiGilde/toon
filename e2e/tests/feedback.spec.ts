@@ -679,12 +679,12 @@ test.describe.serial('site feedback', () => {
     await expect(frame).toHaveAttribute('title', 'Tekstvak met opmaak');
     // The shielded page and the frame both have an opaque origin, and the
     // editor's custom elements are defined in the frame's registry alone.
-    expect(await visitorPage.evaluate(() => [window.origin, customElements.get('nldd-text-editor')])).toEqual([
+    expect(await visitorPage.evaluate(() => [window.origin, customElements.get('nldd-rich-text-editor')])).toEqual([
       'null',
       undefined,
     ]);
     const inside = visitorPage.frames().find((candidate) => /\/-\/feedback\/editor\.[0-9a-f]{16}\.html$/.test(candidate.url()))!;
-    expect(await inside.evaluate(() => [window.origin, customElements.get('nldd-text-editor') !== undefined])).toEqual([
+    expect(await inside.evaluate(() => [window.origin, customElements.get('nldd-rich-text-editor') !== undefined])).toEqual([
       'null',
       true,
     ]);

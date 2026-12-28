@@ -32,6 +32,8 @@ export function ownWords(): Record<string, string> {
       'designSystem.documentTabBar.showMoreTabs',
     ),
     'components.file-field.show-options-action': t('designSystem.fileField.showOptions'),
+    'components.message.show-less-action': t('designSystem.message.showLess'),
+    'components.message.show-more-action': t('designSystem.message.showMore'),
     'components.password-field.show-action': t('designSystem.passwordField.show'),
     'components.password-field.show-accessible-label': t('designSystem.passwordField.showLabel'),
     'components.token.open-menu-action': t('designSystem.token.openMenu'),

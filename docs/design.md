@@ -2694,7 +2694,7 @@ Code: `frontend/src/feedback-text/markdown.ts`, `styles.ts`,
 
 The field for a comment in the composer and the field for a reply under Mijn
 feedback start as a plain textarea. When the field first gets focus, the
-widget puts `nldd-text-editor` of `@nldd/design-system` (0.24.0) in its
+widget puts `nldd-rich-text-editor` of `@nldd/design-system` in its
 place, in an `<iframe sandbox="allow-scripts">` of its own: a Markdown
 editor on CodeMirror 6 that keeps the markers in sight (its `syntax` stays
 `visible`), so what is on screen is the text that is sent. Why a frame, why

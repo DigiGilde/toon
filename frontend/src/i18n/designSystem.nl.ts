@@ -10,6 +10,8 @@ export const designSystemNl = {
   'designSystem.comboBox.openMenu': 'Opties tonen',
   'designSystem.documentTabBar.showMoreTabs': 'Meer tabbladen tonen',
   'designSystem.fileField.showOptions': 'Opties tonen',
+  'designSystem.message.showLess': 'Minder tonen',
+  'designSystem.message.showMore': 'Meer tonen',
   'designSystem.passwordField.show': 'Tonen',
   'designSystem.passwordField.showLabel': 'Wachtwoord tonen',
   'designSystem.token.openMenu': 'Opties tonen',
