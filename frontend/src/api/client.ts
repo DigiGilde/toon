@@ -48,6 +48,12 @@ export class ApiError extends Error {
  */
 export const signedOutRefusals = ref(0);
 
+/**
+ * How many changes went through. The first one after a refusal means the
+ * member is signed in again, so what still says otherwise can go.
+ */
+export const acceptedChanges = ref(0);
+
 const SIGNED_OUT = 401;
 
 /**
@@ -127,6 +133,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   if (!response.ok) {
     throw refusal(await parseError(response), method, path);
   }
+
+  if (MUTATION_METHODS.has(method)) acceptedChanges.value += 1;
 
   if (response.status === 204) {
     return undefined as T;

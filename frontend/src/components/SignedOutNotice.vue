@@ -5,7 +5,7 @@
  */
 import { ref, watch } from 'vue';
 
-import { signedOutRefusals } from '@/api/client';
+import { acceptedChanges, signedOutRefusals } from '@/api/client';
 import { t } from '@/i18n';
 
 /**
@@ -30,6 +30,8 @@ watch(signedOutRefusals, (refusal) => {
     notices.value = [refusal];
   });
 });
+
+watch(acceptedChanges, dismiss);
 </script>
 
 <template>

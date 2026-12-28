@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError, errorText, request, sendJson, signedOutRefusals } from './client';
+import { acceptedChanges, ApiError, errorText, request, sendJson, signedOutRefusals } from './client';
 import { _setLocaleForTest } from '../i18n';
 
 let calls: Array<{ url: string; init: RequestInit }>;
@@ -200,6 +200,26 @@ describe('errorText', () => {
   });
 });
 
+describe('an accepted change', () => {
+  it.each([
+    ['POST', 1],
+    ['GET', 0],
+  ])('a %s that goes through counts %i', async (method, counted) => {
+    const before = acceptedChanges.value;
+    await request('/-/api/groups', { method });
+
+    expect(acceptedChanges.value - before).toBe(counted);
+  });
+
+  it('does not count when it is refused', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 500 })));
+    const before = acceptedChanges.value;
+    await request('/-/api/groups', { method: 'POST' }).catch(() => undefined);
+
+    expect(acceptedChanges.value).toBe(before);
+  });
+});
+
 describe('a request without a session', () => {
   async function refused(method: string, path: string, status = 401): Promise<{ error: ApiError; counted: number }> {
     vi.stubGlobal('fetch', () =>
@@ -225,7 +245,7 @@ describe('a request without a session', () => {
   it('says to sign in again, in the words of the interface, and keeps the code', async () => {
     const { error } = await refused('GET', '/-/api/groups');
 
-    expect(errorText(error, '')).toBe('Je was niet meer ingelogd. Probeer het nog eens nadat je opnieuw hebt ingelogd.');
+    expect(errorText(error, '')).toBe('Je bent niet meer ingelogd. Log opnieuw in en probeer het nog eens.');
     expect(error.problem.title).toBe('Je bent niet meer ingelogd');
     expect(error.problem.code).toBe('NEE');
   });

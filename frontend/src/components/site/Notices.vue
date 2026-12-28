@@ -4,7 +4,10 @@
  * itself in one shared region, so this list can stay where it belongs in the
  * code; no positioning needed.
  */
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+
+import { acceptedChanges } from '@/api/client';
+import { t } from '@/i18n';
 
 type Variant = 'neutral' | 'accent' | 'success' | 'warning' | 'critical';
 
@@ -15,6 +18,8 @@ interface Notice {
   detail?: string;
   /** Milliseconds; 0 leaves the notification up until it is dismissed. */
   duration: number;
+  /** Says that the member is signed out, which stops being true. */
+  signedOut: boolean;
 }
 
 /**
@@ -51,8 +56,13 @@ function notify(
   duration: number = defaultDuration(variant),
 ): void {
   nextId += 1;
-  notices.value = [...notices.value, { id: nextId, variant, text, detail, duration }];
+  const signedOut = detail === t('error.expired.again');
+  notices.value = [...notices.value, { id: nextId, variant, text, detail, duration, signedOut }];
 }
+
+watch(acceptedChanges, () => {
+  notices.value = notices.value.filter((notice) => !notice.signedOut);
+});
 
 function close(id: number): void {
   notices.value = notices.value.filter((notice) => notice.id !== id);
