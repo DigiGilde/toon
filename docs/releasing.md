@@ -370,8 +370,11 @@ pushes.
 
 ### Production and the GitHub Release
 
-`deploy.yml` tests, builds, scans and attests the image for the tag.
-Then the job `github-release` publishes the GitHub Release, after four
+`deploy.yml` builds, scans and attests the image for the tag. The tests
+do not run again when the merge queue has a green run of `deploy.yml` for
+that very commit, and neither do they on the push to `beta`. Without such a
+run they run here. The job `tested` holds the verdict, and a release waits
+for it. Then the job `github-release` publishes the GitHub Release, after four
 guards, each of which fails the job:
 
 - the tag has the CalVer form,
