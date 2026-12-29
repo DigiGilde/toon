@@ -1,1 +1,0 @@
-- The admin interface and the feedback editor follow version 0.35 of the design system. When you add a member, a screen reader now announces the suggestion you are on. The collapsible blocks on the Members and Deploy tabs have their arrow on the right and a heading that stands out more.

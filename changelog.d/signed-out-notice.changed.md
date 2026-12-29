@@ -1,1 +1,0 @@
-- When your session has ended and a change in the admin is refused, a notification says that you are no longer signed in and offers "Sign in again" in a new tab, so what you typed stays on the page.

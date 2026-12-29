@@ -3,13 +3,13 @@
   "info": {
     "title": "Toon API",
     "summary": "Publish and share static sites, with previews per pull request.",
-    "description": "\nToon publishes static sites per group and site, with a preview for every pull request.\nThis API serves two kinds of client: the admin SPA on the admin host, and the CI that runs deploys.\n\n## Authentication\n\nThere are two ways to identify yourself, and every endpoint accepts exactly one or two of them:\n\n* **Admin session** - a `Secure`/`HttpOnly`/`SameSite=Strict` cookie you get after SSO sign-in on the admin\n  host. Every session route also requires an **active** member: a new or deactivated member gets 403.\n  Mutations (POST, PUT, DELETE) additionally require the CSRF double-submit header `X-CSRF-Token`, with the\n  same value as the CSRF cookie.\n* **Bearer token** - `Authorization: Bearer <token>`, only on the two deploy endpoints, on\n  `DELETE /cli/session` and `GET /cli/whoami`, and, with a CLI token only, on creating a group or a site,\n  on linking a repository and on reading, marking and answering feedback. The token is one of two kinds:\n  * a **CI ID token** (JWT) from GitHub Actions or Forgejo Actions, whose audience is exactly the admin\n    URL of Toon (`TOON_BASE_URL`) followed by `/-/sites/` and the `id` of one site. It is valid only\n    for that site, and only while the repository of that workflow is linked to it\n    (`PUT /sites/{groupSlug}/{siteSlug}/repository`); there is no secret to keep. A link made before\n    the site id existed, of a repository linked to that one site, also takes a token whose audience is\n    the admin URL itself, until another repository is linked or a site admin requires the site id;\n  * a **CLI token** `tooncli_...` from `toon login` (see the CLI login endpoints). It acts as the member who\n    signed in, with exactly their roles.\n\n  A Bearer header on any other endpoint yields 401, even when the token is valid.\n\nAll endpoints live on the admin origin and guard where a request comes from: an `Origin` or\n`Sec-Fetch-Site` that does not belong to the admin origin yields 403. CI and the CLI send neither header\nand so pass that guard unhindered.\n\n## Authorization\n\nWho may do what depends on the group: **group members** manage the sites of their own group according to\ntheir role, and any active member may create a group. A **platform administrator** also activates and\ndeactivates members and reads the audit log. With a CI ID token what counts is the repository linked to the\nsite, the site id the workflow names, and for a live deploy the live branch.\n\n## Errors\n\nErrors are `application/problem+json` following RFC 9457: `{type, title, status, detail}`, extended with\nthe extension member `code` holding a stable, machine-readable error code (`NOT_GROUP_MEMBER`, `SLUG_EXISTS`,\n`BODY_TOO_LARGE`, ...). Each endpoint below lists the status codes it can return. Codes are the contract\nfor clients; the `detail` text is meant for people and may change.\n\n## Language\n\nThis document and the `title` and `detail` of every error come in English and in Dutch. Send\n`Accept-Language: nl` for Dutch; a client that asks for nothing gets English. For this document `?lang=nl`\nor `?lang=en` overrides the header.\n\n## Conventions\n\nFields on the wire are lowerCamelCase. Timestamps are RFC 3339 in UTC with a `Z` suffix\n(`2026-09-12T09:30:00Z`). The full version of this API is in the `API-Version` header of every response;\nthe major version is in the path (`/-/api/v1`). Requests are rate limited: exceeding the limit yields 429.\nAddresses are slugs and can change; the API knows only the current one, an old slug answers 404.\n",
+    "description": "\nToon publishes static sites per group and site, with a preview for every pull request.\nThis API serves two kinds of client: the admin SPA on the admin host, and the CI that runs deploys.\n\n## Authentication\n\nThere are two ways to identify yourself, and every endpoint accepts exactly one or two of them:\n\n* **Admin session** - a `Secure`/`HttpOnly`/`SameSite=Strict` cookie you get after SSO sign-in on the admin\n  host. Every session route also requires an **active** member: a new or deactivated member gets 403.\n  Mutations (POST, PUT, DELETE) additionally require the CSRF double-submit header `X-CSRF-Token`, with the\n  same value as the CSRF cookie.\n* **Bearer token** - `Authorization: Bearer <token>`, only on the two deploy endpoints, on\n  `DELETE /cli/session` and `GET /cli/whoami`, and, with a CLI token only, on creating a group or a site,\n  on linking a repository, on turning a site's shielding on or off, on reading, marking and answering\n  feedback and on reading and setting a site's Mattermost webhook. The token is one of two kinds:\n  * a **CI ID token** (JWT) from GitHub Actions or Forgejo Actions, whose audience is exactly the admin\n    URL of Toon (`TOON_BASE_URL`) followed by `/-/sites/` and the `id` of one site. It is valid only\n    for that site, and only while the repository of that workflow is linked to it\n    (`PUT /sites/{groupSlug}/{siteSlug}/repository`); there is no secret to keep. A link made before\n    the site id existed, of a repository linked to that one site, also takes a token whose audience is\n    the admin URL itself, until another repository is linked or a site admin requires the site id;\n  * a **CLI token** `tooncli_...` from `toon login` (see the CLI login endpoints). It acts as the member who\n    signed in, with exactly their roles.\n\n  A Bearer header on any other endpoint yields 401, even when the token is valid.\n\nAll endpoints live on the admin origin and guard where a request comes from: an `Origin` or\n`Sec-Fetch-Site` that does not belong to the admin origin yields 403. CI and the CLI send neither header\nand so pass that guard unhindered.\n\n## Authorization\n\nWho may do what depends on the group: **group members** manage the sites of their own group according to\ntheir role, and any active member may create a group. A **platform administrator** also activates and\ndeactivates members and reads the audit log. With a CI ID token what counts is the repository linked to the\nsite, the site id the workflow names, and for a live deploy the live branch.\n\n## Errors\n\nErrors are `application/problem+json` following RFC 9457: `{type, title, status, detail}`, extended with\nthe extension member `code` holding a stable, machine-readable error code (`NOT_GROUP_MEMBER`, `SLUG_EXISTS`,\n`BODY_TOO_LARGE`, ...). Each endpoint below lists the status codes it can return. Codes are the contract\nfor clients; the `detail` text is meant for people and may change.\n\n## Language\n\nThis document and the `title` and `detail` of every error come in English and in Dutch. Send\n`Accept-Language: nl` for Dutch; a client that asks for nothing gets English. For this document `?lang=nl`\nor `?lang=en` overrides the header.\n\n## Conventions\n\nFields on the wire are lowerCamelCase. Timestamps are RFC 3339 in UTC with a `Z` suffix\n(`2026-09-12T09:30:00Z`). The full version of this API is in the `API-Version` header of every response;\nthe major version is in the path (`/-/api/v1`). Requests are rate limited: exceeding the limit yields 429.\nAddresses are slugs and can change; the API knows only the current one, an old slug answers 404.\n",
     "contact": {
       "name": "Toon",
       "url": "https://github.com/DigiGilde/toon/issues",
       "email": "digigilde@rijksoverheid.nl"
     },
-    "version": "1.7.0"
+    "version": "1.8.0"
   },
   "servers": [
     {
@@ -23,7 +23,7 @@
           "Deploys"
         ],
         "summary": "Publish a bundle, live or as a preview",
-        "description": "The endpoint CI uses. Send the built site as `multipart/form-data` with the `file` field; without the `preview` field the bundle replaces the live site, with `preview` it ends up under `/{groupSlug}/{siteSlug}/_preview/{ref}/`.\n\n**Who can call this:** any of three callers. (1) A CI ID token from GitHub or Forgejo Actions (`Authorization: Bearer <JWT>`) from the repository linked to this site, whose audience is exactly Toon's admin URL followed by `/-/sites/` and the `id` of this site, or, while the link still accepts it, exactly the admin URL itself; a live deploy must then come from a `push`, `workflow_dispatch` or `schedule`, and from the live branch if one is set; a preview may come from any branch. A token bound to another site is never used here: its own repository gets 409 `SITE_MOVED` with the address of that site. (2) A CLI token from `toon login` (`Authorization: Bearer tooncli_...`): it acts as the member who signed in, with exactly their roles. (3) An admin session plus CSRF header. With (2) and (3) the member must be active and have at least the `editor` role on this site. This endpoint and the preview teardown are, together with the CLI session endpoints, the creation of a group or site, the linking of a repository and reading, marking and answering feedback, the only ones that accept a Bearer token; elsewhere that header yields 401.\n\n**Flow:** authorization comes first, only then is the body read, so a refused request costs no upload. The upload streams to disk and is unpacked against the limits below. Every deploy, whether it succeeds or is refused, ends up in the audit log.\n\n**Site root:** enclosing directories are repeatedly unwrapped while the root directory contains exactly one directory and nothing else, so an archive with only `mysite/dist/index.html` simply lands on the site root. Operating system metadata does not count and is not published either: the `__MACOSX` directory, `.DS_Store` and the AppleDouble files that start with `._`. A zip you make with a right-click in Finder therefore just works. After that there must be an `index.html` in the root directory; otherwise the response is 422 `NO_INDEX`, with the index paths found in `indexCandidates`. If the site is in a directory next to other things (a zipped project directory), send that directory as the `basePath` field: this confirms one of the suggestions. Toon never picks one of several candidates itself, because it would silently leave out files you thought you were publishing. The `basePath` is relative to the root directory after unwrapping, but a path that includes the unwrapped prefix works too, and a fixed value keeps working if unwrapping has already taken that directory away.\n\n**Limits** (configurable; these are the defaults): the request body is at most 100 MB (`TOON_INGEST_MAX_BODY`), a single unpacked file 50 MB (`TOON_INGEST_MAX_FILE`), the entire unpacked site 200 MB (`TOON_INGEST_MAX_TOTAL`), with at most 1000 entries (`TOON_INGEST_MAX_FILES`) and 10 levels of directory depth (`TOON_INGEST_MAX_DEPTH`). These apply to what is published: what falls outside the `basePath` does not count. The archive as a whole may contain at most fifty times as many entries, and for a `.tar.gz` the unpacked size of all members counts, including the unpublished ones: a tar has no index, so getting to the next header means decompressing everything in between. The limits are enforced during unpacking and the headers are checked against the same limits beforehand, so a zip or tar bomb does not get past either.\n\n**Example** (`$TOON_TOKEN` is a CI ID token or a CLI token):\n\n```\ncurl --fail --silent --show-error \\\n  --header \"Authorization: Bearer $TOON_TOKEN\" \\\n  --form file=@dist.zip \\\n  --form preview=pr-42 \\\n  \"$TOON_ADMIN_URL/-/api/v1/sites/aurora/docs/deploys\"\n```\n\nResponse: `201` with `{\"versionId\": \"...\"}`. Omit `--form preview=...` for a live deploy.",
+        "description": "The endpoint CI uses. Send the built site as `multipart/form-data` with the `file` field; without the `preview` field the bundle replaces the live site, with `preview` it ends up under `/{groupSlug}/{siteSlug}/_preview/{ref}/`.\n\n**Who can call this:** any of three callers. (1) A CI ID token from GitHub or Forgejo Actions (`Authorization: Bearer <JWT>`) from the repository linked to this site, whose audience is exactly Toon's admin URL followed by `/-/sites/` and the `id` of this site, or, while the link still accepts it, exactly the admin URL itself; a live deploy must then come from a `push`, `workflow_dispatch` or `schedule`, and from the live branch if one is set; a preview may come from any branch. A token bound to another site is never used here: its own repository gets 409 `SITE_MOVED` with the address of that site. (2) A CLI token from `toon login` (`Authorization: Bearer tooncli_...`): it acts as the member who signed in, with exactly their roles. (3) An admin session plus CSRF header. With (2) and (3) the member must be active and have at least the `editor` role on this site. This endpoint and the preview teardown are, together with the CLI session endpoints, the creation of a group or site, the linking of a repository, turning a site's shielding on or off, reading, marking and answering feedback, and reading and setting a site's Mattermost webhook, the only ones that accept a Bearer token; elsewhere that header yields 401.\n\n**Flow:** authorization comes first, only then is the body read, so a refused request costs no upload. The upload streams to disk and is unpacked against the limits below. Every deploy, whether it succeeds or is refused, ends up in the audit log.\n\n**Site root:** enclosing directories are repeatedly unwrapped while the root directory contains exactly one directory and nothing else, so an archive with only `mysite/dist/index.html` simply lands on the site root. Operating system metadata does not count and is not published either: the `__MACOSX` directory, `.DS_Store` and the AppleDouble files that start with `._`. A zip you make with a right-click in Finder therefore just works. After that there must be an `index.html` in the root directory; otherwise the response is 422 `NO_INDEX`, with the index paths found in `indexCandidates`. If the site is in a directory next to other things (a zipped project directory), send that directory as the `basePath` field: this confirms one of the suggestions. Toon never picks one of several candidates itself, because it would silently leave out files you thought you were publishing. The `basePath` is relative to the root directory after unwrapping, but a path that includes the unwrapped prefix works too, and a fixed value keeps working if unwrapping has already taken that directory away.\n\n**Limits** (configurable; these are the defaults): the request body is at most 100 MB (`TOON_INGEST_MAX_BODY`), a single unpacked file 50 MB (`TOON_INGEST_MAX_FILE`), the entire unpacked site 200 MB (`TOON_INGEST_MAX_TOTAL`), with at most 1000 entries (`TOON_INGEST_MAX_FILES`) and 10 levels of directory depth (`TOON_INGEST_MAX_DEPTH`). These apply to what is published: what falls outside the `basePath` does not count. The archive as a whole may contain at most fifty times as many entries, and for a `.tar.gz` the unpacked size of all members counts, including the unpublished ones: a tar has no index, so getting to the next header means decompressing everything in between. The limits are enforced during unpacking and the headers are checked against the same limits beforehand, so a zip or tar bomb does not get past either.\n\n**Example** (`$TOON_TOKEN` is a CI ID token or a CLI token):\n\n```\ncurl --fail --silent --show-error \\\n  --header \"Authorization: Bearer $TOON_TOKEN\" \\\n  --form file=@dist.zip \\\n  --form preview=pr-42 \\\n  \"$TOON_ADMIN_URL/-/api/v1/sites/aurora/docs/deploys\"\n```\n\nResponse: `201` with `{\"versionId\": \"...\"}`. Omit `--form preview=...` for a live deploy.",
         "operationId": "deploy___api_v1_sites__group_slug___site_slug__deploys_post",
         "parameters": [
           {
@@ -93,7 +93,7 @@
             }
           },
           "403": {
-            "description": "Forbidden. With a CI token: the repository is not linked to this site (`CI_REPOSITORY_NOT_TRUSTED`), the token names no site id while the link of this site requires one (`CI_SITE_ID_REQUIRED`), or a live deploy does not come from `push`, `workflow_dispatch` or `schedule`, or not from the live branch (`CI_BRANCH_NOT_ALLOWED`). With a CLI token or session: the member does not have at least the `editor` role on this site (`INSUFFICIENT_ROLE`) or is not active (`MEMBER_NOT_ACTIVE`); with a session also: the CSRF header is missing or wrong (`CSRF_INVALID`). A request from an origin other than the admin host is refused as well; CI and the CLI send no `Origin` and pass that check.",
+            "description": "Forbidden. With a CI token: the repository is not linked to a site at this address (`CI_REPOSITORY_NOT_TRUSTED`), the token names no site id while the link of this site requires one (`CI_SITE_ID_REQUIRED`), or a live deploy does not come from `push`, `workflow_dispatch` or `schedule`, or not from the live branch (`CI_BRANCH_NOT_ALLOWED`). With a CLI token or session: the member does not have at least the `editor` role on this site (`INSUFFICIENT_ROLE`) or is not active (`MEMBER_NOT_ACTIVE`); with a session also: the CSRF header is missing or wrong (`CSRF_INVALID`). A request from an origin other than the admin host is refused as well; CI and the CLI send no `Origin` and pass that check.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -110,7 +110,7 @@
             }
           },
           "404": {
-            "description": "Not found. Unknown group or unknown site (`UNKNOWN_SITE`).",
+            "description": "Not found. Unknown group or unknown site (`UNKNOWN_SITE`). A CI token gets the 403 instead.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -324,7 +324,7 @@
             }
           },
           "403": {
-            "description": "Forbidden. With a CI token: the repository is not linked to this site (`CI_REPOSITORY_NOT_TRUSTED`), the token names no site id while the link of this site requires one (`CI_SITE_ID_REQUIRED`), or a live deploy does not come from `push`, `workflow_dispatch` or `schedule`, or not from the live branch (`CI_BRANCH_NOT_ALLOWED`). With a CLI token or session: the member does not have at least the `editor` role on this site (`INSUFFICIENT_ROLE`) or is not active (`MEMBER_NOT_ACTIVE`); with a session also: the CSRF header is missing or wrong (`CSRF_INVALID`). A request from an origin other than the admin host is refused as well; CI and the CLI send no `Origin` and pass that check.",
+            "description": "Forbidden. With a CI token: the repository is not linked to a site at this address (`CI_REPOSITORY_NOT_TRUSTED`), the token names no site id while the link of this site requires one (`CI_SITE_ID_REQUIRED`), or a live deploy does not come from `push`, `workflow_dispatch` or `schedule`, or not from the live branch (`CI_BRANCH_NOT_ALLOWED`). With a CLI token or session: the member does not have at least the `editor` role on this site (`INSUFFICIENT_ROLE`) or is not active (`MEMBER_NOT_ACTIVE`); with a session also: the CSRF header is missing or wrong (`CSRF_INVALID`). A request from an origin other than the admin host is refused as well; CI and the CLI send no `Origin` and pass that check.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -341,7 +341,7 @@
             }
           },
           "404": {
-            "description": "Not found. Unknown group or unknown site (`UNKNOWN_SITE`).",
+            "description": "Not found. Unknown group or unknown site (`UNKNOWN_SITE`). A CI token gets the 403 instead.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -435,6 +435,155 @@
         ]
       }
     },
+    "/-/api/v1/sites/{group_slug}/{site_slug}/feedback-counts": {
+      "get": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Open feedback in numbers, for CI",
+        "description": "How much feedback on this site still waits for the site team: the items with status `new` and `seen`, on the live site and per preview. Numbers alone, so a workflow can put them in an issue of a public repository: no text, page, submitter or time is in the answer. Reading the feedback itself takes a role on the site.\n\n**Who can call this:** only a CI ID token from GitHub or Forgejo Actions (`Authorization: Bearer <JWT>`) from the repository linked to this site, from any event and any branch, with the same audience as for a deploy. A CLI token and an admin session are refused: a member reads the counts with the feedback itself, at `GET /sites/{groupSlug}/{siteSlug}/feedback`.",
+        "operationId": "feedback_counts___api_v1_sites__group_slug___site_slug__feedback_counts_get",
+        "parameters": [
+          {
+            "name": "group_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Slug"
+            },
+            "description": "Slug of the group; the first path segment of every site URL."
+          },
+          {
+            "name": "site_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Site Slug"
+            },
+            "description": "Slug of the site within that group."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How many items are open on the live site and per preview.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackOpenCounts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. No bearer token was sent (`NO_AUTHENTICATION`), it is not a CI ID token (`TOKEN_INVALID`), or the CI token is refused: it does not come from GitHub or a configured Forgejo (`CI_ISSUER_UNKNOWN`), the signature is invalid or the token is expired, not yet valid or used before (`CI_TOKEN_INVALID`), or its audience is wrong or names a site that the token's repository is not linked to, whatever the address (`CI_AUDIENCE_MISMATCH`). The response then carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_AUTHENTICATION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The repository is not linked to a site at this address (`CI_REPOSITORY_NOT_TRUSTED`), or the token names no site id while the link of this site requires one (`CI_SITE_ID_REQUIRED`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "CI_REPOSITORY_NOT_TRUSTED"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. The token is bound to a site that is not at this address, and the token's repository is linked to that site (`SITE_MOVED`). The `detail` names the current address of that site.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "This clashes with the current state.",
+                  "code": "SITE_MOVED"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget is used up; try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable. The CI provider cannot be reached to fetch the keys or to check the repository (`CI_PROVIDER_UNREACHABLE`); try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unavailable",
+                  "status": 503,
+                  "detail": "Something went wrong.",
+                  "code": "CI_PROVIDER_UNREACHABLE"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. A field in the path or in the body does not have the shape the schema prescribes; `detail` names the fields.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "slug: String should match pattern '^[a-z0-9-]+$'"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          }
+        ]
+      }
+    },
     "/-/api/v1/cli/device-authorizations": {
       "post": {
         "tags": [
@@ -516,7 +665,7 @@
           "CLI login"
         ],
         "summary": "Fetch or refresh tokens",
-        "description": "With `grantType` `device_code`: the CLI asks whether the member has approved yet. Until then, the response is 400 `AUTHORIZATION_PENDING`; polling faster than `interval` returns `SLOW_DOWN`, and the CLI must then wait five seconds longer between polls. After approval the tokens are returned once; after that the device code is spent.\n\nWith `grantType` `refresh_token`: a new access token and a new refresh token. The old refresh token is invalid afterwards. If the refresh token that was just replaced is presented again within ten seconds (two refreshes at the same time), the response is `INVALID_GRANT` and the session remains valid. If a used refresh token is presented after that window, or an older one is presented, two parties hold the same session: Toon revokes the entire CLI session and writes `cli_refresh_reuse` to the audit log. A CLI session expires 30 days after the last refresh and in any case 90 days after sign-in.\n\n**Who can call this:** anyone with a valid device code or refresh token; there is no other authentication.",
+        "description": "With `grantType` `device_code`: the CLI asks whether the member has approved yet. Until then, the response is 400 `AUTHORIZATION_PENDING`; polling faster than `interval` returns `SLOW_DOWN`, and the CLI must then wait five seconds longer between polls. After approval the tokens are returned once; after that the device code is spent.\n\nWith `grantType` `refresh_token`: a new access token and a new refresh token. The old refresh token is invalid afterwards. If the refresh token that was just replaced is presented again within ten seconds (two refreshes at the same time), the response is `INVALID_GRANT` and the session remains valid. If a used refresh token is presented after that window, or an older one is presented, two parties hold the same session: Toon revokes the entire CLI session and writes `cli_refresh_reuse` to the audit log. A CLI session expires twelve hours after `toon login`. A refresh does not extend it.\n\n**Who can call this:** anyone with a valid device code or refresh token; there is no other authentication.",
         "operationId": "tokens___api_v1_cli_tokens_post",
         "requestBody": {
           "content": {
@@ -638,7 +787,7 @@
           "CLI login"
         ],
         "summary": "Show the signed-in CLI member",
-        "description": "The member on whose behalf the CLI acts (`toon whoami`), and when the CLI session expires if it is not refreshed. The member must still be active, as with every deploy.\n\n**Who can call this:** the holder of a valid CLI access token (`Authorization: Bearer tooncli_...`).",
+        "description": "The member on whose behalf the CLI acts (`toon whoami`), and when the CLI session expires. The member must still be active, as with every deploy.\n\n**Who can call this:** the holder of a valid CLI access token (`Authorization: Bearer tooncli_...`).",
         "operationId": "whoami___api_v1_cli_whoami_get",
         "responses": {
           "200": {
@@ -2651,7 +2800,7 @@
           "Sites"
         ],
         "summary": "Turn isolation from other sites on or off",
-        "description": "All sites share one hostname. When this isolation is on, the default, the content is served with a CSP sandbox without `allow-same-origin`: the page gets an opaque origin and cannot read any other site on that hostname, receives no cookies and cannot store anything in the browser. Its own styles, scripts, images and fonts load as usual. Turning it off is needed for a site that uses `localStorage`, `sessionStorage` or a cookie, and puts that site back on the origin it shares with all other sites. The change applies immediately to every subsequent request for the content, for the live site, previews and version views.\n\n**Who can call this:** effective site role `admin`, with a valid CSRF header.",
+        "description": "All sites share one hostname. When this isolation is on, the default, the content is served with a CSP sandbox without `allow-same-origin`: the page gets an opaque origin and cannot read any other site on that hostname, receives no cookies and cannot store anything in the browser. A public site loads its own files as usual. Any other site cannot load its own web fonts and module scripts, or `fetch` its own files. Turning it off is needed for a site that uses those, `localStorage`, `sessionStorage` or a cookie, and puts that site back on the origin it shares with every other site without the isolation. The change applies immediately to every subsequent request for the content, for the live site, previews and version views.\n\nAlso allowed with the CLI token from `toon login` (`toon site shielding`), then without a CSRF header. A CI ID token changes nothing.\n\n**Who can call this:** effective site role `admin`, with a valid CSRF header or the CLI token.",
         "operationId": "set_sandbox___api_v1_sites__group_slug___site_slug__sandbox_put",
         "parameters": [
           {
@@ -2697,7 +2846,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).",
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`). With a Bearer header: it is not a CLI token from `toon login`, or it is invalid, revoked or expired (`TOKEN_INVALID`); the response then carries `WWW-Authenticate: Bearer`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2714,7 +2863,7 @@
             }
           },
           "403": {
-            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The `X-CSRF-Token` header is missing or does not match the CSRF cookie (`CSRF_INVALID`). The member's role on this site is insufficient for this action (`INSUFFICIENT_ROLE`).",
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The `X-CSRF-Token` header is missing or does not match the CSRF cookie (`CSRF_INVALID`). With a CLI token: the member is not (or no longer) active (`MEMBER_NOT_ACTIVE`). The member's role on this site is insufficient for this action (`INSUFFICIENT_ROLE`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2798,6 +2947,9 @@
           }
         },
         "security": [
+          {
+            "bearerToken": []
+          },
           {
             "adminSession": []
           }
@@ -8150,6 +8302,138 @@
         ]
       }
     },
+    "/-/api/v1/sites/{group_slug}/{site_slug}/shielding": {
+      "get": {
+        "tags": [
+          "Versions"
+        ],
+        "summary": "What the shielding refuses of the live version",
+        "description": "On a site that is shielded from other sites and not public, the browser refuses the module scripts and web fonts of the site itself. This says whether the live version uses them, so an admin can decide to turn the shielding off or make the site public. Found in the HTML and CSS, so a script that needs browser storage is not reported.\n\n**Who can call this:** effective site role `reader` or higher.",
+        "operationId": "site_shielding___api_v1_sites__group_slug___site_slug__shielding_get",
+        "parameters": [
+          {
+            "name": "group_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Slug"
+            },
+            "description": "Slug of the group; the first path segment of every site URL."
+          },
+          {
+            "name": "site_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Site Slug"
+            },
+            "description": "Slug of the site within that group."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The kinds of files that do not load.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteShieldingOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The member's role on this site is insufficient for this action (`INSUFFICIENT_ROLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. Unknown group (`UNKNOWN_GROUP`) or unknown site (`UNKNOWN_SITE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "This does not exist, or you may not see it.",
+                  "code": "UNKNOWN_GROUP"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. A field in the path or in the body does not have the shape the schema prescribes; `detail` names the fields.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "slug: String should match pattern '^[a-z0-9-]+$'"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ]
+      }
+    },
     "/-/api/v1/sites/{group_slug}/{site_slug}/storage": {
       "get": {
         "tags": [
@@ -9851,6 +10135,1871 @@
           }
         ]
       }
+    },
+    "/-/api/v1/me/feedback-email": {
+      "get": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "My email choice for new feedback, on my profile",
+        "description": "The widest level of the member's own choice: email about new feedback on every site they may read, unless a group or a site says otherwise.\n\nA member gets email about new feedback on a site when the narrowest level they set says so: the site, else its group, else their profile. Nothing set anywhere is no email. Toon decides when it sends: the member must still be active, still have a role on the site, and have an e-mail address their identity provider verified. An email names the site, the page, the kind, the time and whether a screenshot came with it, and links to the item; it never holds the comment or who sent it.\n\n**Who can call this:** any active member, for themselves.",
+        "operationId": "my_feedback_email___api_v1_me_feedback_email_get",
+        "responses": {
+          "200": {
+            "description": "The choice on the profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackEmailSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later."
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Set my email choice for new feedback, on my profile",
+        "description": "Sets the widest level of the member's own choice.\n\nA member gets email about new feedback on a site when the narrowest level they set says so: the site, else its group, else their profile. Nothing set anywhere is no email. Toon decides when it sends: the member must still be active, still have a role on the site, and have an e-mail address their identity provider verified. An email names the site, the page, the kind, the time and whether a screenshot came with it, and links to the item; it never holds the comment or who sent it.\n\n**Who can call this:** any active member, for themselves, with a valid CSRF header.",
+        "operationId": "set_my_feedback_email___api_v1_me_feedback_email_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The choice on the profile, as stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackEmailSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The `X-CSRF-Token` header is missing or does not match the CSRF cookie (`CSRF_INVALID`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. This installation sends no email about new feedback (`FEEDBACK_EMAIL_UNAVAILABLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "This clashes with the current state.",
+                  "code": "FEEDBACK_EMAIL_UNAVAILABLE"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. A field in the path or in the body does not have the shape the schema prescribes; `detail` names the fields.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "slug: String should match pattern '^[a-z0-9-]+$'"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ]
+      }
+    },
+    "/-/api/v1/groups/{group_slug}/feedback-email": {
+      "get": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "My email choice for new feedback, on a group",
+        "description": "The member's own choice for every site of this group where they set nothing on the site itself.\n\nA member gets email about new feedback on a site when the narrowest level they set says so: the site, else its group, else their profile. Nothing set anywhere is no email. Toon decides when it sends: the member must still be active, still have a role on the site, and have an e-mail address their identity provider verified. An email names the site, the page, the kind, the time and whether a screenshot came with it, and links to the item; it never holds the comment or who sent it.\n\n**Who can call this:** any active member with a role in the group.",
+        "operationId": "group_feedback_email___api_v1_groups__group_slug__feedback_email_get",
+        "parameters": [
+          {
+            "name": "group_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Slug"
+            },
+            "description": "Slug of the group; the first path segment of every site URL."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The choice on this group, and what applies.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackEmailSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The member's role in this group is insufficient for this action (`INSUFFICIENT_ROLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. Unknown group (`UNKNOWN_GROUP`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "This does not exist, or you may not see it.",
+                  "code": "UNKNOWN_GROUP"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. A field in the path or in the body does not have the shape the schema prescribes; `detail` names the fields.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "slug: String should match pattern '^[a-z0-9-]+$'"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Set my email choice for new feedback, on a group",
+        "description": "Sets or clears the member's own choice for the sites of this group.\n\nA member gets email about new feedback on a site when the narrowest level they set says so: the site, else its group, else their profile. Nothing set anywhere is no email. Toon decides when it sends: the member must still be active, still have a role on the site, and have an e-mail address their identity provider verified. An email names the site, the page, the kind, the time and whether a screenshot came with it, and links to the item; it never holds the comment or who sent it.\n\n**Who can call this:** any active member with a role in the group, for themselves, with a valid CSRF header.",
+        "operationId": "set_group_feedback_email___api_v1_groups__group_slug__feedback_email_put",
+        "parameters": [
+          {
+            "name": "group_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Slug"
+            },
+            "description": "Slug of the group; the first path segment of every site URL."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The choice on this group, as stored, and what applies.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackEmailSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The `X-CSRF-Token` header is missing or does not match the CSRF cookie (`CSRF_INVALID`). The member's role in this group is insufficient for this action (`INSUFFICIENT_ROLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. Unknown group (`UNKNOWN_GROUP`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "This does not exist, or you may not see it.",
+                  "code": "UNKNOWN_GROUP"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. This installation sends no email about new feedback (`FEEDBACK_EMAIL_UNAVAILABLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "This clashes with the current state.",
+                  "code": "FEEDBACK_EMAIL_UNAVAILABLE"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. A field in the path or in the body does not have the shape the schema prescribes; `detail` names the fields.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "slug: String should match pattern '^[a-z0-9-]+$'"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ]
+      }
+    },
+    "/-/api/v1/sites/{group_slug}/{site_slug}/feedback-email": {
+      "get": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "My email choice for new feedback, on a site",
+        "description": "The member's own choice for this one site, which beats the group and the profile.\n\nA member gets email about new feedback on a site when the narrowest level they set says so: the site, else its group, else their profile. Nothing set anywhere is no email. Toon decides when it sends: the member must still be active, still have a role on the site, and have an e-mail address their identity provider verified. An email names the site, the page, the kind, the time and whether a screenshot came with it, and links to the item; it never holds the comment or who sent it.\n\n**Who can call this:** any active member who may read the site's feedback: effective site role `reader` or more.",
+        "operationId": "site_feedback_email___api_v1_sites__group_slug___site_slug__feedback_email_get",
+        "parameters": [
+          {
+            "name": "group_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Slug"
+            },
+            "description": "Slug of the group; the first path segment of every site URL."
+          },
+          {
+            "name": "site_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Site Slug"
+            },
+            "description": "Slug of the site within that group."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The choice on this site, and what applies.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackEmailSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The member's role on this site is insufficient for this action (`INSUFFICIENT_ROLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. Unknown group (`UNKNOWN_GROUP`) or unknown site (`UNKNOWN_SITE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "This does not exist, or you may not see it.",
+                  "code": "UNKNOWN_GROUP"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. A field in the path or in the body does not have the shape the schema prescribes; `detail` names the fields.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "slug: String should match pattern '^[a-z0-9-]+$'"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Set my email choice for new feedback, on a site",
+        "description": "Sets or clears the member's own choice for this one site.\n\nA member gets email about new feedback on a site when the narrowest level they set says so: the site, else its group, else their profile. Nothing set anywhere is no email. Toon decides when it sends: the member must still be active, still have a role on the site, and have an e-mail address their identity provider verified. An email names the site, the page, the kind, the time and whether a screenshot came with it, and links to the item; it never holds the comment or who sent it.\n\n**Who can call this:** any active member who may read the site's feedback (effective site role `reader` or more), for themselves, with a valid CSRF header.",
+        "operationId": "set_site_feedback_email___api_v1_sites__group_slug___site_slug__feedback_email_put",
+        "parameters": [
+          {
+            "name": "group_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Slug"
+            },
+            "description": "Slug of the group; the first path segment of every site URL."
+          },
+          {
+            "name": "site_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Site Slug"
+            },
+            "description": "Slug of the site within that group."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The choice on this site, as stored, and what applies.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackEmailSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The `X-CSRF-Token` header is missing or does not match the CSRF cookie (`CSRF_INVALID`). The member's role on this site is insufficient for this action (`INSUFFICIENT_ROLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. Unknown group (`UNKNOWN_GROUP`) or unknown site (`UNKNOWN_SITE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "This does not exist, or you may not see it.",
+                  "code": "UNKNOWN_GROUP"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. This installation sends no email about new feedback (`FEEDBACK_EMAIL_UNAVAILABLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "This clashes with the current state.",
+                  "code": "FEEDBACK_EMAIL_UNAVAILABLE"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. A field in the path or in the body does not have the shape the schema prescribes; `detail` names the fields.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "slug: String should match pattern '^[a-z0-9-]+$'"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ]
+      }
+    },
+    "/-/api/v1/groups/{group_slug}/feedback-webhook": {
+      "get": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "The Mattermost webhook of a group",
+        "description": "Toon posts new feedback of a site to its own webhook, else to its group's. This says whether the group has one, on which host and in which language. The URL itself is never returned.\n\nA post names the kind, the page and the live site or the preview of each new item, and links to it in Toon. It never holds the comment or who sent it.\n\n**Who can call this:** group role `admin`.",
+        "operationId": "group_feedback_webhook___api_v1_groups__group_slug__feedback_webhook_get",
+        "parameters": [
+          {
+            "name": "group_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Slug"
+            },
+            "description": "Slug of the group; the first path segment of every site URL."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether the group has one, and on which host. Never the URL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackWebhookOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The member's role in this group is insufficient for this action (`INSUFFICIENT_ROLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. Unknown group (`UNKNOWN_GROUP`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "This does not exist, or you may not see it.",
+                  "code": "UNKNOWN_GROUP"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. A field in the path or in the body does not have the shape the schema prescribes; `detail` names the fields.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "slug: String should match pattern '^[a-z0-9-]+$'"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Set the Mattermost webhook of a group",
+        "description": "Sets or replaces the incoming webhook every site of this group without one of its own posts new feedback to. Toon checks the URL against the hosts the operator allows, now and before every post.\n\nA post names the kind, the page and the live site or the preview of each new item, and links to it in Toon. It never holds the comment or who sent it.\n\n**Who can call this:** group role `admin`, with a valid CSRF header.",
+        "operationId": "set_group_feedback_webhook___api_v1_groups__group_slug__feedback_webhook_put",
+        "parameters": [
+          {
+            "name": "group_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Slug"
+            },
+            "description": "Slug of the group; the first path segment of every site URL."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupWebhookBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The group's webhook as stored, without the URL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackWebhookOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The `X-CSRF-Token` header is missing or does not match the CSRF cookie (`CSRF_INVALID`). The member's role in this group is insufficient for this action (`INSUFFICIENT_ROLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. Unknown group (`UNKNOWN_GROUP`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "This does not exist, or you may not see it.",
+                  "code": "UNKNOWN_GROUP"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. This installation allows no Mattermost webhooks (`WEBHOOKS_UNAVAILABLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "This clashes with the current state.",
+                  "code": "WEBHOOKS_UNAVAILABLE"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. The URL is refused (`WEBHOOK_URL_INVALID`): it is not `https`, holds a user name or password, names an IP address, has a port the operator does not allow, is longer than 2048 characters, or is not the URL of an incoming webhook; or its host is not one the operator allows (`WEBHOOK_HOST_NOT_ALLOWED`). The answer never repeats the URL.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "The input is not right.",
+                  "code": "WEBHOOK_URL_INVALID"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later."
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Remove the Mattermost webhook of a group",
+        "description": "Toon stops posting to the group's webhook; a site with a webhook of its own goes on posting there. What is already in the channel stays. Removing a webhook that is not there changes nothing.\n\n**Who can call this:** group role `admin`, with a valid CSRF header.",
+        "operationId": "remove_group_feedback_webhook___api_v1_groups__group_slug__feedback_webhook_delete",
+        "parameters": [
+          {
+            "name": "group_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Slug"
+            },
+            "description": "Slug of the group; the first path segment of every site URL."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The group has no webhook. No content is returned."
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The `X-CSRF-Token` header is missing or does not match the CSRF cookie (`CSRF_INVALID`). The member's role in this group is insufficient for this action (`INSUFFICIENT_ROLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. Unknown group (`UNKNOWN_GROUP`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "This does not exist, or you may not see it.",
+                  "code": "UNKNOWN_GROUP"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. A field in the path or in the body does not have the shape the schema prescribes; `detail` names the fields.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "slug: String should match pattern '^[a-z0-9-]+$'"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ]
+      }
+    },
+    "/-/api/v1/groups/{group_slug}/feedback-webhook/test": {
+      "post": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Send a test message to the Mattermost webhook of a group",
+        "description": "Posts one message that says it is a test and names the group, and waits for Mattermost, so whoever set the webhook knows at once whether it works.\n\nThe message is in the language of the webhook. A member can send 3 a minute, over all groups and sites together. The answer never repeats the URL.\n\n**Who can call this:** group role `admin`, with a valid CSRF header.",
+        "operationId": "test_group_feedback_webhook___api_v1_groups__group_slug__feedback_webhook_test_post",
+        "parameters": [
+          {
+            "name": "group_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Slug"
+            },
+            "description": "Slug of the group; the first path segment of every site URL."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Mattermost accepted the message. No content is returned."
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The `X-CSRF-Token` header is missing or does not match the CSRF cookie (`CSRF_INVALID`). The member's role in this group is insufficient for this action (`INSUFFICIENT_ROLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. Unknown group (`UNKNOWN_GROUP`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "This does not exist, or you may not see it.",
+                  "code": "UNKNOWN_GROUP"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. There is no webhook here (`WEBHOOK_NOT_SET`), Mattermost refused the message, for example because the webhook or its channel is gone (`WEBHOOK_REFUSED`), or the operator no longer allows any webhook (`WEBHOOKS_UNAVAILABLE`) or this one (`WEBHOOK_HOST_NOT_ALLOWED`, `WEBHOOK_URL_INVALID`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "This clashes with the current state.",
+                  "code": "WEBHOOK_NOT_SET"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later. This member sent 3 test messages in the past minute (`TOO_MANY_REQUESTS`); the `Retry-After` header says after how many seconds it is allowed again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later.",
+                  "code": "TOO_MANY_REQUESTS"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable. Toon could not reach Mattermost, or Mattermost had an error of its own (`WEBHOOK_UNREACHABLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unavailable",
+                  "status": 503,
+                  "detail": "Something went wrong.",
+                  "code": "WEBHOOK_UNREACHABLE"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. A field in the path or in the body does not have the shape the schema prescribes; `detail` names the fields.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "slug: String should match pattern '^[a-z0-9-]+$'"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ]
+      }
+    },
+    "/-/api/v1/sites/{group_slug}/{site_slug}/feedback-webhook": {
+      "get": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "The Mattermost webhook of a site",
+        "description": "Toon posts new feedback of this site to its own webhook, else to its group's. This says whether the site has one and whether the group has one, with their hosts. The URL itself is never returned.\n\nA post names the kind, the page and the live site or the preview of each new item, and links to it in Toon. It never holds the comment or who sent it.\n\nAlso allowed with the CLI token from `toon login` (`Authorization: Bearer tooncli_...`), with exactly the same role check and without a CSRF header. A CI ID token is not allowed.\n\n**Who can call this:** effective site role `admin`, with an admin session or the CLI token.",
+        "operationId": "site_feedback_webhook___api_v1_sites__group_slug___site_slug__feedback_webhook_get",
+        "parameters": [
+          {
+            "name": "group_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Slug"
+            },
+            "description": "Slug of the group; the first path segment of every site URL."
+          },
+          {
+            "name": "site_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Site Slug"
+            },
+            "description": "Slug of the site within that group."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether the site and its group have one, and on which host. Never the URL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackWebhookOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`). With a Bearer header: it is not a CLI token from `toon login`, or it is invalid, revoked or expired (`TOKEN_INVALID`); the response then carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). With a CLI token: the member is not (or no longer) active (`MEMBER_NOT_ACTIVE`). The member's role on this site is insufficient for this action (`INSUFFICIENT_ROLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. Unknown group (`UNKNOWN_GROUP`) or unknown site (`UNKNOWN_SITE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "This does not exist, or you may not see it.",
+                  "code": "UNKNOWN_GROUP"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. A field in the path or in the body does not have the shape the schema prescribes; `detail` names the fields.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "slug: String should match pattern '^[a-z0-9-]+$'"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "adminSession": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Set the Mattermost webhook of a site",
+        "description": "Sets or replaces the incoming webhook this site posts new feedback to, instead of its group's. Toon checks the URL against the hosts the operator allows, now and before every post.\n\nA post names the kind, the page and the live site or the preview of each new item, and links to it in Toon. It never holds the comment or who sent it.\n\nAlso allowed with the CLI token from `toon login` (`Authorization: Bearer tooncli_...`), with exactly the same role check and without a CSRF header. A CI ID token is not allowed.\n\n**Who can call this:** effective site role `admin`, with a valid CSRF header or the CLI token.",
+        "operationId": "set_site_feedback_webhook___api_v1_sites__group_slug___site_slug__feedback_webhook_put",
+        "parameters": [
+          {
+            "name": "group_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Slug"
+            },
+            "description": "Slug of the group; the first path segment of every site URL."
+          },
+          {
+            "name": "site_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Site Slug"
+            },
+            "description": "Slug of the site within that group."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The site's webhook as stored, without the URL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackWebhookOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`). With a Bearer header: it is not a CLI token from `toon login`, or it is invalid, revoked or expired (`TOKEN_INVALID`); the response then carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The `X-CSRF-Token` header is missing or does not match the CSRF cookie (`CSRF_INVALID`). With a CLI token: the member is not (or no longer) active (`MEMBER_NOT_ACTIVE`). The member's role on this site is insufficient for this action (`INSUFFICIENT_ROLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. Unknown group (`UNKNOWN_GROUP`) or unknown site (`UNKNOWN_SITE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "This does not exist, or you may not see it.",
+                  "code": "UNKNOWN_GROUP"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. This installation allows no Mattermost webhooks (`WEBHOOKS_UNAVAILABLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "This clashes with the current state.",
+                  "code": "WEBHOOKS_UNAVAILABLE"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. The URL is refused (`WEBHOOK_URL_INVALID`): it is not `https`, holds a user name or password, names an IP address, has a port the operator does not allow, is longer than 2048 characters, or is not the URL of an incoming webhook; or its host is not one the operator allows (`WEBHOOK_HOST_NOT_ALLOWED`). The answer never repeats the URL.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "The input is not right.",
+                  "code": "WEBHOOK_URL_INVALID"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later."
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "adminSession": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Remove the Mattermost webhook of a site",
+        "description": "Toon stops posting to the site's own webhook and posts to its group's instead, if the group has one. What is already in the channel stays. Removing a webhook that is not there changes nothing.\n\n**Who can call this:** effective site role `admin`, with a valid CSRF header.",
+        "operationId": "remove_site_feedback_webhook___api_v1_sites__group_slug___site_slug__feedback_webhook_delete",
+        "parameters": [
+          {
+            "name": "group_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Slug"
+            },
+            "description": "Slug of the group; the first path segment of every site URL."
+          },
+          {
+            "name": "site_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Site Slug"
+            },
+            "description": "Slug of the site within that group."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The site has no webhook of its own. No content is returned."
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The `X-CSRF-Token` header is missing or does not match the CSRF cookie (`CSRF_INVALID`). The member's role on this site is insufficient for this action (`INSUFFICIENT_ROLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. Unknown group (`UNKNOWN_GROUP`) or unknown site (`UNKNOWN_SITE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "This does not exist, or you may not see it.",
+                  "code": "UNKNOWN_GROUP"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. A field in the path or in the body does not have the shape the schema prescribes; `detail` names the fields.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "slug: String should match pattern '^[a-z0-9-]+$'"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ]
+      }
+    },
+    "/-/api/v1/sites/{group_slug}/{site_slug}/feedback-webhook/test": {
+      "post": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Send a test message to the Mattermost webhook of a site",
+        "description": "Posts one message that says it is a test and names the site, and waits for Mattermost, so whoever set the webhook knows at once whether it works. Only the site's own webhook, never its group's.\n\nThe message is in the language of the webhook. A member can send 3 a minute, over all groups and sites together. The answer never repeats the URL.\n\n**Who can call this:** effective site role `admin`, with a valid CSRF header.",
+        "operationId": "test_site_feedback_webhook___api_v1_sites__group_slug___site_slug__feedback_webhook_test_post",
+        "parameters": [
+          {
+            "name": "group_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Slug"
+            },
+            "description": "Slug of the group; the first path segment of every site URL."
+          },
+          {
+            "name": "site_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Site Slug"
+            },
+            "description": "Slug of the site within that group."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Mattermost accepted the message. No content is returned."
+          },
+          "401": {
+            "description": "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not authenticated",
+                  "status": 401,
+                  "detail": "There is no active session.",
+                  "code": "NO_SESSION"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. The request comes from an origin other than the admin host, or the member is not (or no longer) active (`ORIGIN_REFUSED`, `MEMBER_NOT_ACTIVE`). The `X-CSRF-Token` header is missing or does not match the CSRF cookie (`CSRF_INVALID`). The member's role on this site is insufficient for this action (`INSUFFICIENT_ROLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You have no access here.",
+                  "code": "ORIGIN_REFUSED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found. Unknown group (`UNKNOWN_GROUP`) or unknown site (`UNKNOWN_SITE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "This does not exist, or you may not see it.",
+                  "code": "UNKNOWN_GROUP"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. There is no webhook here (`WEBHOOK_NOT_SET`), Mattermost refused the message, for example because the webhook or its channel is gone (`WEBHOOK_REFUSED`), or the operator no longer allows any webhook (`WEBHOOKS_UNAVAILABLE`) or this one (`WEBHOOK_HOST_NOT_ALLOWED`, `WEBHOOK_URL_INVALID`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "This clashes with the current state.",
+                  "code": "WEBHOOK_NOT_SET"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. The rate limit budget for this session is used up; try again later. This member sent 3 test messages in the past minute (`TOO_MANY_REQUESTS`); the `Retry-After` header says after how many seconds it is allowed again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Too many requests. Try again later.",
+                  "code": "TOO_MANY_REQUESTS"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable. Toon could not reach Mattermost, or Mattermost had an error of its own (`WEBHOOK_UNREACHABLE`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unavailable",
+                  "status": 503,
+                  "detail": "Something went wrong.",
+                  "code": "WEBHOOK_UNREACHABLE"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable input. A field in the path or in the body does not have the shape the schema prescribes; `detail` names the fields.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable input",
+                  "status": 422,
+                  "detail": "slug: String should match pattern '^[a-z0-9-]+$'"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -10497,7 +12646,7 @@
             ],
             "format": "date-time",
             "title": "Expiresat",
-            "description": "When the session expires without further use.",
+            "description": "When the session expires: twelve hours after `toon login`.",
             "examples": [
               "2026-09-12T09:30:00Z"
             ]
@@ -10529,13 +12678,27 @@
           "access": {
             "$ref": "#/components/schemas/AccessOut",
             "description": "Who may see the deploy: for a preview the preview's own access if one is set, otherwise the site's. CI can use this to tell, alongside the link, whether signing in is needed."
+          },
+          "shieldingRefuses": {
+            "items": {
+              "$ref": "#/components/schemas/Refused"
+            },
+            "type": "array",
+            "title": "Shieldingrefuses",
+            "description": "What of this version does not load because the site is shielded from other sites and not public: `modules` for its own module scripts, `fonts` for its own web fonts. Empty when nothing is refused. Found in the HTML and CSS, so a script that needs browser storage is not reported.",
+            "examples": [
+              [
+                "modules"
+              ]
+            ]
           }
         },
         "type": "object",
         "required": [
           "versionId",
           "url",
-          "access"
+          "access",
+          "shieldingRefuses"
         ],
         "title": "DeployResult",
         "description": "What CI gets back after a successful deploy."
@@ -10722,6 +12885,40 @@
             "clientName": "toon-cli 1.2 on macOS"
           },
           {}
+        ]
+      },
+      "EmailChoice": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled",
+            "description": "`true` for email, `false` for none, `null` to leave it to the wider level: the group for a site, the profile for a group. On the profile, `null` is the same as `false`.",
+            "examples": [
+              true
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "EmailChoice",
+        "description": "A member's own choice about email on new feedback, at one level.",
+        "examples": [
+          {
+            "enabled": true
+          },
+          {
+            "enabled": null
+          }
         ]
       },
       "ExternalSourcesBody": {
@@ -11081,6 +13278,73 @@
         "title": "FeedbackDetail",
         "description": "A feedback item with everything there is to it: where on the page it is, and the replies."
       },
+      "FeedbackEmailSetting": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "Whether this installation sends email about new feedback at all (`TOON_SMTP_HOST`). When it is `false`, a choice can be read but not changed.",
+            "examples": [
+              true
+            ]
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled",
+            "description": "The choice at this level itself: `true`, `false`, or `null` when nothing is set here.",
+            "examples": [
+              null
+            ]
+          },
+          "effective": {
+            "type": "boolean",
+            "title": "Effective",
+            "description": "Whether the member gets email at this level, after the narrower and wider levels.",
+            "examples": [
+              true
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source",
+            "description": "Which level decides `effective`: `site`, `group`, `profile`, or `default` when nothing is set anywhere, which means no email.",
+            "examples": [
+              "group"
+            ]
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address",
+            "description": "The member's own address, which the email goes to: one their identity provider verified. `null` when Toon has none, and then no email is sent, whatever the choice.",
+            "examples": [
+              "dana@example.org"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "enabled",
+          "effective",
+          "source",
+          "address"
+        ],
+        "title": "FeedbackEmailSetting",
+        "description": "A member's email choice at one level, and what applies there."
+      },
       "FeedbackIdentity": {
         "type": "string",
         "enum": [
@@ -11319,6 +13583,34 @@
         "title": "FeedbackLocation",
         "description": "The page a feedback item is about."
       },
+      "FeedbackOpenCounts": {
+        "properties": {
+          "live": {
+            "$ref": "#/components/schemas/OpenFeedback",
+            "description": "The open items given on the live site."
+          },
+          "previews": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewOpenFeedback"
+            },
+            "type": "array",
+            "title": "Previews",
+            "description": "The open items per preview whose ref is `pr-` and a number, highest number first, also once that preview is gone. A preview without open items is not in the list."
+          },
+          "otherPreviews": {
+            "$ref": "#/components/schemas/OpenFeedback",
+            "description": "The open items given on every other preview together. Their refs are left out: a member may have chosen one that the readers of the repository should not see."
+          }
+        },
+        "type": "object",
+        "required": [
+          "live",
+          "previews",
+          "otherPreviews"
+        ],
+        "title": "FeedbackOpenCounts",
+        "description": "The open feedback of a site in numbers, without anything a visitor wrote."
+      },
       "FeedbackPage": {
         "properties": {
           "items": {
@@ -11513,6 +13805,124 @@
             "status": "resolved"
           }
         ]
+      },
+      "FeedbackWebhookOut": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "Whether this installation posts to Mattermost at all: the operator allows at least one host (`TOON_FEEDBACK_WEBHOOK_HOSTS`).",
+            "examples": [
+              true
+            ]
+          },
+          "allowedHosts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowedhosts",
+            "description": "The hosts a webhook may point at, each with its port where that is not 443, and with the path of the Mattermost server where only webhooks of that server are allowed.",
+            "examples": [
+              [
+                "mattermost.example.org",
+                "example.org/chat"
+              ]
+            ]
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured",
+            "description": "Whether this site or group has a webhook of its own.",
+            "examples": [
+              true
+            ]
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host",
+            "description": "The host its webhook posts to, written as in `allowedHosts`, or `null`.",
+            "examples": [
+              "mattermost.example.org"
+            ]
+          },
+          "language": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemberLanguage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The language of the posts, or `null` without a webhook.",
+            "examples": [
+              "nl"
+            ]
+          },
+          "setAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setat",
+            "description": "When the webhook was set, in UTC (RFC 3339), or `null`.",
+            "examples": [
+              "2026-11-21T10:15:00Z"
+            ]
+          },
+          "groupHost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grouphost",
+            "description": "On a site only: the host the group's webhook posts to, written as in `allowedHosts`. A site without a webhook of its own posts there. `null` on a group, and when the group has none.",
+            "examples": [
+              null
+            ]
+          },
+          "groupLanguage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemberLanguage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "On a site only: the language of the posts to the group's webhook, or `null` without one.",
+            "examples": [
+              null
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "allowedHosts",
+          "configured",
+          "host",
+          "language",
+          "setAt"
+        ],
+        "title": "FeedbackWebhookOut",
+        "description": "Whether a site or a group has a Mattermost webhook. Never the URL."
       },
       "GroupCreate": {
         "properties": {
@@ -11863,6 +14273,55 @@
         "examples": [
           {
             "slug": "aurora"
+          }
+        ]
+      },
+      "GroupWebhookBody": {
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "The URL of the incoming webhook, as Mattermost gives it: `https://`, a host the operator allows (`TOON_FEEDBACK_WEBHOOK_HOSTS`), no user name or password, no IP address. At most 2048 characters. Without it the webhook that is set keeps its URL and only the language changes; there must be one.",
+            "examples": [
+              "https://mattermost.example.org/hooks/xn1x3s7n6pnqbbz8m9zjqsn5rw"
+            ]
+          },
+          "language": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemberLanguage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The language of the posts: `nl` or `en`. Without it, the language of the member who sets the webhook: their own choice, else the language of the request.",
+            "examples": [
+              "nl"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "GroupWebhookBody",
+        "description": "The Mattermost incoming webhook of a group. The URL is a secret: Toon never shows it again.",
+        "examples": [
+          {
+            "url": "https://mattermost.example.org/hooks/xn1x3s7n6pnqbbz8m9zjqsn5rw",
+            "language": "nl"
+          },
+          {
+            "url": "https://mattermost.example.org/hooks/xn1x3s7n6pnqbbz8m9zjqsn5rw"
+          },
+          {
+            "language": "en"
           }
         ]
       },
@@ -12644,6 +15103,31 @@
         "title": "MySiteRole",
         "description": "A site on which the signed-in member has a direct site role."
       },
+      "OpenFeedback": {
+        "properties": {
+          "new": {
+            "type": "integer",
+            "title": "New",
+            "description": "Items nobody of the site team has marked seen yet.",
+            "default": 0,
+            "examples": [
+              2
+            ]
+          },
+          "seen": {
+            "type": "integer",
+            "title": "Seen",
+            "description": "Items marked seen and not yet resolved.",
+            "default": 0,
+            "examples": [
+              1
+            ]
+          }
+        },
+        "type": "object",
+        "title": "OpenFeedback",
+        "description": "How many open feedback items there are, per status."
+      },
       "OperatorOut": {
         "properties": {
           "name": {
@@ -12777,6 +15261,42 @@
             "access": null
           }
         ]
+      },
+      "PreviewOpenFeedback": {
+        "properties": {
+          "new": {
+            "type": "integer",
+            "title": "New",
+            "description": "Items nobody of the site team has marked seen yet.",
+            "default": 0,
+            "examples": [
+              2
+            ]
+          },
+          "seen": {
+            "type": "integer",
+            "title": "Seen",
+            "description": "Items marked seen and not yet resolved.",
+            "default": 0,
+            "examples": [
+              1
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "description": "Ref of the preview: `pr-` and a number.",
+            "examples": [
+              "pr-42"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref"
+        ],
+        "title": "PreviewOpenFeedback",
+        "description": "The open feedback given on one preview."
       },
       "PreviewOut": {
         "properties": {
@@ -12991,6 +15511,14 @@
         "title": "PurgeHoldStatus",
         "description": "Whether the nightly audit purge is on hold, and since when."
       },
+      "Refused": {
+        "type": "string",
+        "enum": [
+          "modules",
+          "fonts"
+        ],
+        "title": "Refused"
+      },
       "Role": {
         "type": "string",
         "enum": [
@@ -13006,10 +15534,9 @@
           "sandbox": {
             "type": "boolean",
             "title": "Sandbox",
-            "description": "`true` (the default) serves the content with a CSP sandbox without `allow-same-origin`, so the page gets an opaque origin: it cannot read any other site on this hostname, receives no cookies and cannot store anything in the browser. Its own styles, scripts, images and fonts load as usual. `false` puts the page back on the shared origin, needed for a site that uses `localStorage`, `sessionStorage` or a cookie."
+            "description": "`true` (the default) serves the content with a CSP sandbox without `allow-same-origin`, so the page gets an opaque origin: it cannot read any other site on this hostname, receives no cookies and cannot store anything in the browser. A public site loads its own files as usual. Any other site cannot load its own web fonts and module scripts, or `fetch` its own files. `false` puts the page back on the shared origin, needed for a site that uses those, `localStorage`, `sessionStorage` or a cookie."
           }
         },
-        "additionalProperties": false,
         "type": "object",
         "required": [
           "sandbox"
@@ -13659,6 +16186,29 @@
           }
         ]
       },
+      "SiteShieldingOut": {
+        "properties": {
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/Refused"
+            },
+            "type": "array",
+            "title": "Refused",
+            "description": "`modules` when the pages load module scripts of their own, `fonts` when they load web fonts of their own. Empty when the site is public or not shielded, when nothing is live, or when nothing is refused.",
+            "examples": [
+              [
+                "modules"
+              ]
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "refused"
+        ],
+        "title": "SiteShieldingOut",
+        "description": "What the shielding from other sites refuses of the live version."
+      },
       "SiteSlugBody": {
         "properties": {
           "slug": {
@@ -13764,6 +16314,17 @@
             "title": "Documentatie"
           }
         ]
+      },
+      "Source": {
+        "type": "string",
+        "enum": [
+          "site",
+          "group",
+          "profile",
+          "default"
+        ],
+        "title": "Source",
+        "description": "The level whose choice applies."
       },
       "TokenRequest": {
         "properties": {
@@ -14076,6 +16637,54 @@
         "title": "VolumeOut",
         "description": "How full the content volume is."
       },
+      "WebhookBody": {
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "The URL of the incoming webhook, as Mattermost gives it: `https://`, a host the operator allows (`TOON_FEEDBACK_WEBHOOK_HOSTS`), no user name or password, no IP address. At most 2048 characters. Without it the webhook that is set keeps its URL and only the language changes; there must be one.",
+            "examples": [
+              "https://mattermost.example.org/hooks/xn1x3s7n6pnqbbz8m9zjqsn5rw"
+            ]
+          },
+          "language": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemberLanguage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The language of the posts: `nl` or `en`. Without it, the language of the member who sets the webhook: their own choice, else the language of the request.",
+            "examples": [
+              "nl"
+            ]
+          }
+        },
+        "type": "object",
+        "title": "WebhookBody",
+        "description": "A Mattermost incoming webhook. The URL is a secret: Toon never shows it again.",
+        "examples": [
+          {
+            "url": "https://mattermost.example.org/hooks/xn1x3s7n6pnqbbz8m9zjqsn5rw",
+            "language": "nl"
+          },
+          {
+            "url": "https://mattermost.example.org/hooks/xn1x3s7n6pnqbbz8m9zjqsn5rw"
+          },
+          {
+            "language": "en"
+          }
+        ]
+      },
       "WhoamiOut": {
         "properties": {
           "member": {
@@ -14086,7 +16695,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Expiresat",
-            "description": "Time at which the CLI session expires if it is no longer refreshed: 30 days after the last refresh, and never later than 90 days after sign-in.",
+            "description": "Time at which the CLI session expires: twelve hours after `toon login`. A refresh does not extend it.",
             "examples": [
               "2026-10-19T09:30:00Z"
             ]
@@ -14191,7 +16800,7 @@
       "bearerToken": {
         "type": "http",
         "scheme": "bearer",
-        "description": "A CI ID token (JWT from GitHub or Forgejo Actions, with the admin URL as audience) or a CLI token `tooncli_...` from `toon login`. Paste the whole token under Authorize. Only the deploy endpoints and the CLI session endpoints accept it, and, with a CLI token only, creating a group, creating a site, linking a repository and reading, marking and answering feedback; anywhere else a Bearer header yields 401, even when the token is valid."
+        "description": "A CI ID token (JWT from GitHub or Forgejo Actions, with the admin URL as audience) or a CLI token `tooncli_...` from `toon login`. Paste the whole token under Authorize. Only the deploy endpoints and the CLI session endpoints accept it, and, with a CLI token only, creating a group, creating a site, linking a repository, turning a site's shielding on or off, reading, marking and answering feedback, and reading and setting a site's Mattermost webhook; the counts of open feedback take a CI ID token only. Anywhere else a Bearer header yields 401, even when the token is valid."
       }
     }
   },

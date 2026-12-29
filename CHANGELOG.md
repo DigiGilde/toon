@@ -14,6 +14,42 @@ write a fragment and the rest of the model are in
 
 Merged but not released yet: the fragments in [changelog.d/](changelog.d/README.md).
 
+## [2026.12.29]
+
+### Added
+
+- Members can get an email about new feedback. Each member chooses for themselves on their "Profile", on a group's "Settings" tab and under "Feedback settings" on a site's "Feedback" tab. The email names the pages and links to the feedback, without its text, and comes at most once per ten minutes per site.
+- Administrators of a group or site can connect a Mattermost channel with an incoming webhook. It gets a post that names the pages and links to the feedback, without its text, at most once per ten minutes per site. "Send test message" shows at once whether the webhook works.
+- Operators turn email on with `TOON_SMTP_*` (or the `SMTP_*` variables of ZAD's `send-email` service) and Mattermost with `TOON_FEEDBACK_WEBHOOK_HOSTS`. At most 950 emails a day go out by default, of which 250 about one site. `docs/deploying-on-zad.md` lists the settings.
+- The `actions/feedback` action keeps one GitHub issue up to date with how much feedback on a site is open, on the live site and per preview, in numbers only. The `toon-publish` and `toon-feedback` skills offer to add the workflow for it, and set it up once you say yes.
+- `toon site mattermost` connects a site to a Mattermost channel from the terminal: it makes the incoming webhook with your own Mattermost token, which it asks for and does not store, and gives Toon the address. Without a channel link it shows what is set. The `toon-feedback` skill sets the channel up with you, and keeps your token out of the conversation. For this, `GET` and `PUT` on `/sites/{group}/{site}/feedback-webhook` accept the CLI token of `toon login`.
+- `toon site shielding <group/site> --off` turns "Shield from other sites" off for a site you administer, and `--on` turns it back on.
+- Publishing a site that is not public warns, in the admin and in `toon publish`, when "Shield from other sites" makes browsers refuse the site's own module scripts or fonts.
+- When Smart App Control on Windows blocks `toon.exe`, a `toon.cmd` can take its place: the documentation has the steps, and the `toon-publish` and `toon-feedback` skills offer to set it up.
+
+### Changed
+
+- A workflow without a site id, from a repository that is not linked, gets one clear answer: `403 CI_REPOSITORY_NOT_TRUSTED`, with the advice to check the address of the site too.
+- The CLI cleans up text from the server more thoroughly before it prints it.
+- The admin interface runs on patch releases of Vue and Vue Router, and the server on patch releases of FastAPI and python-multipart.
+- The admin interface and the feedback editor follow version 0.35 of the design system. When you add a member, a screen reader now announces the suggestion you are on. The collapsible blocks on the Members and Deploy tabs have their arrow on the right and a heading that stands out more.
+- On a site's "Feedback" tab the settings, such as who may give feedback, are behind one button, "Feedback settings". A line above it says how they stand.
+- Every side panel has a title bar with a Close button that stays in view while you scroll, and shows the title once the heading is out of sight. The New group panel no longer has a Cancel button: Close does the same.
+- The publish action installs only the packages the CLI needs, all at pinned versions, and no longer keeps them in the GitHub Actions cache.
+- The `toon-publish` skill and the shorter explanation of "Shield from other sites" on the Access tab warn that a site that is not public can stay blank or unstyled for visitors whose browser blocks third-party cookies.
+- When your session has ended and a change in the admin is refused, a notification says that you are no longer signed in and offers "Sign in again" in a new tab, so what you typed stays on the page.
+
+### Fixed
+
+- When your email address changes at your organisation, Toon takes over the new one at your next login, once your organisation has verified it. Toon used to keep the address of your first visit to the admin interface.
+
+### Security
+
+- A shielded public site can load its own web fonts, module scripts and data, so a site built with Vite or Astro works without turning "Shield from other sites" off. For that, public content is served with `Access-Control-Allow-Origin: *`, never with credentials.
+- "Shield from other sites" shields a site more strictly. A page that is open while an admin turns it on has to be reloaded once.
+- A CLI session ends twelve hours after `toon login`, instead of up to 90 days. This holds for existing sessions too: after the update, run `toon login` again if your last login is longer ago.
+- A CLI session from `toon login` can now turn a site's shielding from other sites off or on for an admin of that site, and so can a leaked one: revoke it under "Linked CLI sessions" or with `toon logout`. The audit log records each change, and now also a site admin's refused attempt to turn it off in a preview.
+
 ## [2026.12.22]
 
 ### Added
@@ -515,7 +551,8 @@ The first tagged version: what ran in production on 30 September 2026.
 - Deployment on ZAD as one component, from an image that is scanned by
   Trivy and carries SBOM and provenance attestations.
 
-[Unreleased]: https://github.com/DigiGilde/toon/compare/v2026.12.22...HEAD
+[Unreleased]: https://github.com/DigiGilde/toon/compare/v2026.12.29...HEAD
+[2026.12.29]: https://github.com/DigiGilde/toon/compare/v2026.12.22...v2026.12.29
 [2026.12.22]: https://github.com/DigiGilde/toon/compare/v2026.11.20...v2026.12.22
 [2026.11.20]: https://github.com/DigiGilde/toon/compare/v2026.11.15...v2026.11.20
 [2026.11.15]: https://github.com/DigiGilde/toon/compare/v2026.11.11...v2026.11.15
