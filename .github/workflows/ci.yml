@@ -230,7 +230,7 @@ jobs:
 
       - name: CLI tests
         working-directory: cli
-        run: uv run pytest tests -q -rs
+        run: uv run pytest tests -q -rs -n auto
 
   frontend:
     runs-on: ubuntu-latest
