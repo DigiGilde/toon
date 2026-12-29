@@ -1,1 +1,1 @@
-- The `actions/feedback` action keeps one GitHub issue up to date with how much feedback on a site is open, on the live site and per preview, in numbers only.
+- The `actions/feedback` action keeps one GitHub issue up to date with how much feedback on a site is open, on the live site and per preview, in numbers only. The `toon-publish` and `toon-feedback` skills offer to add the workflow for it, and set it up once you say yes.

@@ -1,11 +1,11 @@
 ## Get notified of new feedback
 
-You can get an email when there is new feedback. Turn it on on your "Profile" for all your sites, on the "Settings" tab of a group or on the "Feedback" tab of a site, under "Feedback settings". The choice is only for you. What you choose for a site comes before the choice for its group and on your profile.
+You no longer have to check for new feedback on your site yourself. Toon can let you know in three ways:
 
-An administrator can also connect a Mattermost channel to a group or site. A post then appears there when there is new feedback. "Send test message" shows at once whether it works.
+- **Email:** turn it on in your "Profile" for all your sites, on the "Settings" tab of a group, or on the "Feedback" tab of a site, under "Feedback settings". The choice is only for you. What you choose for a site comes before the choice for its group and on your profile.
+- **Mattermost:** an administrator connects a channel to a group or site, on the same tabs. "Send test message" shows at once whether it works. For a site you can also do this from the terminal, with `toon site mattermost`. You need to be allowed to make incoming webhooks in Mattermost.
+- **GitHub:** a workflow in the repository of your site keeps one issue up to date with how much feedback is open. Once everything is resolved, the issue closes by itself. You copy the workflow from [the documentation](https://github.com/DigiGilde/toon/blob/beta/docs/publishing.md#open-feedback-in-a-github-issue).
 
-- The email and the post hold the page and a link to Toon, not the text of the feedback.
-- You get at most one notification per site every ten minutes.
-- Notifications are off until you turn them on.
-- Under "Feedback settings" an administrator now also chooses who may give feedback.
-- If you do not see the choice, the organisation that runs Toon has not set up email or Mattermost yet.
+Do you work with Claude? Ask it to set up Mattermost or the GitHub issue with you.
+
+A notification never holds the text of the feedback. You read that in Toon. Email and Mattermost send at most one message per site every ten minutes. If you do not see those choices, the organisation that runs Toon has not set them up yet.

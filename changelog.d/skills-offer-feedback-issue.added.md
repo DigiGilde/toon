@@ -1,1 +1,0 @@
-- The `toon-publish` and `toon-feedback` skills offer to add the workflow that keeps a GitHub issue up to date with the open feedback, and set it up once you say yes.
