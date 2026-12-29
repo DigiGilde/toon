@@ -48,6 +48,41 @@ NAMED: dict[str, frozenset[str]] = {
             "test_sessions.py",
         }
     ),
+    # The admin API and the audit log.
+    "admin": frozenset(
+        {
+            "test_addresses_api.py",
+            "test_admin_api.py",
+            "test_audit.py",
+            "test_audit_api.py",
+            "test_audit_chain.py",
+            "test_audit_checkpoint.py",
+            "test_audit_ip.py",
+            "test_audit_purge_hold.py",
+            "test_audit_retention_job.py",
+            "test_audit_vocabulary.py",
+            "test_names_and_titles.py",
+        }
+    ),
+    # The feedback widget, its API and its settings.
+    "feedback": frozenset(
+        {
+            "test_feedback_admin_api.py",
+            "test_feedback_api.py",
+            "test_feedback_body.py",
+            "test_feedback_consent.py",
+            "test_feedback_counts_api.py",
+            "test_feedback_editor.py",
+            "test_feedback_images.py",
+            "test_feedback_inject.py",
+            "test_feedback_input.py",
+            "test_feedback_matrix.py",
+            "test_feedback_refusals.py",
+            "test_feedback_seal.py",
+            "test_feedback_token.py",
+            "test_feedback_widget_bundle.py",
+        }
+    ),
 }
 
 PARTS = (*NAMED, REST)
