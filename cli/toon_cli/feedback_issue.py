@@ -1,14 +1,15 @@
 """Keeps one issue in the repository of a site up to date with how much
-feedback on that site is open, for the feedback action.
+feedback on that site is open, and on request a comment on each pull request
+with open feedback on its preview, for the feedback action.
 
 Not a `toon` subcommand: actions/feedback runs it as `python -P -m
 toon_cli.feedback_issue`, with the runner's GITHUB_* variables in the
 environment. It asks Toon for the counts with the CI ID token of the job and
-writes the issue with the job's own GitHub token.
+writes to GitHub with the job's own token.
 
 Usage:
     python -m toon_cli.feedback_issue --site <group/site> [--site-id <id>] \
-        [--host <host>] [--hide-site]
+        [--host <host>] [--hide-site] [--comment-on-pr]
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ KEPT_BY_A_WORKFLOW = (
     "A workflow in this repository keeps this issue up to date: it closes the issue once everything is resolved "
     f"and opens it again while feedback is open. It finds the issue by the label `{LABEL}`, so leave that on."
 )
+COMMENT_MARKER_RE = re.compile(r"(<!-- toon-feedback [0-9a-f]{32}) (open|resolved) -->")
 PULL_REQUEST_REF_RE = re.compile(r"pr-([1-9][0-9]{0,9})")
 
 
@@ -152,6 +154,10 @@ def _items(number: int) -> str:
     return f"{number} open feedback item{'' if number == 1 else 's'}"
 
 
+def _items_wait(number: int) -> str:
+    return f"{_items(number)} {'waits' if number == 1 else 'wait'}"
+
+
 def make_title(site: str | None) -> str:
     return f"Feedback on Toon: {site}" if site else "Feedback on Toon"
 
@@ -178,9 +184,8 @@ def make_body(marker: str, counts: Counts, host: str, site: str | None, today: s
         rows.append(row("Other previews", others))
 
     if rows:
-        verb = "waits" if counts.total == 1 else "wait"
         status = "\n".join(
-            [f"{_items(counts.total)} {verb} in Toon.", "", "| Where | New | Seen |", "|---|---:|---:|", *rows]
+            [f"{_items_wait(counts.total)} in Toon.", "", "| Where | New | Seen |", "|---|---:|---:|", *rows]
         )
     else:
         status = "No open feedback."
@@ -196,17 +201,37 @@ def make_body(marker: str, counts: Counts, host: str, site: str | None, today: s
     )
 
 
+def make_comment(marker: str, number: int, count: Open, host: str, site: str | None) -> str:
+    """The comment on one pull request. Its marker is the last line, so a
+    notification opens with the text, and says whether feedback is open."""
+    ref = f"pr-{number}"
+    if count.total:
+        where = f"[Toon]({host}/{site}/feedback?target=preview&ref={ref})" if site else f"[Toon]({host})"
+        status = f"{_items_wait(count.total)} in {where}: {count.new} new, {count.seen} seen."
+    else:
+        status = "No open feedback."
+    return "\n\n".join(
+        [
+            f"### Feedback on Toon preview `{ref}`{f' of {site}' if site else ''}",
+            status,
+            "A workflow in this repository updates these numbers on a schedule.",
+            f"{marker.removesuffix(' -->')} {'open' if count.total else 'resolved'} -->",
+        ]
+    )
+
+
 def _first_line(body: str) -> str:
     return body.splitlines()[0].strip() if body else ""
 
 
-def find_issue(github: GitHub, wanted: list[str]) -> dict | None:
-    """This site's issue: the one with the best marker, then an open one, then
-    the newest. An issue by address is taken over only while there is none by
-    id, or a second workflow without the id would lose its issue every run."""
+def find_issue(github: GitHub, labelled: list[dict], wanted: list[str]) -> dict | None:
+    """This site's issue among those with the label: the one with the best
+    marker, then an open one, then the newest. An issue by address is taken
+    over only while there is none by id, or a second workflow without the id
+    would lose its issue every run."""
     found = [
         (-wanted.index(marker), issue["state"] == "open", issue["number"], issue)
-        for issue in github.pages("/issues", {"labels": LABEL, "state": "all"})
+        for issue in labelled
         # GitHub lists pull requests as issues too.
         if "pull_request" not in issue
         and (marker := _first_line(issue.get("body") or "")) in wanted
@@ -230,9 +255,11 @@ def _same_text(one: str, other: str) -> bool:
     return one.replace("\r\n", "\n").strip() == other.replace("\r\n", "\n").strip()
 
 
-def sync_issue(github: GitHub, wanted: list[str], title: str, body: str, *, is_open: bool) -> str:
+def sync_issue(
+    github: GitHub, labelled: list[dict], wanted: list[str], title: str, body: str, *, is_open: bool
+) -> str:
     """Brings the issue in line and says what happened, for the log."""
-    issue = find_issue(github, wanted)
+    issue = find_issue(github, labelled, wanted)
     if issue is None:
         if not is_open:
             return "Nothing to report, and no issue to close."
@@ -266,12 +293,83 @@ def sync_issue(github: GitHub, wanted: list[str], title: str, body: str, *, is_o
     return f"{done} issue #{issue['number']}."
 
 
+def _feedback_comments(github: GitHub, number: int) -> list[tuple[str, bool, dict]]:
+    """Marker, whether it says feedback is open, and the comment itself, for
+    every site that reports on this pull request."""
+    found = []
+    for comment in github.pages(f"/issues/{number}/comments", {}):
+        lines = (comment.get("body") or "").splitlines()
+        match = COMMENT_MARKER_RE.fullmatch(lines[-1].strip()) if lines else None
+        if match and is_ours(github, comment):
+            found.append((f"{match.group(1)} -->", match.group(2) == "open", comment))
+    return found
+
+
+def _sync_comment(
+    github: GitHub, number: int, wanted: list[str], body: str, *, is_open: bool, may_add: bool, has_label: bool
+) -> None:
+    comments = _feedback_comments(github, number)
+    own = min((one for one in comments if one[0] in wanted), key=lambda one: wanted.index(one[0]), default=None)
+    if not has_label:
+        # Before the comment: without the label no later run settles it.
+        github.request("POST", f"/issues/{number}/labels", json={"labels": [LABEL]})
+    if own is not None and not _same_text(own[2]["body"], body):
+        github.request("PATCH", f"/issues/comments/{own[2]['id']}", json={"body": body})
+        print(f"Updated the comment on #{number}.")
+    elif own is None and is_open and may_add:
+        github.request("POST", f"/issues/{number}/comments", json={"body": body})
+        print(f"Commented on #{number}.")
+    if not is_open and not any(other_open for marker, other_open, _ in comments if marker not in wanted):
+        try:
+            github.request("DELETE", f"/issues/{number}/labels/{LABEL}")
+        except GitHubError as error:
+            # Somebody took it off since the list was read.
+            if error.status != 404:
+                raise
+
+
+def sync_comments(
+    github: GitHub, labelled: list[dict], wanted: list[str], counts: Counts, host: str, site: str | None
+) -> None:
+    """Brings the comments in line with the counts. Toon leaves out a preview
+    without open feedback, so the label on a pull request is what says that
+    its comment still has to be settled."""
+    waiting = {number: count for number, count in counts.previews if count.total}
+    marked = {item["number"] for item in labelled if "pull_request" in item}
+    # Also keeps a preview named after an issue, or after nothing, from
+    # getting a comment there. A locked conversation gets none either.
+    pulls = github.pages("/pulls", {"state": "open"}) if waiting else ()
+    commentable = {pull["number"] for pull in pulls if not pull["locked"]}
+    refused = []
+    for number in sorted((waiting.keys() & commentable) | marked, reverse=True):
+        count = waiting.get(number, Open(0, 0))
+        try:
+            _sync_comment(
+                github,
+                number,
+                wanted,
+                make_comment(wanted[0], number, count, host, site),
+                is_open=count.total > 0,
+                may_add=number in commentable,
+                has_label=number in marked,
+            )
+        except GitHubError as error:
+            if error.status is None or error.rate_limited:
+                # The next pull request would meet the same.
+                raise
+            print(f"Error on #{number}: {error}", file=sys.stderr)
+            refused.append(error)
+    if refused:
+        raise GitHubError(f"{len(refused)} pull request(s) could not be updated", refused[0].status)
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m toon_cli.feedback_issue")
     parser.add_argument("--site", required=True)
     parser.add_argument("--site-id")
     parser.add_argument("--host", help=HOST_HELP)
     parser.add_argument("--hide-site", action="store_true")
+    parser.add_argument("--comment-on-pr", action="store_true")
     return parser
 
 
@@ -301,7 +399,11 @@ def _sync(args: argparse.Namespace, transport: httpx.BaseTransport | None) -> in
     wanted = markers(host, site, site_id)
     body = make_body(wanted[0], counts, host, shown, datetime.now(UTC).date().isoformat())
     github = GitHub(make_client(token, transport), os.environ["GITHUB_REPOSITORY"])
-    print(sync_issue(github, wanted, make_title(shown), body, is_open=counts.total > 0))
+    # Pull requests are in this list too.
+    labelled = list(github.pages("/issues", {"labels": LABEL, "state": "all"}))
+    print(sync_issue(github, labelled, wanted, make_title(shown), body, is_open=counts.total > 0))
+    if args.comment_on_pr:
+        sync_comments(github, labelled, wanted, counts, host, shown)
     return 0
 
 
@@ -316,11 +418,15 @@ def run(argv: list[str], transport: httpx.BaseTransport | None = None) -> int:
         print(f"Error: {error}", file=sys.stderr)
     except GitHubError as error:
         print(f"Error: {error}", file=sys.stderr)
-        if error.status in (403, 404, 410):
+        if error.rate_limited:
+            print("The next run picks up where this one stopped.", file=sys.stderr)
+        elif error.status in (403, 404, 410):
             print(
                 "The job needs 'issues: write' in its permissions, and the repository needs issues turned on.",
                 file=sys.stderr,
             )
+            if args.comment_on_pr:
+                print("For comment-on-pr the job needs 'pull-requests: write' as well.", file=sys.stderr)
     return 1
 
 

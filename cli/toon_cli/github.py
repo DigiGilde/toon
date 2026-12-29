@@ -28,9 +28,10 @@ PER_PAGE = 100
 
 
 class GitHubError(Exception):
-    def __init__(self, message: str, status: int | None = None) -> None:
+    def __init__(self, message: str, status: int | None = None, *, rate_limited: bool = False) -> None:
         super().__init__(message)
         self.status = status
+        self.rate_limited = rate_limited
 
 
 class GitHub:
@@ -47,7 +48,12 @@ class GitHub:
         if response.is_success:
             return response
         raise GitHubError(
-            f"{method} {url} answered {response.status_code}: {response.text[:500]}", response.status_code
+            f"{method} {url} answered {response.status_code}: {response.text[:500]}",
+            response.status_code,
+            # GitHub answers a spent limit with a 403 too, like a missing permission.
+            rate_limited=response.status_code == 429
+            or response.headers.get("x-ratelimit-remaining") == "0"
+            or "retry-after" in response.headers,
         )
 
     @cached_property

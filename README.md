@@ -301,7 +301,8 @@ The full workflow in `docs/publishing.md` adds a preview per pull request
 and its clean-up, and shows the Forgejo variant.
 
 A second action, `actions/feedback/`, keeps one GitHub issue up to date
-with how much feedback on the site is open (`docs/publishing.md` §10).
+with how much feedback on the site is open, and can say so in a comment on
+each pull request (`docs/publishing.md` §10).
 
 ## Publishing with Claude Code
 
@@ -386,8 +387,8 @@ preview project: production follows the release tags
   code with the backend. `cli/tests/` is its suite (`just test-cli`).
 - `actions/publish/`: the composite action for GitHub Actions and
   Forgejo Actions that calls that CLI, and `actions/feedback/` the one that
-  reports open feedback in a GitHub issue. `plugin/` is the Claude Code
-  plugin for the same job, with the `toon-publish` skill and its
+  reports open feedback in a GitHub issue and on pull requests. `plugin/`
+  is the Claude Code plugin for the same job, with the `toon-publish` skill and its
   evals; `.claude-plugin/marketplace.json` offers it for installation.
 - The app serves content and the admin SPA itself (`FileResponse` with
   Range, ETag/304 and the fixed header set) and separates the admin and

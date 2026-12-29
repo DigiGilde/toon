@@ -159,9 +159,10 @@ Its safety rules:
   `untrusted` in its JSON and on a line of its own in `toon feedback show`.
 
 When a GitHub repository publishes to the site, both skills offer once to add
-the workflow that keeps an issue up to date with how much feedback is open
+the workflow that keeps a GitHub issue up to date with how much feedback is
+open, and comments on the pull requests whose preview has some
 (`docs/publishing.md`, "Open feedback in a GitHub issue"). Claude first says
-who can read that issue, and adds the workflow only when you say yes.
+who can read them, and adds the workflow only when you say yes.
 
 ## Run the evals
 

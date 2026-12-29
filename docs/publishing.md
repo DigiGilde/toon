@@ -1572,8 +1572,9 @@ with `toon feedback`, reaches a submitter who sent with their account, under
 ### Open feedback in a GitHub issue
 
 A workflow in the repository of your site can keep one issue up to date with
-how much feedback is open, on the live site and per preview, so your team
-sees in GitHub that something waits in Toon. The issue is called
+how much feedback is open, on the live site and per preview, and say the same
+in a comment on each pull request. Your team then sees in GitHub that
+something waits in Toon. The issue is called
 `Feedback on Toon: group/site` and holds numbers and links, never a comment, a
 page or who gave the feedback. It opens with the first open feedback, closes
 once everything is resolved and opens again when new feedback comes in. Closing
@@ -1600,18 +1601,41 @@ jobs:
     permissions:
       id-token: write
       issues: write
+      pull-requests: write
     steps:
       - uses: DigiGilde/toon/actions/feedback@<commit-sha>
         with:
           host: https://beheer.toon.example.org
           site: team-aurora/website
           site-id: <site-id>
+          comment-on-pr: "true"
 ```
 
 It needs no secret: Toon checks the ID token of the job against the
 repository linked to the site, as with a deploy (§3). One workflow serves the
 whole repository, however many pull requests are open. With several sites in
 one repository, add a step per site: each gets an issue of its own.
+
+With `comment-on-pr: "true"`, an open pull request gets a comment once there
+is open feedback on its preview `pr-<number>`:
+
+```markdown
+### Feedback on Toon preview `pr-42` of team-aurora/website
+
+3 open feedback items wait in [Toon](https://beheer.toon.example.org/team-aurora/website/feedback?target=preview&ref=pr-42): 2 new, 1 seen.
+
+A workflow in this repository updates these numbers on a schedule.
+```
+
+Each site has one comment on a pull request, edited when the numbers change.
+It reads "No open feedback." once everything is resolved. While feedback is
+open the pull request has the label `toon-feedback`, so the list of pull
+requests shows it too. A closed or locked pull request gets no new comment. The
+comment is separate from the one with the link to the preview (§3), which the
+publish action writes anew on every push. If you want only the feedback issue
+and no comments, leave out `comment-on-pr` and `pull-requests: write`. Comments
+and labels that are already there then stay as they are. Remove them by hand, as
+you would after you take one of several sites out of the workflow.
 
 - **How often** is the `cron` line, so every repository chooses for itself.
   GitHub runs a schedule every five minutes at most, can start it late when it
@@ -1624,25 +1648,34 @@ one repository, add a step per site: each gets an issue of its own.
   issue also says on which day it was last checked. A closed one is not
   touched while nothing is open.
 - **Who gets a message.** GitHub notifies the people who watch the repository
-  when the issue opens. A changed number is an edit of the issue, so new
-  feedback on top of what is already open sends no message.
+  when the issue opens, and the people in a pull request when it gets its
+  comment. A changed number is an edit, so new feedback on top of what is
+  already open sends no message, and neither does new feedback on a pull
+  request that already has a comment.
 - **Previews.** A preview named `pr-<number>`, as in the workflow of §3, has a
   row of its own that links to the pull request. Previews with any other name
   are counted together, because their names may say more than the readers of
   the repository should know. Feedback on a preview that is gone still counts
   until it is resolved.
-- **A site that should not be named.** The issue names the site by default,
-  also a site that only some people may open. `show-site: "false"` leaves the
-  name and the links out of the issue, and the action then needs `site-id`.
+- **A site that should not be named.** The issue and the comments name the site
+  by default, also a site that only some people may open. `show-site: "false"`
+  leaves the name and the links out of both, and the action then needs `site-id`.
   Pass `site` as a secret as well (`site: ${{ secrets.TOON_SITE }}`), because
   the run log shows the inputs. Do this from the first run: GitHub keeps the
-  earlier texts of an issue. It covers this issue only: a workflow in the same
-  repository that publishes the site can name it in its log, summary,
-  deployments and comments.
-- **The label** `toon-feedback` is how the workflow finds its issue, so leave
-  it on.
+  earlier texts of an issue and a comment. It covers the feedback action
+  only: a workflow in the same repository that publishes the site can name it
+  in its log, summary, deployments and comments.
+- **The label** `toon-feedback` is how the workflow finds the feedback
+  issue and the comments to update, so leave it on.
 - **Keep the job to this one step.** `id-token: write` holds for the whole job,
   and an ID token of this repository can also publish to the site.
+- **No code from a pull request runs here**, also not from a fork: the schedule
+  runs from the default branch, and the job checks nothing out.
+- **Requests to GitHub.** Every pull request with the label costs a request or
+  two per run, out of the 1,000 an hour that all workflows of a repository
+  share. With hundreds of them, keep the schedule hourly.
+- **Before you rename a site**, let the workflow run once with `site-id`. Without
+  it, the issue and the comments under the old address are not updated any more.
 
 The action works on GitHub Actions only. The endpoint behind it,
 `GET /-/api/v1/sites/{group}/{site}/feedback-counts`, takes an ID token from

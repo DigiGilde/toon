@@ -467,8 +467,9 @@ site: an id from elsewhere makes the workflow publish elsewhere, or not at
 all. With the CLI in a workflow, pass `--site-id` (or set `TOON_SITE_ID`).
 
 After you set up publishing from a GitHub repository, offer once to add a second
-workflow that keeps an issue up to date with how much feedback is open. Say that
-it only helps with feedback on for the site, and that everyone who can read the
+workflow that keeps a GitHub issue up to date with how much feedback is open,
+and says it in a comment on each pull request with open feedback on its preview.
+Say that it only helps with feedback on for the site, and that everyone who can read the
 repository sees the numbers and, unless hidden, the name of the site. "Offering
 the issue in GitHub" in the `toon-feedback` skill has what to check before you
 offer it, and the workflow for after a yes.
