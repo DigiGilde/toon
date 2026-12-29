@@ -90,7 +90,11 @@ def postgres_container() -> Iterator[object]:
 
     from testcontainers.community.postgres import PostgresContainer
 
-    container = PostgresContainer(postgres_image(), driver=None)
+    # The database is thrown away afterwards, so it need not survive a crash:
+    # without the waits for the disk the suite takes a third less time.
+    container = PostgresContainer(postgres_image(), driver=None).with_command(
+        "postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off"
+    )
     try:
         container.start()
     except Exception as error:  # pragma: no cover - depends on the environment
