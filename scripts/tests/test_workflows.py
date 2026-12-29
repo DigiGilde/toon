@@ -119,7 +119,85 @@ class TestTheCheckGate:
         """BIO2 8.31.02: significant changes are tested before they go to
         production. With only `needs: build` a push to main went straight
         to production, tested or not."""
-        assert deploy["jobs"]["production"]["needs"] == ["ci", "build", "github-release"]
+        assert deploy["jobs"]["production"]["needs"] == ["tested", "build", "github-release"]
+
+    def test_only_a_push_may_skip_the_checks(self, deploy) -> None:
+        """A pull request and the merge queue always run them: the lookup is
+        skipped there, so it has no output and `ci` does not stay out."""
+        lookup = deploy["jobs"]["queue-run"]
+        assert lookup["if"] == "github.event_name == 'push'"
+        assert lookup["permissions"] == {"actions": "read"}
+        assert deploy["jobs"]["ci"]["needs"] == "queue-run"
+        assert deploy["jobs"]["ci"]["if"] == "${{ !cancelled() && needs.queue-run.outputs.passed != 'true' }}"
+
+    @pytest.mark.parametrize(
+        ("answer", "passed"),
+        [
+            ('{"total_count": 1}', "true"),
+            ('{"total_count": 0}', "false"),
+            ('{"message": "Server Error"}', "false"),
+            ("<html>", "false"),
+            ("", "false"),
+            (None, "false"),
+        ],
+    )
+    def test_the_checks_are_left_out_only_after_a_green_queue_run(self, deploy, tmp_path, answer, passed) -> None:
+        """Whatever GitHub answers other than such a run, and also when it
+        does not answer at all, the tests run again."""
+        gh = tmp_path / "gh"
+        reply = "exit 1" if answer is None else f"echo '{answer}'"
+        gh.write_text(f'#!/bin/sh\necho "$*" >> "{tmp_path}/gh.log"\n{reply}\n', encoding="utf-8")
+        gh.chmod(0o755)
+        output = tmp_path / "output"
+        result = _run(
+            _step(deploy["jobs"]["queue-run"], "Find a green merge queue run of this commit"),
+            tmp_path,
+            PATH=f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+            GITHUB_OUTPUT=str(output),
+            GITHUB_SHA="a" * 40,
+            REPOSITORY="DigiGilde/toon",
+        )
+        assert result.returncode == 0, result.stderr
+        assert output.read_text(encoding="utf-8") == f"passed={passed}\n"
+        assert (tmp_path / "gh.log").read_text(encoding="utf-8").splitlines() == [
+            "api repos/DigiGilde/toon/actions/workflows/deploy.yml/runs"
+            f"?head_sha={'a' * 40}&event=merge_group&status=success&per_page=1"
+        ]
+
+    @pytest.mark.parametrize(
+        ("result", "queue", "code"),
+        [
+            ("success", "false", 0),
+            ("success", "", 0),
+            ("skipped", "true", 0),
+            ("skipped", "false", 1),
+            ("skipped", "", 1),
+            ("failure", "false", 1),
+            ("failure", "true", 1),
+            ("cancelled", "true", 1),
+        ],
+    )
+    def test_a_release_needs_the_checks_or_a_green_queue_run(self, deploy, tmp_path, result, queue, code) -> None:
+        job = deploy["jobs"]["tested"]
+        assert job["needs"] == ["queue-run", "ci"]
+        assert job["if"] == "${{ !cancelled() }}"
+        [step] = job["steps"]
+        assert step["env"] == {
+            "RESULT": "${{ needs.ci.result }}",
+            "QUEUE": "${{ needs.queue-run.outputs.passed }}",
+        }
+        assert _run(step, tmp_path, RESULT=result, QUEUE=queue).returncode == code
+
+    def test_a_release_names_every_result_it_waits_for(self, deploy) -> None:
+        """With a status function in the condition a failed job no longer
+        stops the ones after it by itself."""
+        for name in ("github-release", "production"):
+            job = deploy["jobs"][name]
+            condition = " ".join(job["if"].split())
+            assert condition.startswith("!cancelled() && "), name
+            assert "||" not in condition, name
+            for needed in job["needs"]:
+                assert f"needs.{needed}.result == 'success'" in condition, (name, needed)
 
     def test_only_a_release_tag_deploys_to_production(self, deploy) -> None:
         """A push to `beta` still builds, scans and attests its image, but
@@ -130,7 +208,11 @@ class TestTheCheckGate:
         assert deploy[True]["push"]["tags"] == ["v[0-9][0-9][0-9][0-9].*"]
         condition = " ".join(deploy["jobs"]["production"]["if"].split())
         assert condition == (
-            "github.event_name == 'push' "
+            "!cancelled() "
+            "&& needs.tested.result == 'success' "
+            "&& needs.build.result == 'success' "
+            "&& needs.github-release.result == 'success' "
+            "&& github.event_name == 'push' "
             "&& startsWith(github.ref, 'refs/tags/v') "
             "&& vars.ZAD_PROJECT_ID != ''"
         )
@@ -2827,8 +2909,15 @@ class TestTheGitHubRelease:
         """What production runs has been released, and a release is tested
         and carries the attestations its notes tell you to verify. It needs
         no ZAD project: the release is the image, wherever it runs."""
-        assert job["needs"] == ["ci", "build", "provenance"]
-        assert " ".join(job["if"].split()) == "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')"
+        assert job["needs"] == ["tested", "build", "provenance"]
+        assert " ".join(job["if"].split()) == (
+            "!cancelled() "
+            "&& needs.tested.result == 'success' "
+            "&& needs.build.result == 'success' "
+            "&& needs.provenance.result == 'success' "
+            "&& github.event_name == 'push' "
+            "&& startsWith(github.ref, 'refs/tags/v')"
+        )
         production = deploy["jobs"]["production"]
         assert "github-release" in production["needs"]
         assert job["permissions"] == {"contents": "write"}

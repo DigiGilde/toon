@@ -42,13 +42,63 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The merge queue runs `ci` on the very commit that then lands on beta, and
+  # that a release tag names later. This job looks for that green run, so the
+  # same commit is not tested again. No run, or no answer: `ci` runs.
+  queue-run:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      passed: ${{ steps.find.outputs.passed }}
+    steps:
+      - name: Find a green merge queue run of this commit
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          query="head_sha=${GITHUB_SHA}&event=merge_group&status=success&per_page=1"
+          runs="$(gh api "repos/${REPOSITORY}/actions/workflows/deploy.yml/runs?${query}" \
+            | jq -r '.total_count')" || runs=""
+          if [[ "${runs}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::notice::The merge queue tested ${GITHUB_SHA} already"
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No green merge queue run of ${GITHUB_SHA}: the tests run here"
+            echo "passed=false" >> "$GITHUB_OUTPUT"
+          fi
+
   ci:
+    needs: queue-run
+    if: ${{ !cancelled() && needs.queue-run.outputs.passed != 'true' }}
     uses: ./.github/workflows/ci.yml
+
+  # What a release waits for: this commit passed the checks, here or in the
+  # merge queue. A skipped `ci` alone is no pass.
+  tested:
+    needs: [queue-run, ci]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the checks to have passed
+        env:
+          RESULT: ${{ needs.ci.result }}
+          QUEUE: ${{ needs.queue-run.outputs.passed }}
+        run: |
+          if [ "${RESULT}" = success ] || { [ "${RESULT}" = skipped ] && [ "${QUEUE}" = true ]; }; then
+            exit 0
+          fi
+          echo "The checks did not pass on this commit (ci: ${RESULT})." >&2
+          exit 1
 
   # A dependabot PR builds no image here; the gate above still runs over it.
   #
   # Builds alongside `ci` rather than after it. What keeps untested code out
-  # of production is `needs: [ci, build]` on that job, not this one.
+  # of production is `needs: [tested, build]` on that job, not this one.
   build:
     if: >-
       github.event_name != 'merge_group'
@@ -285,11 +335,19 @@ jobs:
   #
   # The notes are the section for the tag in CHANGELOG.md at the tagged
   # commit; release.py checks the image name and digest before they go in.
+  #
+  # A job after a skipped one is skipped too, however far down, unless its
+  # condition calls a status function. `ci` may be skipped, so this job and
+  # `production` name every result they wait for.
   github-release:
     if: >-
-      github.event_name == 'push'
+      !cancelled()
+      && needs.tested.result == 'success'
+      && needs.build.result == 'success'
+      && needs.provenance.result == 'success'
+      && github.event_name == 'push'
       && startsWith(github.ref, 'refs/tags/v')
-    needs: [ci, build, provenance]
+    needs: [tested, build, provenance]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -363,11 +421,15 @@ jobs:
   # what github-release checked before then no longer holds.
   production:
     if: >-
-      github.event_name == 'push'
+      !cancelled()
+      && needs.tested.result == 'success'
+      && needs.build.result == 'success'
+      && needs.github-release.result == 'success'
+      && github.event_name == 'push'
       && startsWith(github.ref, 'refs/tags/v')
       && vars.ZAD_PROJECT_ID != ''
     runs-on: ubuntu-latest
-    needs: [ci, build, github-release]
+    needs: [tested, build, github-release]
     permissions:
       contents: read
     environment:
