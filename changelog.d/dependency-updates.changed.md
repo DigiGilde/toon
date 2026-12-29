@@ -1,1 +1,0 @@
-- The admin interface runs on patch releases of Vue and Vue Router, and the server on patch releases of FastAPI and python-multipart.

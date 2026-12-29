@@ -1,1 +1,0 @@
-- When Smart App Control on Windows blocks `toon.exe`, a `toon.cmd` can take its place: the documentation has the steps, and the `toon-publish` and `toon-feedback` skills offer to set it up.
