@@ -2626,7 +2626,16 @@ Toon does not push.
 `actions/feedback/` puts the counts in one issue per site, which it finds by the
 label `toon-feedback`, an author that is a bot or the owner of the token, and a
 first line with a hash of the site id, or of the address for a workflow that
-names no id.
+names no id. With `comment-on-pr` it also keeps one comment per site on every
+open pull request that has open feedback on its preview, with the same hash in
+its last line. The counts leave out a preview without open feedback, so the
+label `toon-feedback` on the pull request marks a comment that still has to be
+settled. It goes on before the comment and comes off after the last site there
+has nothing open. The comment is not the one of `actions/publish`: that action
+replaces its whole text on every deploy, and two workflows that edit one
+comment overwrite each other. Only the numbers of open pull requests get a new
+comment, because a member can give a preview a name like `pr-7` while 7 is an
+ordinary issue, or does not exist.
 
 Code: `api/admin/feedback/`, `api/admin/dependencies.py`, `api/deploys/`, `api/docs.py`,
 `api/openapi_nl.py`, `cli/toon_cli/feedback.py`, `cli/toon_cli/feedback_issue.py`,

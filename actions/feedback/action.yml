@@ -1,8 +1,9 @@
 name: 'feedback'
 description: >-
   Keeps one issue in this repository up to date with how much feedback on a
-  Toon site is open, live and per preview. Numbers only: the feedback itself
-  stays in Toon. Works on GitHub Actions.
+  Toon site is open, live and per preview, and can say so in a comment on
+  each pull request. Numbers only: the feedback itself stays in Toon. Works
+  on GitHub Actions.
 author: 'Toon'
 
 inputs:
@@ -25,16 +26,26 @@ inputs:
       TOON_SITE_ID from the environment, else a token without a site id.
     required: false
     default: ''
+  comment-on-pr:
+    description: >-
+      Set to 'true' to also say how much feedback is open in a comment on
+      each open pull request with feedback on its preview pr-<number>. The
+      pull request has the label toon-feedback while feedback is open. Needs
+      'pull-requests: write'.
+    required: false
+    default: 'false'
   show-site:
     description: >-
       Set to 'false' to leave the name of the site and the links to it out
-      of the issue, for a site whose name the readers of this repository
-      should not see. Needs site-id. The run log shows the inputs, so pass
+      of the issue and the comments, for a site whose name the readers of
+      this repository should not see. Needs site-id. The run log shows the inputs, so pass
       site as a secret then.
     required: false
     default: 'true'
   github-token:
-    description: "Token that writes the issue. Needs 'issues: write'."
+    description: >-
+      Token that writes to GitHub. Needs 'issues: write', and with
+      comment-on-pr 'pull-requests: write'.
     required: false
     default: ${{ github.token }}
 
@@ -45,6 +56,7 @@ runs:
       shell: bash
       env:
         TOON_INPUT_SHOW_SITE: ${{ inputs.show-site }}
+        TOON_INPUT_COMMENT: ${{ inputs.comment-on-pr }}
       run: |
         set -euo pipefail
         if [ "${FORGEJO_ACTIONS:-}" = "true" ]; then
@@ -54,6 +66,10 @@ runs:
         case "$TOON_INPUT_SHOW_SITE" in
           true|false) ;;
           *) echo "Error: show-site must be 'true' or 'false'" >&2; exit 2 ;;
+        esac
+        case "$TOON_INPUT_COMMENT" in
+          true|false) ;;
+          *) echo "Error: comment-on-pr must be 'true' or 'false'" >&2; exit 2 ;;
         esac
         # ${...:-}: without id-token permission the two variables are not
         # set at all.
@@ -85,6 +101,7 @@ runs:
         TOON_SITE: ${{ inputs.site }}
         TOON_INPUT_SITE_ID: ${{ inputs.site-id }}
         TOON_INPUT_SHOW_SITE: ${{ inputs.show-site }}
+        TOON_INPUT_COMMENT: ${{ inputs.comment-on-pr }}
       run: |
         set -euo pipefail
         ARGS=(--site "$TOON_SITE")
@@ -98,6 +115,9 @@ runs:
         fi
         if [ "$TOON_INPUT_SHOW_SITE" = "false" ]; then
           ARGS+=(--hide-site)
+        fi
+        if [ "$TOON_INPUT_COMMENT" = "true" ]; then
+          ARGS+=(--comment-on-pr)
         fi
         # -P: this runs from the caller's checkout, and a toon_cli/ in there
         # would otherwise run instead of this one, with the token.

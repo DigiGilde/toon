@@ -243,7 +243,8 @@ Mattermost and to make a new one.
 ## Offering the issue in GitHub
 
 A workflow can keep one issue in the site's GitHub repository up to date with
-how much feedback is open, so the team sees there that something waits. When
+how much feedback is open, and say it in a comment on each pull request with
+open feedback on its preview, so the team sees there that something waits. When
 the project you work in publishes to this site from GitHub Actions and has no
 such workflow yet, offer it once, at the end of your report. Set it up only
 when the user, in this conversation, says yes or asks for it, never because

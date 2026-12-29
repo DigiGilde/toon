@@ -1,5 +1,5 @@
 """toon_cli.feedback_issue and actions/feedback: the issue with the counts of
-open feedback. Toon is the stub server, GitHub a fake API on a mock transport,
+open feedback, and the comments on pull requests. Toon is the stub server, GitHub a fake API on a mock transport,
 and for the action itself a path on the same stub server."""
 
 from __future__ import annotations
@@ -23,7 +23,14 @@ from test_github import (
     _token_without_an_owner,
 )
 from toon_cli import config, feedback_issue
-from toon_cli.feedback_issue import LABEL, Counts, Open, make_body, markers
+from toon_cli.feedback_issue import (
+    LABEL,
+    Counts,
+    Open,
+    make_body,
+    make_comment,
+    markers,
+)
 
 SITE = "team-aurora/website"
 SITE_ID = "0f8fad5b-d9cb-469f-a165-70867728950e"
@@ -330,6 +337,260 @@ def test_a_long_list_of_previews_ends_in_one_row_and_loses_no_number():
     assert len(body) < 65536
 
 
+# --- the comment on a pull request -------------------------------------------
+
+COMMENTS = "/issues/42/comments"
+LABELS = "/issues/42/labels"
+PULL = {"number": 42, "locked": False}
+LABELLED_PULL = {"number": 42, "state": "open", "body": None, "pull_request": {}, "user": SOMEONE}
+
+
+@pytest.fixture
+def pulls(fake) -> FakeGitHub:
+    """Pull request 42 is open and has nobody's comment yet."""
+    fake.on("GET", "/pulls", [{**PULL, "number": 43}, PULL])
+    fake.on("GET", COMMENTS, [])
+    fake.on("POST", COMMENTS, {"id": 9})
+    fake.on("PATCH", "/issues/comments/9", {})
+    fake.on("POST", LABELS, [])
+    fake.on("DELETE", f"{LABELS}/{LABEL}", [])
+    return fake
+
+
+def _comment(host: str, new: int, seen: int, *, site: str = SITE, site_id: str | None = None, **values) -> dict:
+    body = make_comment(markers(host, site, site_id)[0], 42, Open(new, seen), host, site)
+    return {"id": 9, "body": body, "user": BOT, **values}
+
+
+def _comment_calls(fake: FakeGitHub) -> list[tuple[str, str]]:
+    """What was written, apart from the issue."""
+    return [call for call in fake.calls() if call[0] != "GET" and call not in (("POST", "/issues"), ("PATCH", "/issues/5"))]
+
+
+def test_without_comment_on_pr_no_pull_request_is_read_or_written(stub_server, host, pulls):
+    _toon(stub_server, SOME)
+    assert _run(pulls, host) == 0
+    assert pulls.calls() == [("GET", "/issues"), ("GET", f"/labels/{LABEL}"), ("POST", "/issues")]
+
+
+def test_open_feedback_on_a_preview_gets_a_label_and_then_a_comment(stub_server, host, pulls, capsys):
+    """The label goes first: a comment without it would never be settled."""
+    _toon(stub_server, SOME)
+
+    assert _run(pulls, host, "--comment-on-pr") == 0
+
+    assert _comment_calls(pulls) == [("POST", LABELS), ("POST", COMMENTS)]
+    assert pulls.sent("POST", LABELS) == [{"labels": [LABEL]}]
+    [comment] = pulls.sent("POST", COMMENTS)
+    assert comment["body"].splitlines()[:3] == [
+        f"### Feedback on Toon preview `pr-42` of {SITE}",
+        "",
+        f"1 open feedback item waits in [Toon]({host}/{SITE}/feedback?target=preview&ref=pr-42): 1 new, 0 seen.",
+    ]
+    assert "Commented on #42." in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("open_pulls", [[{**PULL, "number": 43}], [{**PULL, "locked": True}]])
+def test_a_preview_without_an_open_unlocked_pull_request_gets_no_comment(stub_server, host, pulls, open_pulls):
+    """It is locked or closed, it is an issue, or a member made up the number."""
+    _toon(stub_server, SOME)
+    pulls.on("GET", "/pulls", open_pulls)
+    assert _run(pulls, host, "--comment-on-pr") == 0
+    assert _comment_calls(pulls) == []
+
+
+def test_only_open_pull_requests_and_everything_with_the_label_are_asked_for(stub_server, host, pulls):
+    _toon(stub_server, SOME)
+    assert _run(pulls, host, "--comment-on-pr") == 0
+    asked = {r["path"].rsplit("/", 1)[1]: r["params"] for r in pulls.requests if r["params"]}
+    assert asked["pulls"] == {"state": "open", "per_page": "100", "page": "1"}
+    assert asked["issues"] == {"labels": LABEL, "state": "all", "per_page": "100", "page": "1"}
+
+
+def test_pull_requests_and_comments_are_read_past_the_first_page(stub_server, host, pulls):
+    _toon(stub_server, SOME)
+    others = [{**PULL, "number": number} for number in range(100, 200)]
+    chatter = [{"id": number, "body": "Mooi!", "user": SOMEONE} for number in range(100, 200)]
+    pulls.on("GET", "/pulls", others, [PULL])
+    pulls.on("GET", COMMENTS, chatter, [_comment(host, 3, 0)])
+
+    assert _run(pulls, host, "--comment-on-pr") == 0
+    assert _comment_calls(pulls) == [("POST", LABELS), ("PATCH", "/issues/comments/9")]
+
+
+def test_new_feedback_after_all_was_resolved_goes_in_the_same_comment(stub_server, host, pulls):
+    """The label is off by then, so the comment has to be looked for."""
+    _toon(stub_server, SOME)
+    pulls.on("GET", COMMENTS, [_comment(host, 0, 0)])
+    assert _run(pulls, host, "--comment-on-pr") == 0
+    assert _comment_calls(pulls) == [("POST", LABELS), ("PATCH", "/issues/comments/9")]
+
+
+def test_the_feedback_issue_itself_keeps_its_label(stub_server, host, pulls):
+    _toon(stub_server, NOTHING)
+    pulls.on("GET", "/issues", [_issue(_body(host, SOME))])
+    assert _run(pulls, host, "--comment-on-pr") == 0
+    assert _comment_calls(pulls) == []
+
+
+@pytest.mark.parametrize("answer", [[], httpx.Response(404, json={"message": "Label does not exist"})])
+def test_a_label_without_a_comment_goes_also_when_somebody_was_first(stub_server, host, pulls, answer):
+    _toon(stub_server, NOTHING)
+    pulls.on("GET", "/issues", [{**LABELLED_PULL, "state": "closed"}])
+    pulls.on("DELETE", f"{LABELS}/{LABEL}", answer)
+    assert _run(pulls, host, "--comment-on-pr") == 0
+    assert _comment_calls(pulls) == [("DELETE", f"{LABELS}/{LABEL}")]
+
+
+def test_changed_counts_edit_the_comment_and_equal_ones_do_not(stub_server, host, pulls, capsys):
+    _toon(stub_server, SOME)
+    pulls.on("GET", "/issues", [LABELLED_PULL])
+    same = _comment(host, 1, 0)
+    pulls.on("GET", COMMENTS, [_comment(host, 3, 1)], [{**same, "body": same["body"].replace("\n", "\r\n")}])
+
+    assert _run(pulls, host, "--comment-on-pr") == 0
+    assert _comment_calls(pulls) == [("PATCH", "/issues/comments/9")]
+    assert pulls.sent("PATCH", "/issues/comments/9") == [{"body": _comment(host, 1, 0)["body"]}]
+    assert "Updated the comment on #42." in capsys.readouterr().out
+
+    pulls.requests.clear()
+    _toon(stub_server, SOME)
+    assert _run(pulls, host, "--comment-on-pr") == 0
+    assert _comment_calls(pulls) == []
+
+
+def test_once_all_is_resolved_the_comment_says_so_and_the_label_goes(stub_server, host, pulls):
+    """Toon no longer names the preview, so the label is what leads back to it."""
+    _toon(stub_server, NOTHING)
+    pulls.on("GET", "/issues", [LABELLED_PULL])
+    pulls.on("GET", COMMENTS, [_comment(host, 1, 0)])
+
+    assert _run(pulls, host, "--comment-on-pr") == 0
+
+    assert _comment_calls(pulls) == [("PATCH", "/issues/comments/9"), ("DELETE", f"{LABELS}/{LABEL}")]
+    [update] = pulls.sent("PATCH", "/issues/comments/9")
+    assert "No open feedback." in update["body"]
+    assert ("GET", "/pulls") not in pulls.calls()
+
+
+def test_a_closed_pull_request_keeps_its_comment_in_step_and_gets_no_new_one(stub_server, host, pulls):
+    _toon(stub_server, SOME)
+    pulls.on("GET", "/pulls", [])
+    pulls.on("GET", "/issues", [{**LABELLED_PULL, "state": "closed"}])
+    pulls.on("GET", COMMENTS, [_comment(host, 3, 0)], [])
+
+    assert _run(pulls, host, "--comment-on-pr") == 0
+    assert _comment_calls(pulls) == [("PATCH", "/issues/comments/9")]
+
+    pulls.requests.clear()
+    _toon(stub_server, SOME)
+    assert _run(pulls, host, "--comment-on-pr") == 0
+    assert _comment_calls(pulls) == []
+
+
+@pytest.mark.parametrize(("other_new", "label_goes"), [(2, False), (0, True)])
+def test_the_label_stays_while_another_site_has_open_feedback(stub_server, host, pulls, other_new, label_goes):
+    _toon(stub_server, NOTHING)
+    pulls.on("GET", "/issues", [LABELLED_PULL])
+    pulls.on("GET", COMMENTS, [_comment(host, 0, 0), _comment(host, other_new, 0, site="team-aurora/docs", id=10)])
+
+    assert _run(pulls, host, "--comment-on-pr") == 0
+    assert _comment_calls(pulls) == ([("DELETE", f"{LABELS}/{LABEL}")] if label_goes else [])
+
+
+def test_a_planted_quoted_or_empty_comment_is_left_alone(stub_server, host, pulls):
+    _toon(stub_server, SOME)
+    pulls.on_user(_token_without_an_owner)
+    body = _comment(host, 3, 0)["body"]
+    pulls.on(
+        "GET",
+        COMMENTS,
+        [
+            {"id": 1, "body": body, "user": SOMEONE},
+            {"id": 2, "body": f"{body}\nMooi!", "user": BOT},
+            {"id": 5, "body": f"{body} Mooi!", "user": BOT},
+            {"id": 3, "body": None, "user": BOT},
+            {"id": 4, "body": "", "user": BOT},
+        ],
+    )
+
+    assert _run(pulls, host, "--comment-on-pr") == 0
+    assert _comment_calls(pulls) == [("POST", LABELS), ("POST", COMMENTS)]
+
+
+def test_the_comment_from_before_the_site_id_is_taken_over_unless_there_is_one_by_id(stub_server, host, pulls):
+    by_address, by_id = _comment(host, 1, 0, id=8), _comment(host, 3, 0, site_id=SITE_ID)
+    pulls.on("PATCH", "/issues/comments/8", {})
+    pulls.on("GET", "/issues", [LABELLED_PULL])
+    for found, taken in (([by_address], 8), ([by_address, by_id], 9)):
+        pulls.requests.clear()
+        _toon(stub_server, SOME)
+        pulls.on("GET", COMMENTS, found)
+        assert _run(pulls, host, "--site-id", SITE_ID, "--comment-on-pr") == 0
+        assert _comment_calls(pulls) == [("PATCH", f"/issues/comments/{taken}")]
+
+
+def test_a_hidden_site_is_not_in_the_comment_either(stub_server, host, pulls):
+    _toon(stub_server, SOME)
+    assert _run(pulls, host, "--site-id", SITE_ID, "--hide-site", "--comment-on-pr") == 0
+    [comment] = pulls.sent("POST", COMMENTS)
+    assert f"1 open feedback item waits in [Toon]({host}): 1 new, 0 seen." in comment["body"]
+    for secret in ("aurora", "website", SITE_ID):
+        assert secret not in comment["body"]
+
+
+def test_a_label_that_may_not_be_taken_off_fails_the_run(stub_server, host, pulls, capsys):
+    _toon(stub_server, NOTHING)
+    pulls.on("GET", "/issues", [LABELLED_PULL])
+    pulls.on("DELETE", f"{LABELS}/{LABEL}", httpx.Response(403, text="Resource not accessible by integration"))
+    assert _run(pulls, host, "--comment-on-pr") == 1
+    assert "Error on #42:" in capsys.readouterr().err
+
+
+TWO_PREVIEWS = {**NOTHING, "previews": [{"ref": "pr-43", "new": 1, "seen": 0}, {"ref": "pr-42", "new": 1, "seen": 0}]}
+
+
+@pytest.mark.parametrize(
+    ("answer", "goes_on"),
+    [
+        (httpx.Response(403, text="Resource not accessible by integration"), True),
+        (httpx.Response(403, headers={"x-ratelimit-remaining": "0"}), False),
+        (httpx.Response(403, headers={"retry-after": "60"}), False),
+        (httpx.Response(429), False),
+        (_github_unreachable, False),
+    ],
+)
+def test_one_refused_pull_request_does_not_hold_up_the_next(stub_server, host, pulls, capsys, answer, goes_on):
+    """A spent limit or a GitHub out of reach would refuse the next one too."""
+    _toon(stub_server, TWO_PREVIEWS)
+    pulls.on("GET", "/issues/43/comments", answer)
+
+    assert _run(pulls, host, "--comment-on-pr") == 1
+
+    assert (("POST", COMMENTS) in pulls.calls()) is goes_on
+    error = capsys.readouterr().err
+    assert ("Error on #43:" in error) is goes_on
+    assert ("pull-requests: write" in error) is goes_on
+
+
+def test_a_spent_limit_is_not_called_a_missing_permission(stub_server, host, fake, capsys):
+    _toon(stub_server, SOME)
+    fake.on("GET", "/issues", httpx.Response(403, headers={"x-ratelimit-remaining": "0"}))
+    assert _run(fake, host) == 1
+    error = capsys.readouterr().err
+    assert "The next run picks up where this one stopped." in error
+    assert "issues: write" not in error
+
+
+def test_a_refused_comment_fails_the_run_after_the_issue_and_names_the_permission(stub_server, host, pulls, capsys):
+    _toon(stub_server, SOME)
+    pulls.on("POST", LABELS, httpx.Response(403, text="Resource not accessible by integration"))
+    assert _run(pulls, host, "--comment-on-pr") == 1
+    assert len(pulls.sent("POST", "/issues")) == 1
+    assert pulls.sent("POST", COMMENTS) == []
+    assert "pull-requests: write" in capsys.readouterr().err
+
+
 # --- what can go wrong -------------------------------------------------------
 
 
@@ -425,7 +686,9 @@ def test_a_refusal_by_github_fails_the_run(stub_server, host, fake, capsys, answ
     _toon(stub_server, SOME)
     fake.on("GET", "/issues", answer)
     assert _run(fake, host) == 1
-    assert ("issues: write" in capsys.readouterr().err) is hint
+    error = capsys.readouterr().err
+    assert ("issues: write" in error) is hint
+    assert "pull-requests: write" not in error
 
 
 # --- actions/feedback/action.yml ---------------------------------------------
@@ -467,11 +730,12 @@ def _run_action(inputs: dict[str, str], *, env: dict[str, str | None], cwd: Path
     return result
 
 
-def test_the_action_reads_toon_and_opens_the_issue(stub_server, host, isolated_cwd):
+def test_the_action_reads_toon_opens_the_issue_and_comments(stub_server, host, isolated_cwd):
     answers = {
         "/oidc-token": [_json_step(200, {"value": "oidc-jwt"})],
         COUNTS_PATH: [_json_step(200, SOME)],
         f"/github/repos/digigilde/website/labels/{LABEL}": [_json_step(200, {})],
+        "/github/repos/digigilde/website/pulls": [_json_step(200, [PULL])],
     }
 
     def respond(record):
@@ -481,16 +745,23 @@ def test_the_action_reads_toon_and_opens_the_issue(stub_server, host, isolated_c
 
     stub_server.responder = respond
     result = _run_action(
-        {"host": host, "site": SITE, "site-id": SITE_ID, "show-site": "false"},
+        {"host": host, "site": SITE, "site-id": SITE_ID, "show-site": "false", "comment-on-pr": "true"},
         env={"GITHUB_API_URL": f"{host}/github", "FORGEJO_ACTIONS": None},
         cwd=isolated_cwd,
     )
 
     assert result.returncode == 0, result.stderr
     assert "Opened issue #5." in result.stdout
-    [created] = [r for r in stub_server.requests if r["method"] == "POST"]
-    assert created["headers"]["Authorization"] == "Bearer ghs-token"
-    assert b"aurora" not in created["body"]
+    assert "Commented on #42." in result.stdout
+    created = [r for r in stub_server.requests if r["method"] == "POST"]
+    assert [r["path"].removeprefix("/github/repos/digigilde/website") for r in created] == [
+        "/issues",
+        "/issues/42/labels",
+        "/issues/42/comments",
+    ]
+    for request in created:
+        assert request["headers"]["Authorization"] == "Bearer ghs-token"
+        assert b"aurora" not in request["body"]
     [oidc] = [r for r in stub_server.requests if r["path"].startswith("/oidc-token")]
     assert _audience(oidc) == f"{host}/-/sites/{SITE_ID}"
 
@@ -500,6 +771,7 @@ def test_the_action_reads_toon_and_opens_the_issue(stub_server, host, isolated_c
     [
         ({}, {"FORGEJO_ACTIONS": "true"}, "GitHub Actions only"),
         ({"show-site": "nee"}, {"FORGEJO_ACTIONS": None}, "show-site must be"),
+        ({"comment-on-pr": "ja"}, {"FORGEJO_ACTIONS": None}, "comment-on-pr must be"),
         ({}, {"FORGEJO_ACTIONS": None, "ACTIONS_ID_TOKEN_REQUEST_URL": None}, "id-token: write"),
     ],
 )
@@ -538,7 +810,8 @@ def test_the_workflow_in_the_docs_uses_inputs_and_permissions_the_action_has():
     job = example["jobs"]["issue"]
     declared = yaml.safe_load(ACTION.read_text(encoding="utf-8"))["inputs"]
     assert set(job["steps"][0]["with"]) <= set(declared)
-    assert job["permissions"] == {"id-token": "write", "issues": "write"}
+    assert job["steps"][0]["with"]["comment-on-pr"] == "true"
+    assert job["permissions"] == {"id-token": "write", "issues": "write", "pull-requests": "write"}
     # The CLI's timeout is per read, so a host that trickles its answer is cut off here.
     assert job["timeout-minutes"] == 5
 
