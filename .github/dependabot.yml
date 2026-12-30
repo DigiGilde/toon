@@ -127,6 +127,8 @@ updates:
       # 7 ships no JS compiler API (typescript/lib/tsc), which vue-tsc needs.
       - dependency-name: typescript
         versions: [">=7.0.0"]
+      # Comes as a pull request from the design system, with the fixes: https://design.digitaledienst.overheid.nl/handleidingen/upgraden/
+      - dependency-name: "@nldd/design-system"
 
   - package-ecosystem: pre-commit
     directory: /
