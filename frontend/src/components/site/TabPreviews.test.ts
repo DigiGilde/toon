@@ -60,6 +60,23 @@ describe('TabPreviews: states', () => {
     ).toBe('git-pull-request');
   });
 
+  it('drops the icon and the space after it in a narrow list, not a cell with content', async () => {
+    const wrapper = makeWrapper();
+    await untilIdle();
+
+    // At 320 px the row does not fit with them, and the row menu runs over the
+    // edge of the list.
+    const cells = [...wrapper.find('[data-testid="preview-pr-42"]').element.children];
+    expect(cells.map((cell) => cell.getAttribute('hide-below'))).toEqual([
+      '20rem',
+      '20rem',
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
   it('shows the empty state without previews', async () => {
     backend.data.previews = [];
 

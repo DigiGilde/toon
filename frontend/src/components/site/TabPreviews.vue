@@ -189,8 +189,10 @@ async function remove(preview: Preview): Promise<void> {
           size="md"
           :data-testid="`preview-${preview.ref}`"
         >
-          <nldd-icon-cell icon="git-pull-request" size="20"></nldd-icon-cell>
-          <nldd-spacer-cell size="12"></nldd-spacer-cell>
+          <!-- The icon keeps its width, so on a 320 px screen it would push the
+               row menu over the edge of the list. -->
+          <nldd-icon-cell icon="git-pull-request" size="20" hide-below="20rem"></nldd-icon-cell>
+          <nldd-spacer-cell size="12" hide-below="20rem"></nldd-spacer-cell>
           <nldd-title-cell
             size="display-5"
             min-width="120px"
