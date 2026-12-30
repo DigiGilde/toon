@@ -95,7 +95,9 @@ jobs:
           echo "The checks did not pass on this commit (ci: ${RESULT})." >&2
           exit 1
 
-  # A dependabot PR builds no image here; the gate above still runs over it.
+  # A dependabot PR builds no image here, and neither does the one scan.yml
+  # opens: nobody has looked at the versions in it yet, and this job can push
+  # to the registry. The gate above still runs over both.
   #
   # Builds alongside `ci` rather than after it. What keeps untested code out
   # of production is `needs: [tested, build]` on that job, not this one.
@@ -103,6 +105,7 @@ jobs:
     if: >-
       github.event_name != 'merge_group'
       && github.event.pull_request.user.login != 'dependabot[bot]'
+      && github.event.pull_request.head.ref != 'scan/vulnerable-packages'
     runs-on: ubuntu-latest
     # This job executes the Containerfile, so `npm ci` and `uv sync` run
     # here. It therefore holds no more than building and pushing needs; the

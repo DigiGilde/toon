@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import sys
 from datetime import date
 from pathlib import Path
@@ -182,3 +183,195 @@ class TestMain:
         out, err = capsys.readouterr()
         assert out == ""
         assert err == "npm audit: https://github.com/advisories/GHSA-dddd-eeee-ffff\n"
+
+
+GHSA_LOW, GHSA_HIGH, GHSA_OLD = "GHSA-aaaa-aaaa-aaaa", "GHSA-bbbb-bbbb-bbbb", "GHSA-cccc-cccc-cccc"
+
+#: An npm that knows which versions have an advisory and which version each
+#: package resolves to, from $NPM_WORLD. It reads and writes the lockfile in
+#: the working directory, as npm does.
+FAKE_NPM = """#!{python}
+import json, os, sys
+from pathlib import Path
+world = json.loads(Path(os.environ["NPM_WORLD"]).read_text())
+lockfile = Path("package-lock.json")
+lock = json.loads(lockfile.read_text())
+if sys.argv[1] == "audit":
+    if world.get("down"):
+        print(json.dumps({{"error": {{"code": "ENOTFOUND"}}}}))
+        sys.exit(1)
+    found = {{}}
+    for path, entry in lock["packages"].items():
+        name = path.rpartition("node_modules/")[2]
+        for advisory in world["advisories"].get(name + "@" + entry.get("version", ""), []):
+            finding = found.setdefault(name, {{"via": [], "nodes": []}})
+            finding["via"].append({{"url": "https://github.com/advisories/" + advisory}})
+            finding["nodes"].append(path)
+    print(json.dumps({{"vulnerabilities": found}}))
+    sys.exit(1 if found else 0)
+assert sys.argv[1:] == ["install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"]
+if world.get("broken"):
+    sys.exit(1)
+for path, entry in world["resolves"].items():
+    lock["packages"].setdefault(path, entry)
+lockfile.write_text(json.dumps(lock, indent=2) + "\\n")
+"""
+
+
+class TestNpmFix:
+    @pytest.fixture
+    def npm(self, script, tmp_path: Path, monkeypatch):
+        """Sets up what the registry knows, and empties the ignore list."""
+        stubs = tmp_path / "bin"
+        stubs.mkdir()
+        (stubs / "npm").write_text(FAKE_NPM.format(python=sys.executable), encoding="utf-8")
+        (stubs / "npm").chmod(0o755)
+        world = tmp_path / "world.json"
+        monkeypatch.setenv("PATH", f"{stubs}{os.pathsep}{os.environ['PATH']}")
+        monkeypatch.setenv("NPM_WORLD", str(world))
+        monkeypatch.setattr(script, "IGNORE_FILE", _ignore_file(tmp_path, []))
+        return lambda **known: world.write_text(json.dumps({"advisories": {}, "resolves": {}, **known}))
+
+    @staticmethod
+    def _project(path: Path, **versions: str) -> Path:
+        """A project with these development packages in its lockfile."""
+        path.mkdir()
+        packages = {f"node_modules/{name}": {"version": version, "dev": True} for name, version in versions.items()}
+        (path / "package-lock.json").write_text(
+            json.dumps({"packages": {"": {}, **packages}}, indent=2) + "\n", encoding="utf-8"
+        )
+        return path
+
+    @staticmethod
+    def _versions(project: Path) -> dict[str, str]:
+        lock = json.loads((project / "package-lock.json").read_text(encoding="utf-8"))
+        return {path.removeprefix("node_modules/"): e["version"] for path, e in lock["packages"].items() if path}
+
+    def test_a_vulnerable_package_moves_to_the_fixed_version(self, script, npm, tmp_path: Path, capsys) -> None:
+        npm(
+            advisories={"glob@1.0.0": [GHSA_LOW]},
+            resolves={"node_modules/glob": {"version": "1.0.2", "dev": True}},
+        )
+        project, output = self._project(tmp_path / "beta", glob="1.0.0", vue="3.0.0"), tmp_path / "fix"
+
+        assert script.main(["npm-fix", str(project), "--output", str(output)]) == 0
+
+        out, err = capsys.readouterr()
+        assert (out, err) == ("action=push\n", "glob: 1.0.0 -> 1.0.2\n")
+        assert self._versions(project) == {"glob": "1.0.2", "vue": "3.0.0"}
+        assert (output / "message.txt").read_text(encoding="utf-8") == (
+            f"Refresh glob in the frontend lock\n\nMoves glob past the npm audit findings {GHSA_LOW}.\n"
+        )
+        body = (output / "body.md").read_text(encoding="utf-8")
+        assert f"| glob | 1.0.0 | 1.0.2 | [{GHSA_LOW}](https://github.com/advisories/{GHSA_LOW}) |" in body
+        assert "\nNo changelog entry: " in body
+
+    def test_a_package_that_may_ship_asks_for_a_fragment(self, script, npm, tmp_path: Path) -> None:
+        npm(advisories={"glob@1.0.0": [GHSA_LOW]}, resolves={"node_modules/glob": {"version": "1.0.2"}})
+        project, output = self._project(tmp_path / "beta", glob="1.0.0"), tmp_path / "fix"
+
+        assert script.main(["npm-fix", str(project), "--output", str(output)]) == 0
+
+        body = (output / "body.md").read_text(encoding="utf-8")
+        assert "does not mark glob as development only" in body
+        assert "No changelog entry" not in body
+
+    def test_a_package_without_a_fixed_version_keeps_its_entry(self, script, npm, tmp_path: Path, capsys) -> None:
+        """A newer version that is just as vulnerable is no reason for a
+        pull request, and a fix for another package still goes through."""
+        npm(
+            advisories={"glob@1.0.0": [GHSA_LOW], "glob@1.0.2": [GHSA_LOW], "semver@7.0.0": [GHSA_HIGH]},
+            resolves={
+                "node_modules/glob": {"version": "1.0.2", "dev": True},
+                "node_modules/semver": {"version": "7.0.1", "dev": True},
+            },
+        )
+        project = self._project(tmp_path / "beta", glob="1.0.0", semver="7.0.0")
+
+        assert script.main(["npm-fix", str(project), "--output", str(tmp_path / "fix")]) == 0
+
+        out, err = capsys.readouterr()
+        assert out == "action=push\n"
+        assert f"glob: no version without {GHSA_LOW} within the ranges." in err
+        assert self._versions(project) == {"glob": "1.0.0", "semver": "7.0.1"}
+
+    def test_a_version_that_brings_another_advisory_is_no_fix(self, script, npm, tmp_path: Path, capsys) -> None:
+        npm(
+            advisories={"glob@1.0.0": [GHSA_LOW], "glob@1.0.2": [GHSA_HIGH]},
+            resolves={"node_modules/glob": {"version": "1.0.2", "dev": True}},
+        )
+        project = self._project(tmp_path / "beta", glob="1.0.0")
+
+        assert script.main(["npm-fix", str(project), "--output", str(tmp_path / "fix")]) == 0
+        assert capsys.readouterr().out == "action=close\n"
+        assert self._versions(project) == {"glob": "1.0.0"}
+
+    def test_a_lockfile_npm_cannot_resolve_stays_as_it_was(self, script, npm, tmp_path: Path, capsys) -> None:
+        npm(advisories={"glob@1.0.0": [GHSA_LOW]}, broken=True)
+        project = self._project(tmp_path / "beta", glob="1.0.0")
+
+        assert script.main(["npm-fix", str(project), "--output", str(tmp_path / "fix")]) == 0
+        assert capsys.readouterr().out == "action=close\n"
+        assert self._versions(project) == {"glob": "1.0.0"}
+
+    def test_what_another_pull_request_fixes_is_left_to_that_one(self, script, npm, tmp_path: Path, capsys) -> None:
+        npm(
+            advisories={"glob@1.0.0": [GHSA_LOW], "semver@7.0.0": [GHSA_HIGH]},
+            resolves={
+                "node_modules/glob": {"version": "1.0.2", "dev": True},
+                "node_modules/semver": {"version": "7.0.1", "dev": True},
+            },
+        )
+        project = self._project(tmp_path / "beta", glob="1.0.0", semver="7.0.0")
+        dependabot = self._project(tmp_path / "dependabot", glob="1.0.1", semver="7.0.0")
+        fixing = ["npm-fix", str(project), "--output", str(tmp_path / "fix"), "--covered-by", str(dependabot)]
+
+        assert script.main(fixing) == 0
+        assert capsys.readouterr().out == "action=push\n"
+        assert self._versions(project) == {"glob": "1.0.0", "semver": "7.0.1"}
+
+    @pytest.mark.parametrize(
+        ("glob", "action"), [("1.0.1", "keep"), ("0.9.0", "push")], ids=["closes-as-much", "closes-less"]
+    )
+    def test_the_open_pull_request_is_refreshed_only_when_that_closes_more(
+        self, script, npm, tmp_path: Path, capsys, glob, action
+    ) -> None:
+        """glob may have released again since; that alone starts no CI run."""
+        npm(
+            advisories={"glob@1.0.0": [GHSA_LOW, GHSA_OLD], "glob@0.9.0": [GHSA_OLD]},
+            resolves={"node_modules/glob": {"version": "1.0.2", "dev": True}},
+        )
+        project = self._project(tmp_path / "beta", glob="1.0.0")
+        current, output = self._project(tmp_path / "current", glob=glob), tmp_path / "fix"
+
+        assert script.main(["npm-fix", str(project), "--output", str(output), "--current", str(current)]) == 0
+        assert capsys.readouterr().out == f"action={action}\n"
+        assert output.exists() is (action == "push")
+
+    def test_nothing_to_fix_closes_and_an_accepted_finding_counts_as_nothing(
+        self, script, npm, tmp_path: Path, monkeypatch, capsys
+    ) -> None:
+        npm(
+            advisories={"glob@1.0.0": [GHSA_LOW]},
+            resolves={"node_modules/glob": {"version": "1.0.2", "dev": True}},
+        )
+        accepted = {"id": GHSA_LOW, "expired_at": date(2999, 1, 1), "statement": "waiting on upstream"}
+        monkeypatch.setattr(script, "IGNORE_FILE", _ignore_file(tmp_path, [accepted]))
+        project = self._project(tmp_path / "beta", glob="1.0.0")
+
+        assert script.main(["npm-fix", str(project), "--output", str(tmp_path / "fix")]) == 0
+        assert capsys.readouterr().out == "action=close\n"
+
+    def test_a_registry_that_does_not_answer_is_no_clean_report(self, script, npm, tmp_path: Path) -> None:
+        """Read as clean, it would close the pull request with the fix."""
+        npm(down=True)
+        project = self._project(tmp_path / "beta", glob="1.0.0")
+        with pytest.raises(RuntimeError, match="no report"):
+            script.main(["npm-fix", str(project), "--output", str(tmp_path / "fix")])
+
+    def test_a_long_list_of_packages_leaves_the_title_short(self, script) -> None:
+        fixes = [script.Fix(f"package-{n}", ["1"], ["2"], [GHSA_LOW], True) for n in range(9)]
+        title, blank, *text = script.commit_message(fixes).splitlines()
+        assert title == "Refresh vulnerable packages in the frontend lock"
+        assert blank == ""
+        assert all(len(line) <= 72 for line in text)
