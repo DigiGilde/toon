@@ -3,6 +3,6 @@
 # of this image. It is a Containerfile so Dependabot bumps the tag and the
 # digest together, and it is not under .github/ because GitHub refuses a
 # Dependabot pull request that changes an image there.
-FROM docker.io/tufin/oasdiff:v1.35.0@sha256:82b1840a77335562bb11ce95f77ad31745a0c6f3a770929333ed1c5ef466e400
+FROM docker.io/tufin/oasdiff:v1.46.0@sha256:67581554d27e2ea46d16723da327be473d4d5480541f57dabb91fee8a7ae06cf
 # No effect here, the config scan in ci.yml asks for it.
 USER 65532
