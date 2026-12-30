@@ -22,7 +22,7 @@ breaking change without a new major. See `docs/releasing.md`, The API
 contract, and `docs/publishing.md`, A new major.
 
 oasdiff comes from a container image pinned by tag and digest in
-`.github/oasdiff/Containerfile`, which Dependabot keeps current. In CI
+`containers/oasdiff/Containerfile`, which Dependabot keeps current. In CI
 the binary is copied out of the image, and `just release` runs the
 image.
 

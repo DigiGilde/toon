@@ -2162,7 +2162,7 @@ class TestTheApiContractCheck:
 
         dependabot = yaml.safe_load((WORKFLOWS.parent / "dependabot.yml").read_text(encoding="utf-8"))
         docker = next(u for u in dependabot["updates"] if u["package-ecosystem"] == "docker")
-        assert "/.github/oasdiff" in docker["directories"]
+        assert "/containers/oasdiff" in docker["directories"]
         actions = next(u for u in dependabot["updates"] if u["package-ecosystem"] == "github-actions")
         assert "/.github/actions/*" in actions["directories"]
 
@@ -3062,3 +3062,18 @@ class TestDependabot:
         assert all(len(name) >= 3 for name in groups)
         used = {u["multi-ecosystem-group"] for u in dependabot["updates"] if "multi-ecosystem-group" in u}
         assert used == set(groups)
+
+    def test_only_the_actions_live_under_dot_github(self) -> None:
+        """GitHub answers 400 to a Dependabot pull request that changes a
+        file under .github/ for any other ecosystem, and the whole group
+        goes down with it: no base image was bumped for six weeks because
+        the oasdiff Containerfile lived there."""
+        dependabot = yaml.safe_load((WORKFLOWS.parent / "dependabot.yml").read_text(encoding="utf-8"))
+        refused = [
+            directory
+            for u in dependabot["updates"]
+            if u["package-ecosystem"] != "github-actions"
+            for directory in u.get("directories", [u.get("directory")])
+            if directory.startswith("/.github")
+        ]
+        assert refused == []

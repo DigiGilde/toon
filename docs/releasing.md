@@ -304,7 +304,7 @@ was prepared, the check fails and the release is prepared again. The
 rule applies to the release itself, not to an API pull request queued
 behind it.
 
-oasdiff comes from the image in `.github/oasdiff/Containerfile`, pinned
+oasdiff comes from the image in `containers/oasdiff/Containerfile`, pinned
 by tag and digest, so Dependabot bumps it with the other base images. The
 workflow copies the static binary out of it and never runs the image. It
 runs with external references off.

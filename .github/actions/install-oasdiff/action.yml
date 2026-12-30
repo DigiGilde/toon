@@ -1,5 +1,5 @@
 # The oasdiff binary of the image pinned by digest in
-# .github/oasdiff/Containerfile (Dependabot bumps it there). Needs a
+# containers/oasdiff/Containerfile (Dependabot bumps it there). Needs a
 # checkout and a container runtime.
 name: Install oasdiff
 description: Copy the pinned oasdiff binary out of its image.
@@ -18,9 +18,9 @@ runs:
       run: |
         set -euo pipefail
         image="$(grep -oE '^FROM docker\.io/tufin/oasdiff:[^@ ]+@sha256:[0-9a-f]{64}$' \
-          .github/oasdiff/Containerfile | cut -d' ' -f2 || true)"
+          containers/oasdiff/Containerfile | cut -d' ' -f2 || true)"
         if [ -z "$image" ]; then
-          echo "No oasdiff image pinned by digest in .github/oasdiff/Containerfile" >&2
+          echo "No oasdiff image pinned by digest in containers/oasdiff/Containerfile" >&2
           exit 1
         fi
         docker create --name oasdiff "$image" > /dev/null
