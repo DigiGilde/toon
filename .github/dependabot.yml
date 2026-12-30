@@ -141,7 +141,7 @@ updates:
     directories:
       - /containers/toon
       - /containers/nginx-dev
-      - /.github/oasdiff
+      - /containers/oasdiff
     multi-ecosystem-group: tooling
     patterns:
       - "*"

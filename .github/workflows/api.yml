@@ -9,7 +9,7 @@
 #
 # All third-party actions are pinned to a commit SHA; the tag after it is
 # the readable label, not the reference. oasdiff is pinned by digest in
-# .github/oasdiff/Containerfile, where Dependabot bumps it.
+# containers/oasdiff/Containerfile, where Dependabot bumps it.
 
 name: API contract
 
