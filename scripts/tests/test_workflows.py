@@ -2970,6 +2970,276 @@ class TestTheGitHubRelease:
         assert any(call.startswith("release create v2026.10.4") for call in calls) is created
 
 
+SCAN_FIX_FAKES = {
+    # Answers each list from a file, and logs what would change something.
+    "gh": """#!/bin/sh
+case "$*" in
+  "pr list"*"--author app/dependabot"*) cat "$FAKE/dependabot.json" ;;
+  "pr list"*) cat "$FAKE/own.json" ;;
+  *"/users/"*) echo 123456 ;;
+  *) { printf "%s\\0" "$@"; echo; } >> "$FAKE/gh.log" ;;
+esac
+""",
+    # The script has tests of its own; here it changes the lockfile and says so.
+    "uv": """#!/bin/sh
+printf "%s\\n" "$@" > "$FAKE/uv.args"
+while [ "$1" != "--output" ]; do shift; done
+action="$(cat "$FAKE/action")"
+if [ "$action" = push ]; then
+  mkdir -p "$2"
+  echo fixed > frontend/package-lock.json
+fi
+echo "action=$action"
+""",
+    "base64": """#!/bin/sh
+echo encoded
+""",
+}
+
+
+class TestTheScanFix:
+    """The pull request of scan.yml that moves vulnerable packages on."""
+
+    @pytest.fixture
+    def scan(self) -> dict:
+        return _load("scan.yml")
+
+    @pytest.fixture
+    def fake(self, tmp_path) -> Path:
+        fake = tmp_path / "fake"
+        fake.mkdir()
+        for name, content in SCAN_FIX_FAKES.items():
+            (fake / name).write_text(content, encoding="utf-8")
+            (fake / name).chmod(0o755)
+        (fake / "dependabot.json").write_text("[]", encoding="utf-8")
+        (fake / "own.json").write_text("[]", encoding="utf-8")
+        return fake
+
+    @pytest.fixture
+    def repository(self, tmp_path) -> tuple[Path, Path]:
+        """beta with a lockfile, and the same as the head of three pull requests."""
+        origin, work = _origin(tmp_path)
+        (work / "frontend").mkdir()
+        for name in ("package.json", "package-lock.json"):
+            (work / "frontend" / name).write_text("vulnerable\n", encoding="utf-8")
+        _git(work, "add", "frontend")
+        _git(work, "commit", "-q", "-m", "Add the frontend")
+        _git(work, "push", "-q", "origin", "beta", *(f"beta:refs/pull/{n}/head" for n in (7, 8, 9)))
+        return origin, work
+
+    @staticmethod
+    def _environment(tmp_path: Path, fake: Path, **env: str) -> dict[str, str]:
+        return {
+            "PATH": f"{fake}:{os.environ['PATH']}",
+            "FAKE": str(fake),
+            "RUNNER_TEMP": str(tmp_path / "temp"),
+            "GITHUB_OUTPUT": str(tmp_path / "output"),
+            "GITHUB_REPOSITORY": "DigiGilde/toon",
+            "FIX_BRANCH": "scan/vulnerable-packages",
+            "GH_TOKEN": "app-token",
+            "APP_SLUG": "digigilde-toon-release",
+            **env,
+        }
+
+    @staticmethod
+    def _own(number: int = 9, login: str = "digigilde-toon-release[bot]", **fields: object) -> str:
+        found = {"number": number, "isCrossRepository": False, "mergeable": "MERGEABLE", **fields}
+        return json.dumps([{**found, "commits": [{"authors": [{"login": login}]}]}])
+
+    def _decide(self, scan, tmp_path: Path, fake: Path, work: Path, action: str) -> tuple[str, list[str]]:
+        """What the job hands on, and the arguments the script got."""
+        (fake / "action").write_text(action, encoding="utf-8")
+        step = _step(scan["jobs"]["npm-fix"], "Move the vulnerable packages to a fixed version")
+        result = _run(step, work, **self._environment(tmp_path, fake))
+        assert result.returncode == 0, result.stdout + result.stderr
+        args = (fake / "uv.args").read_text(encoding="utf-8").splitlines() if (fake / "uv.args").exists() else []
+        return (tmp_path / "output").read_text(encoding="utf-8").strip(), args
+
+    def test_the_job_with_the_key_runs_no_dependencies(self, scan) -> None:
+        """npm and uv run on a runner without the environment or the secret."""
+        fix, opening = scan["jobs"]["npm-fix"], scan["jobs"]["open-fix"]
+        assert "environment" not in fix
+        assert fix["permissions"] == {"contents": "read", "pull-requests": "read"}
+        assert "secrets." not in yaml.safe_dump(fix)
+        assert opening["environment"] == "release"
+        assert opening["permissions"] == {"contents": "read"}
+        assert [s["uses"].split("@")[0] for s in opening["steps"] if "uses" in s] == [
+            "actions/checkout",
+            "actions/download-artifact",
+            "actions/create-github-app-token",
+        ]
+        assert not any("npm " in s.get("run", "") or "uv " in s.get("run", "") for s in opening["steps"])
+        for job in (fix, opening):
+            assert job["steps"][0]["with"] == {"ref": "${{ github.sha }}", "persist-credentials": False}
+            for step in job["steps"]:
+                assert "${{" not in step.get("run", ""), step.get("name")
+
+    def test_its_pull_request_builds_no_image(self, scan, deploy) -> None:
+        """`build` runs npm ci with a token that writes packages, and nobody
+        has looked at the new versions yet."""
+        condition = " ".join(deploy["jobs"]["build"]["if"].split())
+        assert condition.endswith(
+            "github.event.pull_request.user.login != 'dependabot[bot]' "
+            f"&& github.event.pull_request.head.ref != '{scan['env']['FIX_BRANCH']}'"
+        )
+
+    def test_the_patch_is_checked_before_the_token_exists(self, scan) -> None:
+        names = [s.get("name") or s["uses"].split("@")[0] for s in scan["jobs"]["open-fix"]["steps"]]
+        assert names == [
+            "actions/checkout",
+            "actions/download-artifact",
+            "Apply the lockfile and nothing else",
+            "Get a token of the release App",
+            "Open, refresh or close the pull request",
+        ]
+        assert _step(scan["jobs"]["open-fix"], "Get a token of the release App")["with"] == {
+            "client-id": "${{ vars.RELEASE_APP_CLIENT_ID }}",
+            "private-key": "${{ secrets.RELEASE_APP_PRIVATE_KEY }}",
+            "permission-contents": "write",
+            "permission-pull-requests": "write",
+        }
+
+    def test_only_beta_is_fixed_and_only_when_there_is_something_to_do(self, scan) -> None:
+        assert scan["jobs"]["npm-fix"]["if"] == "github.ref == 'refs/heads/beta'"
+        assert scan["jobs"]["open-fix"]["needs"] == "npm-fix"
+        assert scan["jobs"]["open-fix"]["if"] == (
+            "github.ref == 'refs/heads/beta' "
+            "&& (needs.npm-fix.outputs.action == 'push' || needs.npm-fix.outputs.action == 'close')"
+        )
+
+    def test_a_fix_goes_on_as_a_patch(self, scan, fake, repository, tmp_path) -> None:
+        _, work = repository
+        output, args = self._decide(scan, tmp_path, fake, work, "push")
+        assert output == "action=push"
+        assert "--covered-by" not in args
+        assert "--current" not in args
+        assert "+fixed" in (tmp_path / "temp" / "fix" / "lock.patch").read_text(encoding="utf-8")
+
+    def test_the_script_sees_what_open_pull_requests_have(self, scan, fake, repository, tmp_path) -> None:
+        """Dependabot's, as far as they touch the lockfile, and the scan's own."""
+        _, work = repository
+        (fake / "dependabot.json").write_text(
+            json.dumps(
+                [
+                    {"number": 7, "files": [{"path": "frontend/package-lock.json"}]},
+                    {"number": 8, "files": [{"path": "backend/uv.lock"}]},
+                ]
+            ),
+            encoding="utf-8",
+        )
+        (fake / "own.json").write_text(self._own(), encoding="utf-8")
+        output, args = self._decide(scan, tmp_path, fake, work, "keep")
+        pulls = tmp_path / "temp" / "pulls"
+        assert output == "action=keep"
+        assert args[-4:] == ["--covered-by", str(pulls / "7"), "--current", str(pulls / "9")]
+        assert (pulls / "7" / "package-lock.json").read_text(encoding="utf-8") == "vulnerable\n"
+
+    def test_a_pull_request_that_conflicts_gets_a_new_lockfile(self, scan, fake, repository, tmp_path) -> None:
+        _, work = repository
+        (fake / "own.json").write_text(self._own(mergeable="CONFLICTING"), encoding="utf-8")
+        output, args = self._decide(scan, tmp_path, fake, work, "push")
+        assert output == "action=push"
+        assert "--current" not in args
+
+    def test_a_branch_someone_else_pushed_to_is_left_alone(self, scan, fake, repository, tmp_path) -> None:
+        _, work = repository
+        (fake / "own.json").write_text(self._own(login="robbertbos"), encoding="utf-8")
+        output, args = self._decide(scan, tmp_path, fake, work, "push")
+        assert output == "action=keep"
+        assert args == []
+
+    @pytest.mark.parametrize(
+        ("own", "expected"),
+        [({}, "action=close"), ({"isCrossRepository": True}, "action=keep"), (None, "action=keep")],
+        ids=["open", "from-a-fork", "none"],
+    )
+    def test_nothing_to_fix_closes_only_a_pull_request_of_its_own(
+        self, scan, fake, repository, tmp_path, own, expected
+    ) -> None:
+        _, work = repository
+        if own is not None:
+            (fake / "own.json").write_text(self._own(**own), encoding="utf-8")
+        assert self._decide(scan, tmp_path, fake, work, "close")[0] == expected
+
+    @pytest.mark.parametrize(
+        ("changed", "code"),
+        [(["frontend/package-lock.json"], 0), (["frontend/package-lock.json", "frontend/package.json"], 1)],
+        ids=["the-lockfile", "more"],
+    )
+    def test_a_patch_that_changes_more_than_the_lockfile_is_refused(
+        self, scan, fake, repository, tmp_path, changed, code
+    ) -> None:
+        _, work = repository
+        for name in changed:
+            (work / name).write_text("changed\n", encoding="utf-8")
+        (tmp_path / "temp" / "fix").mkdir(parents=True)
+        (tmp_path / "temp" / "fix" / "lock.patch").write_text(_git(work, "diff", "--binary") + "\n", encoding="utf-8")
+        _git(work, "checkout", "-q", ".")
+        step = _step(scan["jobs"]["open-fix"], "Apply the lockfile and nothing else")
+        result = _run(step, work, **self._environment(tmp_path, fake))
+        assert result.returncode == code, result.stdout + result.stderr
+        assert _refused(result) is bool(code)
+
+    def _open(self, scan, tmp_path: Path, fake: Path, work: Path, action: str) -> list[list[str]]:
+        """The calls that change something, after the lockfile was staged."""
+        output = tmp_path / "temp" / "fix"
+        output.mkdir(parents=True)
+        (output / "message.txt").write_text("Refresh glob in the frontend lock\n\nWhy.\n", encoding="utf-8")
+        (output / "body.md").write_text("The body.\n", encoding="utf-8")
+        (work / "frontend" / "package-lock.json").write_text("fixed\n", encoding="utf-8")
+        _git(work, "add", "frontend")
+        step = _step(scan["jobs"]["open-fix"], "Open, refresh or close the pull request")
+        result = _run_unnamed(step, work, **self._environment(tmp_path, fake, ACTION=action))
+        assert result.returncode == 0, result.stdout + result.stderr
+        return _gh_calls(fake / "gh.log")
+
+    def test_a_first_fix_opens_the_pull_request(self, scan, fake, repository, tmp_path) -> None:
+        origin, work = repository
+        beta = _git(origin, "rev-parse", "beta")
+        [call] = self._open(scan, tmp_path, fake, work, "push")
+        body = str(tmp_path / "temp" / "fix" / "body.md")
+        assert call == [
+            *("pr", "create", "--repo", "DigiGilde/toon", "--base", "beta", "--head", "scan/vulnerable-packages"),
+            *("--title", "Refresh glob in the frontend lock", "--body-file", body),
+        ]
+        assert _git(origin, "log", "-1", "--format=%s|%an|%P", "scan/vulnerable-packages") == (
+            f"Refresh glob in the frontend lock|digigilde-toon-release[bot]|{beta}"
+        )
+        assert _git(origin, "rev-parse", "beta") == beta
+
+    @pytest.mark.parametrize("open_pull_request", [True, False], ids=["open", "closed-but-the-branch-stayed"])
+    def test_a_later_fix_takes_over_the_branch(self, scan, fake, repository, tmp_path, open_pull_request) -> None:
+        origin, work = repository
+        beta = _git(origin, "rev-parse", "beta")
+        _git(work, "checkout", "-q", "-b", "older")
+        _git(work, "commit", "-q", "--allow-empty", "-m", "An older fix")
+        _git(work, "push", "-q", "origin", "older:scan/vulnerable-packages")
+        _git(work, "checkout", "-q", "beta")
+        if open_pull_request:
+            (fake / "own.json").write_text(self._own(), encoding="utf-8")
+
+        [call] = self._open(scan, tmp_path, fake, work, "push")
+
+        if open_pull_request:
+            assert call[:4] == ["api", "--method", "PATCH", "repos/DigiGilde/toon/pulls/9"]
+            assert "title=Refresh glob in the frontend lock" in call
+        else:
+            assert call[:2] == ["pr", "create"]
+        assert _git(origin, "log", "-1", "--format=%P", "scan/vulnerable-packages") == beta
+
+    def test_nothing_left_to_fix_closes_the_pull_request(self, scan, fake, repository, tmp_path) -> None:
+        origin, work = repository
+        (fake / "own.json").write_text(self._own(), encoding="utf-8")
+        [call] = self._open(scan, tmp_path, fake, work, "close")
+        assert call[:3] == ["pr", "close", "9"]
+        assert "--delete-branch" in call
+        assert _git(origin, "branch", "--list", "scan/*") == ""
+
+    def test_a_pull_request_closed_in_the_meantime_needs_nothing(self, scan, fake, repository, tmp_path) -> None:
+        _, work = repository
+        assert self._open(scan, tmp_path, fake, work, "close") == []
+
+
 def _ruleset(name: str) -> dict:
     return json.loads((ROOT / ".github" / "rulesets" / f"{name}.json").read_text(encoding="utf-8"))
 

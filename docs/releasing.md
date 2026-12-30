@@ -485,7 +485,8 @@ The release workflows open the release pull request and push the tag
 with a GitHub App token, not with `GITHUB_TOKEN`. A tag pushed with that
 token starts no workflow, a pull request opened with it starts no
 checks, and the ruleset on `v*` tags can name an App as the one actor
-allowed to create them. Create it once, as an owner of the DigiGilde
+allowed to create them. The daily scan (`scan.yml`) opens its pull
+request with the same App. Create it once, as an owner of the DigiGilde
 organisation.
 
 1. **Create the App** under *Settings, Developer settings, GitHub Apps,

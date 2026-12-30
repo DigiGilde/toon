@@ -11,7 +11,19 @@
 #   - `redirect-image`: trivy on the image the redirect on the old hosts
 #     runs, as deploy/old-hosts-redirect/Containerfile pins it. That
 #     equals what runs on ZAD only as long as a bump is rolled out when
-#     it merges.
+#     it merges;
+#   - `npm-fix` and `open-fix`: one pull request that moves the vulnerable
+#     packages in the frontend lockfile to a fixed version.
+#
+# The pull request is there because Dependabot raises its alert days after
+# the advisory, and cannot update a package that only another package asks
+# for once `overrides` in package.json is involved. What an open Dependabot
+# pull request already fixes is left to that one. `npm-fix` works out the
+# new lockfile and hands it on as a patch. `open-fix` applies that to a
+# clean checkout, checks that nothing but the lockfile changes, and only
+# then gets a token of the digigilde-toon-release App: a pull request opened
+# with GITHUB_TOKEN would start no checks. There is one branch, so never more
+# than one pull request.
 #
 # All third-party actions are pinned to a commit SHA; the tag after it is
 # the readable label, not the reference.
@@ -29,6 +41,9 @@ permissions:
 concurrency:
   group: scan
   cancel-in-progress: false
+
+env:
+  FIX_BRANCH: scan/vulnerable-packages
 
 jobs:
   dependencies:
@@ -117,3 +132,162 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"
+
+  npm-fix:
+    if: github.ref == 'refs/heads/beta'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      action: ${{ steps.decide.outputs.action }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Install uv
+        uses: ./.github/actions/setup-uv
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # A branch someone else pushed to is theirs: a refresh would drop the
+      # commit. One that conflicts with beta gets a new lockfile either way.
+      - name: Move the vulnerable packages to a fixed version
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lockfile_of() {
+            mkdir -p "$RUNNER_TEMP/pulls/$1"
+            git fetch --quiet --depth=1 origin "refs/pull/$1/head"
+            for file in package.json package-lock.json; do
+              git show "FETCH_HEAD:frontend/${file}" > "$RUNNER_TEMP/pulls/$1/${file}"
+            done
+          }
+          args=()
+          dependabot="$(gh pr list --repo "$GITHUB_REPOSITORY" --base beta --state open --author app/dependabot \
+            --json number,files \
+            | jq -r '.[] | select(any(.files[]; .path == "frontend/package-lock.json")) | .number')"
+          for number in $dependabot; do
+            lockfile_of "$number"
+            args+=(--covered-by "$RUNNER_TEMP/pulls/${number}")
+          done
+          own="$(gh pr list --repo "$GITHUB_REPOSITORY" --base beta --state open --head "$FIX_BRANCH" \
+            --json number,isCrossRepository,mergeable,commits \
+            | jq -c 'map(select(.isCrossRepository | not)) | first // empty')"
+          if [ -n "$own" ]; then
+            number="$(jq -r .number <<< "$own")"
+            if ! jq -e 'all(.commits[].authors[]; .login == "digigilde-toon-release[bot]")' <<< "$own" > /dev/null; then
+              echo "::notice::Someone else pushed to #${number}; the scan leaves it alone."
+              echo "action=keep" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$(jq -r .mergeable <<< "$own")" != CONFLICTING ]; then
+              lockfile_of "$number"
+              args+=(--current "$RUNNER_TEMP/pulls/${number}")
+            fi
+          fi
+          action="$(uv run --script scripts/vulnerabilities.py npm-fix frontend \
+            --output "$RUNNER_TEMP/fix" ${args[@]+"${args[@]}"} | sed -n 's/^action=//p')"
+          if [ "$action" = close ] && [ -z "$own" ]; then
+            action=keep
+          fi
+          if [ "$action" = push ]; then
+            git diff --binary -- frontend/package-lock.json > "$RUNNER_TEMP/fix/lock.patch"
+          fi
+          echo "action=${action}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.decide.outputs.action == 'push'
+        with:
+          name: npm-fix-${{ github.sha }}
+          path: ${{ runner.temp }}/fix
+          retention-days: 1
+          if-no-files-found: error
+
+  open-fix:
+    needs: npm-fix
+    if: >-
+      github.ref == 'refs/heads/beta'
+      && (needs.npm-fix.outputs.action == 'push' || needs.npm-fix.outputs.action == 'close')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The App's key lives in this environment, which only beta may use.
+    environment: release
+    permissions:
+      contents: read
+    env:
+      ACTION: ${{ needs.npm-fix.outputs.action }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.ACTION == 'push'
+        with:
+          name: npm-fix-${{ github.sha }}
+          path: ${{ runner.temp }}/fix
+
+      - name: Apply the lockfile and nothing else
+        if: env.ACTION == 'push'
+        run: |
+          set -euo pipefail
+          git apply --cached --binary "$RUNNER_TEMP/fix/lock.patch"
+          changed="$(git diff --cached --name-only)"
+          if [ "$changed" != frontend/package-lock.json ]; then
+            echo "::error::The patch changes more or less than the lockfile: ${changed}"
+            exit 1
+          fi
+
+      - name: Get a token of the release App
+        id: app
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      # The lease is on the branch as it is now, or on its absence.
+      - name: Open, refresh or close the pull request
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          set -euo pipefail
+          number="$(gh pr list --repo "$GITHUB_REPOSITORY" --base beta --state open --head "$FIX_BRANCH" \
+            --json number,isCrossRepository \
+            | jq -r 'map(select(.isCrossRepository | not)) | first // empty | .number')"
+          if [ "$ACTION" = close ]; then
+            if [ -n "$number" ]; then
+              gh pr close "$number" --repo "$GITHUB_REPOSITORY" --delete-branch \
+                --comment "Closed by the daily scan: beta has nothing left that this pull request can fix, or a Dependabot pull request fixes it."
+            fi
+            exit 0
+          fi
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          header="http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}"
+          bot="${APP_SLUG}[bot]"
+          id="$(gh api "/users/${bot}" --jq .id)"
+          git config user.name "$bot"
+          git config user.email "${id}+${bot}@users.noreply.github.com"
+          git commit -q -F "$RUNNER_TEMP/fix/message.txt"
+          title="$(git log -1 --format=%s)"
+          there="$(git -c "$header" ls-remote origin "refs/heads/${FIX_BRANCH}" | cut -f1)"
+          git -c "$header" push --force-with-lease="refs/heads/${FIX_BRANCH}:${there}" \
+            origin "HEAD:refs/heads/${FIX_BRANCH}"
+          if [ -n "$number" ]; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/pulls/${number}" \
+              -f title="$title" -F body="@$RUNNER_TEMP/fix/body.md" > /dev/null
+          else
+            gh pr create --repo "$GITHUB_REPOSITORY" --base beta --head "$FIX_BRANCH" \
+              --title "$title" --body-file "$RUNNER_TEMP/fix/body.md"
+          fi

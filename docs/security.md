@@ -811,7 +811,7 @@ the three settings.
 | CI actions pinned on commit SHA | done: every `uses:` in `ci.yml` and `deploy.yml` sits on a commit SHA, fixed by `test_workflows.py`. Handled on the user side: `docs/publishing.md` pins every `uses:` on a commit SHA, and the nested `uses:` in `actions/publish/action.yml` and `actions/feedback/action.yml` (`astral-sh/setup-uv`) sits on a commit SHA too, fixed by `cli/tests/test_cli.py` and `cli/tests/test_feedback_issue.py` |
 | Lockfiles (uv.lock, package-lock.json) | implemented |
 | Vendored files pinned on hash | done since 2026-09-28: `backend/src/toon/static/docs/SHA256SUMS` records the sha256 of the two Swagger UI files, `just refresh-swagger-ui` checks its download against it, and `test_api_documentation.py` checks the shipped bytes without a network call. Before this the recipe printed a truncated hash and compared it to nothing, which read as verification. It hid a real change: a repo-wide rename of `project` to `site` had edited a URI-scheme list inside the minified bundle. Both files were restored from the npm registry tarball of the pinned version. Weight: 1.5 MB of minified JavaScript, served from the admin origin under `script-src 'self'`, so fully trusted script beside the session cookie, arriving in git as a diff nobody reads |
-| Vulnerability scan on dependencies | done: the CI job `vulnerabilities` runs pip-audit on the exported lockfile and npm audit on the frontend, locally via `just scan`. Accepted findings sit in `.trivyignore.yaml` with a date and a motivation and come back by themselves on that date |
+| Vulnerability scan on dependencies | done: the CI job `vulnerabilities` runs pip-audit on the exported lockfile and npm audit on the frontend, locally via `just scan`. Accepted findings sit in `.trivyignore.yaml` with a date and a motivation and come back by themselves on that date. `scan.yml` repeats the scan every day and keeps one pull request open that moves vulnerable packages in the frontend lockfile to a fixed version, also a package that only another package asks for |
 | Provenance of the design system | done: the CI job `frontend` runs `npm audit signatures` after `npm ci`, which fails on a signature or attestation that does not verify. A package without provenance passes npm, so `scripts/provenance.py` also requires SLSA provenance for `@nldd/design-system` from its own repository and `publish-npm.yml`: a version published with a stolen npm token has none |
 | SBOM per image | done: `deploy.yml` generates a CycloneDX SBOM with trivy and keeps it 90 days as an artefact |
 | Build provenance and SBOM attestation | done: `deploy.yml` attests the pushed image digest with `actions/attest`, once as SLSA build provenance and once with the CycloneDX SBOM, and pushes both to the registry. That happens in the job `provenance`, not in `build`: see "Where `id-token: write` may sit" below. `test_workflows.py` fixes the wiring. Verify an image built since the rename with `gh attestation verify oci://<image> -R DigiGilde/toon`. On the Free plan this only works while the repository is public, which it is since 2026-09-27; going private again would take it away |
@@ -1115,9 +1115,12 @@ in Settings and not a change in this repository.
   #2 and #3 stay dismissed as the old fingerprints of #17 and #18; they match
   no code any more.
 - [x] **Dependabot security updates** (`dependabot_security_updates`,
-  Settings, Code security) are on, checked on 2026-09-30: an advisory gets
+  Settings, Code security) are on, checked on 2026-12-30: an alert gets
   its pull request at once, outside the weekly rhythm and without the
-  cooldown in `.github/dependabot.yml`.
+  cooldown in `.github/dependabot.yml`. The alert itself can come days
+  after the advisory, and an npm package held by `overrides` in
+  `frontend/package.json` gets no pull request. The daily scan covers both
+  for the frontend.
 - [x] **The two extra secret-scanning options stay off**, on purpose
   (`secret_scanning_non_provider_patterns` and
   `secret_scanning_validity_checks`, Settings, Code security), checked on
