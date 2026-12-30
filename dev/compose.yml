@@ -21,7 +21,7 @@ services:
   # account on ZAD is an ordinary owner. The image runs its init scripts on an
   # empty data directory only, so changing this needs `podman compose down -v`.
   postgres:
-    image: docker.io/library/postgres:16@sha256:1beaa3084eee2676f20a9cd9928f0bf2c5bf674f8e49f81017912183d377c61c
+    image: docker.io/library/postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: toon
