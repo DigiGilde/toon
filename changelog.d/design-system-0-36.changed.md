@@ -1,0 +1,1 @@
+- The admin interface follows version 0.36 of the design system. The chosen status above the list on a site's "Feedback" tab has a border and a light tint instead of a solid fill.
