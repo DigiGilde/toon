@@ -2,7 +2,7 @@
 # Builds the whole product image: backend plus the built admin SPA. Build
 # context is the repo root (dev/compose.yml: context ".."), because the
 # image bundles the built admin SPA from frontend/ alongside the backend.
-FROM docker.io/library/node:25-trixie-slim@sha256:aabbe39553d15ede8a97cc60c9e1a97034ff772afcf696ea42b94e7f5f2ec71b AS spa
+FROM docker.io/library/node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS spa
 
 WORKDIR /spa
 
@@ -13,7 +13,7 @@ ARG TOON_VERSION=dev
 COPY frontend/ ./
 RUN TOON_VERSION="${TOON_VERSION}" npm run build
 
-FROM ghcr.io/astral-sh/uv:0.13-python3.15-trixie-slim@sha256:053efa9652f89ac056731b55b4912131fca1dd644d472b6a40340a62f183a5db AS build
+FROM ghcr.io/astral-sh/uv:0.14-python3.15-trixie-slim@sha256:864fec3566dc96fed76c6cc5aeb3b7d4f508f857b9ab976f418afcc502baafcf AS build
 
 WORKDIR /app
 
