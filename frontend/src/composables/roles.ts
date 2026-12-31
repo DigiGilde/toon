@@ -47,6 +47,17 @@ export function isGroupMember(me: Me | null | undefined, groupSlug: string): boo
 }
 
 /**
+ * Whether the page of this group opens for `me`: any group role, or platform
+ * admin. Mirrors `group_detail` in backend/src/toon/api/admin/groups/group.py.
+ * Someone with only a role on a site in the group gets a 403 there, so nothing
+ * should link them to it. An unknown member counts as yes: the page itself
+ * says why it does not open.
+ */
+export function mayOpenGroup(me: Me | null | undefined, groupSlug: string): boolean {
+  return !me || isGroupMember(me, groupSlug) || me.platformRole === 'admin';
+}
+
+/**
  * Whether `me` is editor or admin of this site: the widest of the group role
  * and the site role is one of those. Mirrors `effective_site_role` in the
  * backend, without a platform-admin bypass.

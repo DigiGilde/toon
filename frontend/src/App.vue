@@ -273,11 +273,11 @@ function logout(): void {
       <nldd-page-footer slot="footer">
         <nldd-breadcrumbs v-if="crumbs.length > 0" slot="breadcrumbs">
           <nldd-breadcrumbs-item
-            v-for="crumb in crumbs"
+            v-for="(crumb, index) in crumbs"
             :key="crumb.text"
             :text="crumb.text"
             :href="crumb.href"
-            :current="crumb.href === undefined || undefined"
+            :current="index === crumbs.length - 1 || undefined"
           ></nldd-breadcrumbs-item>
         </nldd-breadcrumbs>
         <!-- Per NLDD the end slot is for "privacy, accessibility", while

@@ -1,0 +1,1 @@
+- The page of a site opens for someone who has a role on that site only, and not in its group. It used to say "Forbidden". Such a member no longer gets links to the group page, which stays closed to them.

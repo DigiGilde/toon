@@ -10,7 +10,7 @@ const group: Group = { slug: 'team-aurora', name: 'Team Aurora', defaultAccess: 
 
 describe('GroupHeading', () => {
   it('links the group name as a heading to the group page', async () => {
-    const wrapper = mount(GroupHeading, { props: { group }, attachTo: document.body });
+    const wrapper = mount(GroupHeading, { props: { group, opens: true }, attachTo: document.body });
     await flushPromises();
 
     const nameLink = wrapper.find('h2 nldd-link');
@@ -21,8 +21,18 @@ describe('GroupHeading', () => {
     wrapper.unmount();
   });
 
+  it('names a group whose page does not open for this member without a link', async () => {
+    const wrapper = mount(GroupHeading, { props: { group, opens: false }, attachTo: document.body });
+    await flushPromises();
+
+    expect(wrapper.find('nldd-link').exists()).toBe(false);
+    expect(wrapper.find('h2').text()).toBe('Team Aurora');
+
+    wrapper.unmount();
+  });
+
   it('carries no action itself: that sits below the table for this group', async () => {
-    const wrapper = mount(GroupHeading, { props: { group }, attachTo: document.body });
+    const wrapper = mount(GroupHeading, { props: { group, opens: true }, attachTo: document.body });
     await flushPromises();
 
     // The standalone icon button hung at the right of the heading, far past the

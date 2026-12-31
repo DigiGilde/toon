@@ -39,6 +39,8 @@ const props = defineProps<{
   group: string;
   /** Display name of the group, as the summary of the collapsed block names it. */
   groupName: string;
+  /** Whether the group's own page opens for this member; without it its name is no link. */
+  groupOpens: boolean;
   add: (identifier: string, role: Role) => Promise<SiteMember>;
   remove: (memberId: string) => Promise<void>;
   setRole: (memberId: string, role: Role) => Promise<SiteMember>;
@@ -360,10 +362,12 @@ async function onRemove(row: Row): Promise<void> {
             <p>
               {{ inheritedNote[0]
               }}<nldd-link
+                v-if="groupOpens"
                 :href="groupPath(group, '/-/members')"
                 size="inherit"
                 data-testid="members-to-group"
               >{{ t('admin.siteMembers.inherited.link', { group: groupName }) }}</nldd-link
+              ><template v-else>{{ t('admin.siteMembers.inherited.link', { group: groupName }) }}</template
               >{{ inheritedNote[1] }}
             </p>
           </nldd-text>

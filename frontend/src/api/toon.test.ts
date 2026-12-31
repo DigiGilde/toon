@@ -253,6 +253,14 @@ describe('groups', () => {
     expect(detail.members.every((l) => l.groupSlug === 'team-aurora')).toBe(true);
   });
 
+  it('fetches one site with the name of its group, and nothing else of the group', async () => {
+    const detail = await toon.site('team-aurora', 'website');
+
+    expect(detail.site.title).toBe('Team Aurora website');
+    expect(detail.group).toEqual({ slug: 'team-aurora', name: 'Team Aurora', previousSlugs: [] });
+    expect(Object.keys(detail)).toEqual(['group', 'site']);
+  });
+
   it('returns 404 problem+json for an unknown group', async () => {
     const error = await refusedWith(toon.group('onbekend'));
     expect(error.problem.status).toBe(404);

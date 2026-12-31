@@ -128,6 +128,40 @@ describe('Overview', () => {
     wrapper.unmount();
   });
 
+  it('filled: names the group of a site without a link for someone with a role on that site alone', async () => {
+    vi.mocked(toonApi.overview).mockResolvedValue(filledData);
+    vi.mocked(toonApi.me).mockResolvedValueOnce({
+      id: 'lid-1',
+      ssoSubject: 'sub-1',
+      email: 'lid@example.org',
+      name: 'Lid',
+      platformRole: 'member',
+      status: 'active',
+      createdAt: '2026-01-01T00:00:00Z',
+      lastLoginAt: null,
+      lastActiveAt: null,
+      contentBaseUrl: 'https://sites.toon.test',
+      groupRoles: [],
+      siteRoles: [
+        { groupSlug: 'team-aurora', siteSlug: 'website', role: 'reader', effectiveRole: 'reader' },
+      ],
+      ciForgejoHosts: [],
+      ciAudience: 'https://toon.test',
+      language: null,
+      slugRedirectDays: 30,
+    });
+
+    const wrapper = mount(Overview, { global: { plugins: [makeRouter()] } });
+    await flushPromises();
+
+    expect(wrapper.find('h2').text()).toBe('Team Aurora');
+    expect(wrapper.find('h2 nldd-link').exists()).toBe(false);
+    const siteLink = wrapper.find('[data-testid="site-website"] nldd-link').element as HTMLElement & { href?: string };
+    expect(siteLink.href).toBe('/team-aurora/website');
+
+    wrapper.unmount();
+  });
+
   it('filled: the page has a primary action that names the whole task', async () => {
     vi.mocked(toonApi.overview).mockResolvedValue(filledData);
 

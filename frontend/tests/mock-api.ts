@@ -38,6 +38,7 @@ import type {
   RepositoryProvider,
   Role,
   Site,
+  SiteDetail,
   SiteMember,
   SiteRepository,
   SiteStorage,
@@ -897,6 +898,12 @@ export function groupDetailOf(data: MockData, groupRow: Group): GroupDetail {
   };
 }
 
+/** What `GET /sites/{group}/{site}` answers for a site that exists. */
+export function siteDetailOf(data: MockData, siteRow: Site): SiteDetail {
+  const { slug, name, previousSlugs } = data.groups.find((g) => g.slug === siteRow.groupSlug)!;
+  return { group: { slug, name, previousSlugs }, site: siteDerived(data, siteRow) };
+}
+
 function groupMemberRows(data: MockData, groupSlug: string): GroupMember[] {
   return data.groupMembers
     .filter((l) => l.groupSlug === groupSlug)
@@ -1561,6 +1568,20 @@ export function makeMockBackend(seed: MockData = defaultData()): MockBackend {
           `Geen site "${siteSlug}" in groep "${groupSlug}".`,
           'UNKNOWN_SITE',
         );
+
+      // GET /sites/{group}/{site}: a role on the site or in its group, or platform admin
+      if (method === 'GET' && rest.length === 3) {
+        const caller = loggedInMember();
+        if (caller) {
+          const roles = myRoles(data, caller);
+          const hasRole =
+            roles.groupRoles.some((r) => r.groupSlug === groupSlug) ||
+            roles.siteRoles.some((r) => r.groupSlug === groupSlug && r.siteSlug === siteSlug);
+          if (!hasRole && caller.platformRole !== 'admin') return siteNotFound();
+        }
+        if (!siteRow) return siteNotFound();
+        return json(200, siteDetailOf(data, siteRow));
+      }
 
       if (method === 'DELETE' && rest.length === 3) {
         if (!siteRow) return siteNotFound();

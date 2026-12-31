@@ -9,6 +9,7 @@ import {
   isSiteEditor,
   mayCreateSiteIn,
   mayManageGroupMembers,
+  mayOpenGroup,
 } from './roles';
 
 function me(groupRoles: Me['groupRoles'], siteRoles: Me['siteRoles'] = []): Me {
@@ -207,5 +208,28 @@ describe('mayManageGroupMembers', () => {
       mayManageGroupMembers(me([{ groupSlug: 'team-aurora', role: 'admin' }]), 'team-aurora'),
     ).toBe(true);
     expect(mayManageGroupMembers({ ...me([]), platformRole: 'admin' }, 'team-aurora')).toBe(true);
+  });
+});
+
+describe('mayOpenGroup', () => {
+  it('accepts every role in the group, and a platform admin without one', () => {
+    for (const role of ['reader', 'editor', 'admin'] as const) {
+      expect(mayOpenGroup(me([{ groupSlug: 'team-aurora', role }]), 'team-aurora')).toBe(true);
+    }
+    expect(mayOpenGroup({ ...me([]), platformRole: 'admin' }, 'team-aurora')).toBe(true);
+  });
+
+  it('refuses an admin of a site in the group, and an admin of another group', () => {
+    const siteAdmin = me(
+      [{ groupSlug: 'andere-groep', role: 'admin' }],
+      [{ groupSlug: 'team-aurora', siteSlug: 'website', role: 'admin', effectiveRole: 'admin' }],
+    );
+
+    expect(mayOpenGroup(siteAdmin, 'team-aurora')).toBe(false);
+  });
+
+  it('leaves it to the page itself while the member is unknown', () => {
+    expect(mayOpenGroup(null, 'team-aurora')).toBe(true);
+    expect(mayOpenGroup(undefined, 'team-aurora')).toBe(true);
   });
 });

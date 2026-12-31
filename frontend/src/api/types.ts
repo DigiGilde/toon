@@ -562,3 +562,9 @@ export interface GroupDetail {
   sites: Site[];
   members: GroupMember[];
 }
+
+/** One site with what a role on it alone shows of its group: no other sites, members or settings. */
+export interface SiteDetail {
+  group: Pick<Group, 'slug' | 'name' | 'previousSlugs'>;
+  site: Site;
+}

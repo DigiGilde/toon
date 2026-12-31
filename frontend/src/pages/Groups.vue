@@ -5,16 +5,20 @@
  * that is too much as soon as you are only looking for a group.
  *
  * Leans on the existing overview endpoint: it already carries the sites per
- * group, so the counts per row cost no extra request.
+ * group, so the counts per row cost no extra request. It also carries a group
+ * the member reaches only through a site: that is a site in the overview, not a
+ * group of theirs, and its page would refuse them.
  */
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { createGroup, overview } from '@/api/toon';
-import type { Group, OverviewGroup } from '@/api/types';
+import type { Group, Me, OverviewGroup } from '@/api/types';
 import ErrorBanner from '@/components/ErrorBanner.vue';
 import NewGroupSheet from '@/components/NewGroupSheet.vue';
 import { crumbsGroups, setBreadcrumbs } from '@/composables/breadcrumbs';
+import { fetchCurrentMember } from '@/composables/currentMember';
+import { mayOpenGroup } from '@/composables/roles';
 import { t } from '@/i18n';
 import PageHeader from '@/components/PageHeader.vue';
 
@@ -29,7 +33,9 @@ async function loadGroups(): Promise<void> {
   loading.value = true;
   error.value = null;
   try {
-    rows.value = (await overview()).groups;
+    // The session is not a precondition: with the roles unknown every group stays.
+    const [{ groups }, me] = await Promise.all([overview(), fetchCurrentMember().catch(() => null)]);
+    rows.value = groups.filter((row) => mayOpenGroup(me as Me | null, row.group.slug));
   } catch (e) {
     error.value = e;
   } finally {
