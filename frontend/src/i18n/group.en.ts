@@ -74,6 +74,8 @@ export const groupEn: Record<keyof typeof groupNl, string> = {
   'group.members.heading': 'Members',
   'group.members.intro':
     'The role decides what someone may do in this group: a reader looks on, an editor puts sites online, an administrator decides who may join. Everyone on this list also sees what is set to "The site team only". You add someone by the verified email address they sign in with through SSO Rijk.',
+  'group.members.readOnly':
+    'Only an administrator of the group can add members, change their role or remove them from the group. The list above shows who is an administrator.',
   'group.members.table.label': 'Members of this group',
   'group.members.column.member': 'Member',
   'group.members.column.role': 'Role',

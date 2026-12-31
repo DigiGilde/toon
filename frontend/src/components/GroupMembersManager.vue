@@ -15,6 +15,7 @@ import { computed, ref } from 'vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import MemberAddForm from '@/components/MemberAddForm.vue';
 import RowActions, { type RowAction } from '@/components/RowActions.vue';
+import SectionHeading from '@/components/SectionHeading.vue';
 import type { GroupMember, GroupSiteRole, MemberSuggestion, Role } from '@/api/types';
 import { useMemberAddForm } from '@/composables/memberAddForm';
 import { NOTE_SEPARATOR } from '@/composables/suggestionField';
@@ -24,6 +25,8 @@ import { useConfirm } from '@/composables/confirm';
 
 const props = defineProps<{
   members: GroupMember[];
+  /** Whether the viewer may change the list; without it the list only reads. */
+  canManage: boolean;
   add: (identifier: string, role: Role) => Promise<GroupMember>;
   remove: (memberId: string, siteRoles: 'keep' | 'remove') => Promise<void>;
   setRole: (memberId: string, role: Role) => Promise<GroupMember>;
@@ -46,6 +49,13 @@ const emit = defineEmits<{
 const COLUMNS = 'minmax(12rem, 1fr) 9rem 3rem';
 /** Below 640 px the role drops out; name and menu remain. */
 const COLUMNS_SM = 'minmax(0, 1fr) 3rem';
+/**
+ * Without the menu the role stays visible at every width: whoever may not
+ * change the list looks here for an admin who can.
+ */
+const COLUMNS_READ_ONLY = 'minmax(12rem, 1fr) 9rem';
+/** 12rem plus 9rem does not fit on 320 px, and the table would scroll sideways. */
+const COLUMNS_READ_ONLY_SM = 'minmax(0, 1fr) 9rem';
 
 /**
  * How many sites the confirmation names before it counts the rest. A list of
@@ -277,8 +287,8 @@ async function onRemove(row: Row, siteRoles: 'keep' | 'remove'): Promise<void> {
     <nldd-table
       :accessible-label="t('group.members.table.label')"
       data-testid="members-list"
-      :columns="COLUMNS"
-      :sm-columns="COLUMNS_SM"
+      :columns="canManage ? COLUMNS : COLUMNS_READ_ONLY"
+      :sm-columns="canManage ? COLUMNS_SM : COLUMNS_READ_ONLY_SM"
     >
       <nldd-table-row slot="header">
         <nldd-text-cell
@@ -286,12 +296,12 @@ async function onRemove(row: Row, siteRoles: 'keep' | 'remove'): Promise<void> {
         ></nldd-text-cell>
         <nldd-text-cell
           :text="`**${t('group.members.column.role')}**`"
-          hide-below="md"
+          :hide-below="canManage ? 'md' : undefined"
         ></nldd-text-cell>
         <!-- Named but not shown, as on Platformbeheer: a word above one icon
              button says nothing, and a columnheader without a name is an axe
              violation. -->
-        <nldd-text-cell horizontal-alignment="right">
+        <nldd-text-cell v-if="canManage" horizontal-alignment="right">
           <p><nldd-visually-hidden>{{ t('group.members.column.actions') }}</nldd-visually-hidden></p>
         </nldd-text-cell>
       </nldd-table-row>
@@ -299,27 +309,37 @@ async function onRemove(row: Row, siteRoles: 'keep' | 'remove'): Promise<void> {
         slot="empty"
         icon="person-2"
         :text="t('group.members.empty')"
-        :supporting-text="t('group.members.empty.supportingText')"
+        :supporting-text="canManage ? t('group.members.empty.supportingText') : undefined"
       ></nldd-inline-dialog>
       <nldd-table-row v-for="row in rows" :key="row.identifier">
         <nldd-text-cell :text="row.name" :supporting-text="row.email"></nldd-text-cell>
         <nldd-text-cell
           :text="roleLabel(row.role)"
-          hide-below="md"
+          :hide-below="canManage ? 'md' : undefined"
         ></nldd-text-cell>
-        <nldd-cell horizontal-alignment="right">
+        <nldd-cell v-if="canManage" horizontal-alignment="right">
           <RowActions :label="row.name" :actions="actionsFor(row)" />
         </nldd-cell>
       </nldd-table-row>
     </nldd-table>
 
     <MemberAddForm
+      v-if="canManage"
       :form="form"
       :labels="addLabels"
       :role-hint="roleHint(newRole)"
       :suggestion-text="suggestionText"
       testid-prefix="member"
       role-testid="member-role-new"
+    />
+    <!-- Where the form would be, under its heading: that is where someone
+         who wants to add a member looks. -->
+    <SectionHeading
+      v-else
+      :level="3"
+      :text="addLabels.legend"
+      :intro="t('group.members.readOnly')"
+      data-testid="members-read-only"
     />
   </nldd-container>
 

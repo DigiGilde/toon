@@ -10,8 +10,10 @@
 import { computed, ref } from 'vue';
 
 import * as toon from '@/api/toon';
-import type { MemberSuggestion, Role, SiteMember } from '@/api/types';
+import type { Me, MemberSuggestion, Role, SiteMember } from '@/api/types';
+import { fetchCurrentMember } from '@/composables/currentMember';
 import { useLoader } from '@/composables/loader';
+import { isSiteAdmin } from '@/composables/roles';
 import { useSiteGroup } from '@/composables/siteGroup';
 import { t } from '@/i18n';
 import ErrorBanner from '@/components/ErrorBanner.vue';
@@ -24,13 +26,22 @@ defineOptions({ inheritAttrs: false });
 const props = defineProps<{ group: string; site: string }>();
 
 const members = ref<SiteMember[]>([]);
+const canManage = ref(false);
 const siteGroup = useSiteGroup();
 const groupName = computed(() => siteGroup.detail.value.group.name);
 
 const { loading, error } = useLoader(
-  () => toon.siteMembers(props.group, props.site),
-  (rows) => {
+  // The session is not a precondition: with the role unknown the form stays,
+  // and the server says why it refuses.
+  () =>
+    Promise.all([
+      toon.siteMembers(props.group, props.site),
+      fetchCurrentMember().catch(() => null),
+    ]),
+  ([rows, loggedIn]) => {
+    const me = loggedIn as Me | null;
     members.value = rows;
+    canManage.value = me === null || isSiteAdmin(me, props.group, props.site);
   },
   () => [props.group, props.site],
 );
@@ -87,6 +98,7 @@ function onRemoved(identifier: string): void {
 
         <SiteMembersManager
           :members="members"
+          :can-manage="canManage"
           :group="group"
           :group-name="groupName"
           :add="add"

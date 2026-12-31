@@ -77,6 +77,8 @@ export const adminEn: Record<keyof typeof adminNl, string> = {
     'These roles apply to the whole group and you change them there, not here: {link}.',
   'admin.siteMembers.inherited.link': 'members of the group {group}',
   'admin.siteMembers.inherited.table': 'Members via the group',
+  'admin.siteMembers.readOnly':
+    'Only an administrator of this site or of the group can give someone a role here, change it or take it away. Above you can see who is an administrator.',
   'admin.siteMembers.table': 'Members with a role on this site',
   'admin.siteMembers.empty': 'Nobody has a role of their own on this site',
   'admin.siteMembers.empty.detail': 'Give someone a role below that only applies here.',

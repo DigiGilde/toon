@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeMockBackend, type MockBackend } from '../../../tests/mock-api';
+import { _resetCurrentMemberCache } from '@/composables/currentMember';
 import { SEARCH_DEBOUNCE_MS } from '@/composables/memberSearch';
 import TabMembers from './TabMembers.vue';
 import { provideSiteGroup, serverErrorFetch, untilIdle } from './testHelpers';
@@ -9,6 +10,8 @@ import { provideSiteGroup, serverErrorFetch, untilIdle } from './testHelpers';
 let backend: MockBackend;
 
 beforeEach(() => {
+  // Module-level session cache: every test starts with a fresh /me.
+  _resetCurrentMemberCache();
   backend = makeMockBackend();
   vi.stubGlobal('fetch', backend.fetch);
 });
@@ -174,5 +177,51 @@ describe('TabMembers', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('TabMembers (who may change it)', () => {
+  function form(wrapper: Wrapper): boolean {
+    return wrapper.find('[data-testid="site-role-form"]').exists();
+  }
+
+  it('only shows the list to an editor', async () => {
+    backend.data.loggedInMemberId = 'lid-3';
+    const wrapper = makeWrapper();
+    await untilIdle();
+
+    expect(form(wrapper)).toBe(false);
+    expect(wrapper.find('[data-testid="members-read-only"]').exists()).toBe(true);
+    expect(siteRows(wrapper)).toHaveLength(2);
+  });
+
+  it('offers the form to a reader of the group who is admin of this site', async () => {
+    backend.data.loggedInMemberId = 'lid-4';
+    const wrapper = makeWrapper();
+    await untilIdle();
+
+    expect(form(wrapper)).toBe(true);
+  });
+
+  it('only shows the list to a platform admin without a role here', async () => {
+    // Mirrors the server, which lets a platform admin manage a group and not a site.
+    backend.data.groupMembers = backend.data.groupMembers.filter((l) => l.memberId !== 'lid-1');
+    const wrapper = makeWrapper();
+    await untilIdle();
+
+    expect(form(wrapper)).toBe(false);
+  });
+
+  it('keeps the form while the role is unknown, since the server still decides', async () => {
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input instanceof Request ? input.url : input).endsWith('/me')
+        ? serverErrorFetch()(input, init)
+        : backend.fetch(input, init),
+    );
+    const wrapper = makeWrapper();
+    await untilIdle();
+
+    expect(form(wrapper)).toBe(true);
+    expect(siteRows(wrapper)).toHaveLength(2);
   });
 });

@@ -20,6 +20,7 @@ function makeWrapper() {
   return mount(TabMembers, {
     props: {
       group: 'team-aurora',
+      canManageMembers: true,
       members: backend.data.groupMembers
         .filter((row) => row.groupSlug === 'team-aurora')
         .map((row) => ({ ...row, siteRoles: [] })),

@@ -18,7 +18,7 @@ import SectionHeading from '@/components/SectionHeading.vue';
 // to the markup.
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{ group: string; members: GroupMember[] }>();
+const props = defineProps<{ group: string; members: GroupMember[]; canManageMembers: boolean }>();
 
 const emit = defineEmits<{
   memberAdded: [GroupMember];
@@ -50,6 +50,7 @@ function search(query: string): Promise<MemberSuggestion[]> {
 
       <GroupMembersManager
         :members="members"
+        :can-manage="canManageMembers"
         :add="add"
         :remove="remove"
         :set-role="setRole"

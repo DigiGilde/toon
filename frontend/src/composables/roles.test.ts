@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import type { Me } from '@/api/types';
 
-import { isGroupAdmin, isGroupMember, isSiteAdmin, isSiteEditor, mayCreateSiteIn } from './roles';
+import {
+  isGroupAdmin,
+  isGroupMember,
+  isSiteAdmin,
+  isSiteEditor,
+  mayCreateSiteIn,
+  mayManageGroupMembers,
+} from './roles';
 
 function me(groupRoles: Me['groupRoles'], siteRoles: Me['siteRoles'] = []): Me {
   return {
@@ -166,5 +173,39 @@ describe('isSiteEditor', () => {
     expect(
       isSiteEditor(me([{ groupSlug: 'team-aurora', role: 'reader' }], [site('editor', 'editor')]), 'team-aurora', 'website'),
     ).toBe(true);
+  });
+});
+
+describe('mayManageGroupMembers', () => {
+  it('refuses without a member', () => {
+    expect(mayManageGroupMembers(null, 'team-aurora')).toBe(false);
+    expect(mayManageGroupMembers(undefined, 'team-aurora')).toBe(false);
+  });
+
+  it('refuses a reader and an editor of the group, and an admin of another', () => {
+    for (const role of ['reader', 'editor'] as const) {
+      expect(mayManageGroupMembers(me([{ groupSlug: 'team-aurora', role }]), 'team-aurora')).toBe(
+        false,
+      );
+    }
+    expect(
+      mayManageGroupMembers(me([{ groupSlug: 'andere-groep', role: 'admin' }]), 'team-aurora'),
+    ).toBe(false);
+  });
+
+  it('refuses an admin of a site in the group', () => {
+    const siteAdmin = me(
+      [{ groupSlug: 'team-aurora', role: 'editor' }],
+      [{ groupSlug: 'team-aurora', siteSlug: 'website', role: 'admin', effectiveRole: 'admin' }],
+    );
+
+    expect(mayManageGroupMembers(siteAdmin, 'team-aurora')).toBe(false);
+  });
+
+  it('accepts an admin of the group, and a platform admin without a role there', () => {
+    expect(
+      mayManageGroupMembers(me([{ groupSlug: 'team-aurora', role: 'admin' }]), 'team-aurora'),
+    ).toBe(true);
+    expect(mayManageGroupMembers({ ...me([]), platformRole: 'admin' }, 'team-aurora')).toBe(true);
   });
 });

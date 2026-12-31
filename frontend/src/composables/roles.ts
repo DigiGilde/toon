@@ -28,6 +28,16 @@ export function isGroupAdmin(me: Me | null | undefined, groupSlug: string): bool
 }
 
 /**
+ * Whether `me` may add, remove and change the members of this group: group
+ * role admin, or platform admin. Mirrors the routes in
+ * backend/src/toon/api/admin/groups/members.py, which do let a platform admin
+ * in. A role on a site in the group does not count.
+ */
+export function mayManageGroupMembers(me: Me | null | undefined, groupSlug: string): boolean {
+  return isGroupAdmin(me, groupSlug) || me?.platformRole === 'admin';
+}
+
+/**
  * Whether `me` has a role in this group, a reader's included; no
  * platform-admin bypass. Changing the address of a site needs one besides
  * admin on the site.

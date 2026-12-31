@@ -39,6 +39,7 @@ function suggestionOf(overrides: Partial<MemberSuggestion> = {}): MemberSuggesti
 
 function mountComponent(props: {
   members?: GroupMember[];
+  canManage?: boolean;
   add?: (identifier: string, role: Role) => Promise<GroupMember>;
   remove?: (memberId: string, siteRoles: 'keep' | 'remove') => Promise<void>;
   setRole?: (identifier: string, role: Role) => Promise<GroupMember>;
@@ -47,6 +48,7 @@ function mountComponent(props: {
   return mount(GroupMembersManager, {
     props: {
       members: props.members ?? [],
+      canManage: props.canManage ?? true,
       add: props.add ?? vi.fn(),
       remove: props.remove ?? vi.fn(),
       setRole: props.setRole ?? vi.fn(),
@@ -1153,5 +1155,47 @@ describe('GroupMembersManager (suggestions)', () => {
     expect(wrapper.find('nldd-notification').attributes('text')).toBe(
       'Groepslid Ada Vermeer toevoegen is niet gelukt',
     );
+  });
+});
+
+describe('GroupMembersManager (without the right to change it)', () => {
+  it('says who can add someone, where the form would only be refused', () => {
+    const wrapper = mountComponent({ members: [member], canManage: false });
+
+    // Under the heading of the form, in its place.
+    const notice = wrapper.find('[data-testid="members-read-only"]');
+    expect(notice.find('h3').text()).toBe('Lid toevoegen');
+    expect(notice.find('p').text()).toBe(
+      'Alleen een beheerder van de groep kan leden toevoegen, hun rol wijzigen of ze uit de groep halen. In de lijst hierboven zie je wie beheerder is.',
+    );
+    expect(wrapper.find('[data-testid="member-form"]').exists()).toBe(false);
+  });
+
+  it('keeps the list and its roles, and drops the menu with its column', () => {
+    const wrapper = mountComponent({
+      members: [memberWith({ name: 'Ada Vermeer', role: 'admin' })],
+      canManage: false,
+    });
+
+    expect(cellTexts(pageRows(wrapper)[0]!)).toEqual(['Ada Vermeer', 'Beheerder']);
+    expect(wrapper.find('[data-testid="member-delete-lid@voorbeeld.nl"]').exists()).toBe(false);
+    expect(wrapper.findAll('nldd-table-row[slot="header"] nldd-text-cell')).toHaveLength(2);
+    // The sentence points at the roles, so a phone shows them too.
+    expect(wrapper.find('[hide-below]').exists()).toBe(false);
+  });
+
+  it('points an empty list at the form only for whoever has the form', () => {
+    const hint = (canManage: boolean) =>
+      mountComponent({ canManage }).find('nldd-inline-dialog').attributes('supporting-text');
+
+    expect(hint(true)).toBe('Voeg het eerste groepslid hieronder toe.');
+    expect(hint(false)).toBeUndefined();
+  });
+
+  it('says nothing about who can to someone who can', () => {
+    const wrapper = mountComponent({ members: [member] });
+
+    expect(wrapper.find('[data-testid="members-read-only"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="member-form"]').exists()).toBe(true);
   });
 });

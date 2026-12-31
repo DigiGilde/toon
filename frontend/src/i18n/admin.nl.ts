@@ -78,6 +78,8 @@ export const adminNl = {
     'Deze rollen gelden in de hele groep en wijzig je daar, niet hier: {link}.',
   'admin.siteMembers.inherited.link': 'leden van de groep {group}',
   'admin.siteMembers.inherited.table': 'Leden via de groep',
+  'admin.siteMembers.readOnly':
+    'Alleen een beheerder van deze site of van de groep kan iemand hier een rol geven, die rol wijzigen of weghalen. Hierboven zie je wie beheerder is.',
   'admin.siteMembers.table': 'Leden met een rol op deze site',
   'admin.siteMembers.empty': 'Niemand heeft een eigen rol op deze site',
   'admin.siteMembers.empty.detail': 'Geef hieronder iemand een rol die alleen hier geldt.',

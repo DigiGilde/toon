@@ -30,7 +30,7 @@ import PublishSheet from '@/components/PublishSheet.vue';
 import { fetchCurrentMember } from '@/composables/currentMember';
 import { usePageDrop } from '@/composables/fileDrop';
 import { goToDone } from '@/composables/publishedMark';
-import { isGroupAdmin, mayCreateSiteIn } from '@/composables/roles';
+import { isGroupAdmin, mayCreateSiteIn, mayManageGroupMembers } from '@/composables/roles';
 import { stayOnNextMove } from '@/composables/routeAnnouncer';
 import { useSteadyPanel } from '@/composables/steadyPanel';
 import { useTabBarMenuInApp } from '@/composables/tabBarMenu';
@@ -66,6 +66,10 @@ const shownSlug = ref(groupSlug.value);
 // `contentBase` above): with the role unknown, the button stays rather than
 // stranding a flow that may well be allowed.
 const canPublish = computed(() => me.value == null || mayCreateSiteIn(me.value, shownSlug.value));
+// Same for the members: the server still says why it refuses.
+const canManageMembers = computed(
+  () => me.value == null || mayManageGroupMembers(me.value, shownSlug.value),
+);
 // Unlike canPublish, an unknown role hides it: deleting is not a flow to strand.
 const canDeleteGroup = computed(() => isGroupAdmin(me.value, shownSlug.value));
 // Same for the Mattermost channel.
@@ -329,6 +333,7 @@ function onGroupChanged(group: Group): void {
             :redirect-days="redirectDays"
             :can-publish="canPublish"
             :can-admin="canAdminGroup"
+            :can-manage-members="canManageMembers"
             :can-delete="canDeleteGroup"
             :can-rename="canRenameGroup"
             :can-change-address="canChangeAddress"
