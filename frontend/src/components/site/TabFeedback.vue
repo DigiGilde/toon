@@ -210,10 +210,7 @@ function openItem(item: FeedbackItem): void {
   opened.value = item;
 }
 
-/**
- * The sheet says this twice: when its own close button is pressed, and once it
- * is gone. Behind the sheet the page is inert, so only the second one lands.
- */
+/** Behind an open sheet the page is inert, so the focus waits until it is gone. */
 function sheetClosed(): void {
   opened.value = null;
   inbox.value?.focusItem(lastOpened);

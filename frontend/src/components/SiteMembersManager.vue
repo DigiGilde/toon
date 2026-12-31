@@ -110,8 +110,7 @@ function keepsViaGroup(role: Role): string {
  * A member whose SSO profile carries no name is known by the address alone,
  * and that one stands where the name would be, once.
  *
- * All of it in `text`, with `details` left empty; see GroupMembersManager for
- * what that cell does to a row on a screen of 320 px.
+ * All of it in `text`, with `details` left empty; see GroupMembersManager.
  */
 function suggestionText(person: MemberSuggestion): string {
   const facts = person.name ? [person.name, person.email] : [person.email];

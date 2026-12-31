@@ -87,12 +87,8 @@ interface Row {
  * A member whose SSO profile carries no name is known by the address alone,
  * and that one stands where the name would be, once.
  *
- * All of it in `text`, with `details` left empty. `nldd-menu-item` renders
- * `details` in a cell of `width: fit-content`, which neither shrinks nor
- * truncates; on 320 px it keeps its full width and leaves the name too little
- * to break a word in, which reflows into one character per line. The text
- * cell wraps like prose. Measured on 320 px with three rows: 548 px for the
- * tallest row with the address in `details`, 188 px with all of it here.
+ * All of it in `text`, with `details` left empty: `nldd-menu-item` marks the
+ * typed text in `text` only, and the search matches on the address too.
  */
 function suggestionText(person: MemberSuggestion): string {
   const facts = person.name ? [person.name, person.email] : [person.email];
