@@ -638,13 +638,18 @@ that name still belongs to the linked ids (see `docs/security.md`).
 ### Maintaining the action
 
 `actions/publish/action.yml` installs uv with `astral-sh/setup-uv`, on the
-same commit SHA as `actions/feedback/action.yml` and `.github/workflows/ci.yml`
-use, so the repository has one uv installer to bump. It replaces a hand-rolled step that
-fetched `https://astral.sh/uv/<version>/install.sh` on every run and checked a
-pinned `UV_INSTALLER_SHA256` against it; the action resolves the version,
-verifies the download itself and reuses the runner's tool cache. Bump the SHA
-here and in `ci.yml` together; dependabot proposes both (`github-actions`,
-directories `/`, `/actions/publish` and `/actions/feedback`).
+same commit SHA as `actions/feedback/action.yml` and
+`.github/actions/setup-uv/action.yml` (for the CI) use, so the repository has
+one uv installer to bump. It replaces a hand-rolled step that fetched
+`https://astral.sh/uv/<version>/install.sh` on every run and checked a pinned
+`UV_INSTALLER_SHA256` against it. The action verifies the download itself and
+reuses the runner's tool cache.
+
+The SHA also decides the version of uv: `version: latest-known` is the newest
+uv in the checksum table inside that commit of `setup-uv`, and
+`require-checksums` refuses any other. A newer uv arrives when Dependabot bumps
+`setup-uv`, in the weekly `tooling` pull request, which covers both actions and
+the CI together (`.github/dependabot.yml`).
 
 Caching is off (`enable-cache: 'false'`) and every `uv run` has `--no-dev`, so
 the job installs only the packages the CLI needs. `cli/uv.lock` pins those, and
