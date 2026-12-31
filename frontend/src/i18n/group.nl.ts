@@ -76,7 +76,7 @@ export const groupNl = {
   'group.members.intro':
     'De rol bepaalt wat iemand in deze groep mag: een lezer kijkt mee, een redacteur zet sites online, een beheerder bepaalt wie erbij mag. Iedereen op deze lijst ziet ook wat is ingesteld op "Alleen het siteteam". Toevoegen gaat op het geverifieerde e-mailadres waarmee iemand met SSO Rijk inlogt.',
   'group.members.readOnly':
-    'Alleen een beheerder van de groep kan leden toevoegen, hun rol wijzigen of ze uit de groep halen. In de lijst hierboven zie je wie beheerder is.',
+    'Alleen een beheerder van de groep kan leden toevoegen, hun rol wijzigen of ze uit de groep halen. Hierboven zie je wie beheerder is.',
   'group.members.table.label': 'Leden van deze groep',
   'group.members.column.member': 'Lid',
   'group.members.column.role': 'Rol',

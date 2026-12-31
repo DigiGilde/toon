@@ -1166,7 +1166,7 @@ describe('GroupMembersManager (without the right to change it)', () => {
     const notice = wrapper.find('[data-testid="members-read-only"]');
     expect(notice.find('h3').text()).toBe('Lid toevoegen');
     expect(notice.find('p').text()).toBe(
-      'Alleen een beheerder van de groep kan leden toevoegen, hun rol wijzigen of ze uit de groep halen. In de lijst hierboven zie je wie beheerder is.',
+      'Alleen een beheerder van de groep kan leden toevoegen, hun rol wijzigen of ze uit de groep halen. Hierboven zie je wie beheerder is.',
     );
     expect(wrapper.find('[data-testid="member-form"]').exists()).toBe(false);
   });
