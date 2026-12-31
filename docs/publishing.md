@@ -498,6 +498,13 @@ two cannot write, just as the deploy itself gets no ID token. The action only
 updates a comment written by a bot or by the account behind the token, so a
 comment from anyone else that starts with the same heading stays as it is.
 
+**Keep to the workflow's own token where you can.** What `GITHUB_TOKEN` writes
+[starts no other workflow](https://docs.github.com/en/actions/concepts/security/github_token),
+while a comment or a deployment written with a personal or app token does.
+Before you pass one, check which workflows in the repository run on
+`issue_comment`, `deployment` or `deployment_status`, and give the token access
+to this repository only.
+
 ### Forgejo Actions
 
 ```yaml
@@ -1685,6 +1692,10 @@ you would after you take one of several sites out of the workflow.
 The action works on GitHub Actions only. The endpoint behind it,
 `GET /-/api/v1/sites/{group}/{site}/feedback-counts`, takes an ID token from
 Forgejo Actions too (`docs/design.md` §16.11).
+
+This action takes a `github-token` as well, and the advice in §3 to keep to the
+workflow's own token holds here too: with another token, new feedback from a
+visitor can start the workflows that run on what the action writes.
 
 ### New feedback in Mattermost
 
