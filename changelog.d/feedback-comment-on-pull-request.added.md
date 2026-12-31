@@ -1,1 +1,1 @@
-- The `actions/feedback` action says in a comment on each open pull request how much feedback on its preview is open, with `comment-on-pr: "true"`.
+- With `comment-on-pr: "true"`, the `actions/feedback` action also keeps a comment on each open pull request with feedback on its preview: how much is open, in numbers only. While feedback is open, the pull request has the label `toon-feedback`.
