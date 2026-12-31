@@ -33,6 +33,7 @@ const props = defineProps<{
 const {
   newIdentifier,
   newLabel,
+  typedQuery,
   newRole,
   emptyField,
   identifierField,
@@ -94,6 +95,7 @@ const {
                   :key="person.identifier"
                   :text="suggestionText(person)"
                   :value="person.identifier"
+                  :query="typedQuery"
                   query-mark-mode="match"
                   :data-testid="`${testidPrefix}-suggestion-${person.identifier}`"
                 ></nldd-menu-item>

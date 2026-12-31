@@ -4,7 +4,6 @@ import { ApiError } from '@/api/client';
 import type { MemberSuggestion, Role } from '@/api/types';
 import { SEARCH_MIN_LENGTH, useMemberSearch } from '@/composables/memberSearch';
 import { useNotices, type Notice } from '@/composables/notices';
-import { useLateRows } from '@/composables/suggestionField';
 import { t, type MessageKey } from '@/i18n';
 
 export interface MemberAddFormOptions<Member> {
@@ -83,20 +82,10 @@ export function useMemberAddForm<Member>(options: MemberAddFormOptions<Member>) 
     return t(signedOut ? 'error.expired.title' : 'error.search.title');
   });
 
-  useLateRows(
-    identifierField,
-    () => shownSuggestions.value,
-    () => typedQuery.value,
-  );
-
   const { notices, notify, dismissNotice } = useNotices();
 
-  function onIdentifierInput(event: CustomEvent<{ value?: string }>): void {
-    // The component reports what stands in the input as `detail.value`. The
-    // native input event of its own inner field is composed and bubbles out
-    // here as well, carrying no detail; that one is the same keystroke twice.
-    const typed = event.detail?.value;
-    if (typeof typed !== 'string') return;
+  function onIdentifierInput(event: CustomEvent<{ value: string }>): void {
+    const typed = event.detail.value;
     // Only a pick is an identifier: typing on takes back the one before it.
     newIdentifier.value = '';
     newLabel.value = typed;
@@ -119,11 +108,8 @@ export function useMemberAddForm<Member>(options: MemberAddFormOptions<Member>) 
    * A suggestion carries the name as its label and the address as its value, so
    * picking one submits the address while the field keeps showing the name.
    */
-  function onIdentifierChange(event: CustomEvent<{ value?: string }>): void {
-    // Same double event as on input: the inner field's own change bubbles out
-    // here too, without a detail, and would wipe the pick it follows.
-    const identifier = event.detail?.value;
-    if (typeof identifier !== 'string') return;
+  function onIdentifierChange(event: CustomEvent<{ value: string }>): void {
+    const identifier = event.detail.value;
     newIdentifier.value = identifier;
     newLabel.value = nameOf(identifier) || identifier;
     typedQuery.value = '';
@@ -169,6 +155,7 @@ export function useMemberAddForm<Member>(options: MemberAddFormOptions<Member>) 
   return {
     newIdentifier,
     newLabel,
+    typedQuery,
     newRole,
     emptyField,
     identifierField,

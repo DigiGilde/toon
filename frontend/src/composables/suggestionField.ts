@@ -7,16 +7,8 @@
  * and on its own picker button, and there is no third way in. A list that is
  * there before anything is typed has to be opened by the consumer, which is
  * what `useStartingList` does.
- *
- * **A keystroke only reaches the rows that are there.** The component marks
- * the typed text and counts whether the menu is empty as someone types, and an
- * answer comes in after that. Left alone, the new rows stay unmarked and
- * "Nobody found" stands under them, which is what `useLateRows` catches up on.
  */
 import { onScopeDispose, watch, type Ref } from 'vue';
-
-/** What `nldd-menu` offers here; the element's own type is not exported. */
-type SuggestionMenu = HTMLElement & { filter: (query: string, options: { hide: boolean }) => void };
 
 /**
  * Between the facts of a suggestion row. They share one text cell, so this
@@ -34,32 +26,6 @@ export function openSuggestionMenu(comboBox: HTMLElement | null): void {
   // where it is missing, nldd-combo-box warns and stays closed either way.
   if (!(menu instanceof HTMLElement) || typeof menu.showPopover !== 'function') return;
   menu.showPopover();
-}
-
-/**
- * Mark and count the rows again whenever the list of them changes, with
- * `query` as the text to mark.
- *
- * Without hiding anything: the server already left out what does not match,
- * and it is the only side that knows what it matched on.
- */
-export function useLateRows(
-  comboBox: Ref<HTMLElement | null>,
-  rows: () => readonly unknown[],
-  query: () => string,
-): void {
-  // On the list itself rather than on its length: two answers of the same
-  // size leave the count alone while the rows underneath them are replaced.
-  watch(
-    [comboBox, rows],
-    ([box]) => {
-      const menu = box?.querySelector<SuggestionMenu>('nldd-menu');
-      // Not there yet while the element is still to be defined.
-      menu?.filter?.(query(), { hide: false });
-    },
-    // After the rows are in the DOM: the menu counts the elements themselves.
-    { flush: 'post' },
-  );
 }
 
 /**

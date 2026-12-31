@@ -251,12 +251,8 @@ const removeConfirmLabel = computed(() =>
   ),
 );
 
-function toggleSiteRoles(event: CustomEvent<{ checked?: boolean }>): void {
-  // Same double event as on the combo box above: the inner control's own
-  // change bubbles out here too, without a detail, and would read as unticked.
-  const checked = event.detail?.checked;
-  if (typeof checked !== 'boolean') return;
-  alsoSiteRoles.value = checked;
+function toggleSiteRoles(event: CustomEvent<{ checked: boolean }>): void {
+  alsoSiteRoles.value = event.detail.checked;
 }
 
 async function onRole(row: Row, role: Role): Promise<void> {

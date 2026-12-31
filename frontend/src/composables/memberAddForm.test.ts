@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick } from 'vue';
+import { defineComponent, h } from 'vue';
 
 import { ApiError } from '@/api/client';
 import type { MemberSuggestion, Role } from '@/api/types';
@@ -49,7 +49,7 @@ function mountForm(overrides: Partial<MemberAddFormOptions<Added>> = {}) {
   return { form, options, listed, provisional };
 }
 
-const detail = (value?: string) => new CustomEvent('x', { detail: { value } });
+const detail = (value: string) => new CustomEvent('x', { detail: { value } });
 
 describe('useMemberAddForm: the field', () => {
   it('takes what is typed as the label and takes an earlier pick back', () => {
@@ -62,34 +62,14 @@ describe('useMemberAddForm: the field', () => {
     expect(form.newIdentifier.value).toBe('');
   });
 
-  it('marks what is typed in the rows, and nothing once one is picked', async () => {
-    const filter = vi.fn();
-    const { form } = mountForm({ search: () => Promise.resolve([ADA]), starting: () => [ADA] });
-    const field = document.createElement('div');
-    field.append(Object.assign(document.createElement('nldd-menu'), { filter }));
-    form.identifierField.value = field;
+  it('marks what is typed in the rows, and nothing once one is picked', () => {
+    const { form } = mountForm({ starting: () => [ADA] });
 
-    // One list makes way for the other, so the rows are new on both sides.
     form.onIdentifierInput(detail('verm'));
-    await nextTick();
-    expect(filter).toHaveBeenLastCalledWith('verm', { hide: false });
+    expect(form.typedQuery.value).toBe('verm');
 
     form.onIdentifierChange(detail('ada@voorbeeld.nl'));
-    form.newLabel.value = '';
-    await nextTick();
-    expect(filter).toHaveBeenLastCalledWith('', { hide: false });
-  });
-
-  it('ignores the bare native events that bubble out of the inner field', () => {
-    const { form } = mountForm();
-    form.newIdentifier.value = 'ada@voorbeeld.nl';
-    form.newLabel.value = 'Ada Vermeer';
-
-    form.onIdentifierInput(new CustomEvent('input'));
-    form.onIdentifierChange(new CustomEvent('change'));
-
-    expect(form.newIdentifier.value).toBe('ada@voorbeeld.nl');
-    expect(form.newLabel.value).toBe('Ada Vermeer');
+    expect(form.typedQuery.value).toBe('');
   });
 
   it('shows the name of a pick from the starting list, and the address when nobody is known', () => {
