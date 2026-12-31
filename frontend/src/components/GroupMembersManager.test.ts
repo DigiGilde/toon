@@ -484,24 +484,6 @@ describe('GroupMembersManager (site roles in the confirmation)', () => {
     ).toBe('En nog 1 site');
   });
 
-  it('ignores a change without a detail, which is the same tick reaching here twice', async () => {
-    const remove = vi.fn().mockResolvedValue(undefined);
-    const wrapper = mountComponent({
-      members: [memberWith({ siteRoles: [siteRole('jaarverslag', 'Jaarverslag 2025')] })],
-      remove,
-    });
-
-    await runAction(wrapper, 'lid@voorbeeld.nl', 'member-delete-lid@voorbeeld.nl');
-    await tickSiteRoles(wrapper);
-    wrapper.find('[data-testid="site-roles-include"]').element.dispatchEvent(new Event('change'));
-    await nextTick();
-
-    await wrapper.find('[data-testid="confirm-continue"]').trigger('click');
-    await flushPromises();
-
-    expect(remove).toHaveBeenCalledWith('lid-7', 'remove');
-  });
-
   it('starts the box off again for the next person', async () => {
     const remove = vi.fn().mockResolvedValue(undefined);
     const wrapper = mountComponent({
@@ -979,6 +961,15 @@ describe('GroupMembersManager (suggestions)', () => {
     expect(suggestionItems(wrapper).map((item) => item.attributes('text'))).toEqual([
       'Ada Vermeer, ada@voorbeeld.nl',
     ]);
+  });
+
+  it('marks the typed text in an answer that comes in after the typing', async () => {
+    const wrapper = mountComponent({ search: vi.fn().mockResolvedValue([suggestionOf()]) });
+
+    await typeIn(wrapper, 'verm');
+    await afterDebounce();
+
+    expect(suggestionItems(wrapper).map((item) => item.attributes('query'))).toEqual(['verm']);
   });
 
   it('puts the address in the field on picking a suggestion, with the name in view', async () => {

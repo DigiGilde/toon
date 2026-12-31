@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { effectScope, nextTick, ref } from 'vue';
+import { effectScope, ref } from 'vue';
 
-import { openSuggestionMenu, useLateRows, useStartingList } from './suggestionField';
+import { openSuggestionMenu, useStartingList } from './suggestionField';
 
 /** jsdom has no Popover API, so the type says what the element really has. */
-type Menu = HTMLElement & { showPopover?: () => void; filter?: (query: string) => void };
+type Menu = HTMLElement & { showPopover?: () => void };
 
 let field: HTMLElement | null = null;
 let stop: (() => void) | null = null;
@@ -51,63 +51,6 @@ describe('openSuggestionMenu', () => {
     openSuggestionMenu(box);
 
     expect(opened()).toBe(0);
-  });
-});
-
-describe('useLateRows', () => {
-  /** A combo box whose menu records what it was filtered with. */
-  function withLateRows({ menu: withMenu = true, defined = true } = {}) {
-    const box = document.createElement('div');
-    const filter = vi.fn();
-    if (withMenu) {
-      const menu = document.createElement('nldd-menu') as Menu;
-      if (defined) menu.filter = filter;
-      box.append(menu);
-    }
-    document.body.append(box);
-    field = box;
-    const rows = ref<string[]>([]);
-    const query = ref('');
-    const scope = effectScope();
-    scope.run(() =>
-      useLateRows(
-        ref(box),
-        () => rows.value,
-        () => query.value,
-      ),
-    );
-    stop = () => scope.stop();
-    return { rows, query, filter };
-  }
-
-  it('marks the typed text in an answer and hides none of its rows', async () => {
-    const { rows, query, filter } = withLateRows();
-
-    query.value = 'tim';
-    rows.value = ['tim@example.org'];
-    await nextTick();
-
-    expect(filter).toHaveBeenCalledExactlyOnceWith('tim', { hide: false });
-  });
-
-  it('catches up on an answer of the same size as the one before it', async () => {
-    const { rows, filter } = withLateRows();
-
-    rows.value = ['tim@example.org'];
-    await nextTick();
-    rows.value = ['wim@example.org'];
-    await nextTick();
-
-    expect(filter).toHaveBeenCalledTimes(2);
-  });
-
-  it.each([{ menu: false }, { defined: false }])('shrugs off a menu that is not there yet: %o', async (options) => {
-    const { rows, filter } = withLateRows(options);
-
-    rows.value = ['tim@example.org'];
-    await nextTick();
-
-    expect(filter).not.toHaveBeenCalled();
   });
 });
 
