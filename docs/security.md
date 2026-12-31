@@ -631,7 +631,7 @@ Site feedback adds both:
   and scanned with the rest of the frontend (see "Supply chain").
   The editor of the comment and reply fields is Toon's code as well, but it
   runs in a sandboxed frame of its own (design.md §16.15).
-  Its dependencies, `@nldd/design-system` at exactly 0.24.0 and the
+  Its dependencies, `@nldd/design-system` at an exact version and the
   CodeMirror and Lit packages that come with it, are locked in the lockfile
   and scanned the same way.
 - **An API that takes input from whoever may see a page.** On a public site

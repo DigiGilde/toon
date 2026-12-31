@@ -519,10 +519,8 @@ function onClose(): void {
   emit('update:open', false);
 }
 
-// The groups come from a request still in flight. Track them immediately, not
-// only on open: nldd-dropdown reads the selected option when the <select> is
-// slotted and after that only refreshes its label on a change. A choice made
-// later therefore never reaches it.
+// The groups come from a request still in flight, so the choice follows them
+// rather than only the opening of the sheet.
 watch(
   eligibleGroups,
   (groups) => {
