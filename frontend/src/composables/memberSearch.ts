@@ -3,9 +3,10 @@
  * type a name, get the people whose name or e-mail matches.
  *
  * Suggestions are the route: the field only submits what was picked from this
- * list, so an empty list is a dead end. That is why `searching` is part of the
- * answer. The field says which of the three it is (too little typed, an answer
- * on its way, nobody found) instead of calling all three "niemand gevonden".
+ * list, so an empty list is a dead end. That is why `searching` and `error` are
+ * part of the answer. The field says which of the four it is (too little typed,
+ * an answer on its way, a failed search, nobody found) instead of calling them
+ * all "niemand gevonden".
  */
 import { onScopeDispose, ref, type Ref } from 'vue';
 
@@ -21,6 +22,8 @@ export interface MemberSearch {
   suggestions: Ref<MemberSuggestion[]>;
   /** Whether an answer is on its way, the debounce before it included. */
   searching: Ref<boolean>;
+  /** Why the last search got no answer; `null` once one is answered. */
+  error: Ref<unknown>;
   /** Look up what is typed now; debounced, and silent below the minimum. */
   query: (text: string) => void;
   /** Drop the list and whatever is still on its way, after adding someone. */
@@ -32,6 +35,7 @@ export function useMemberSearch(
 ): MemberSearch {
   const suggestions = ref<MemberSuggestion[]>([]);
   const searching = ref(false);
+  const error = ref<unknown>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
   // Only the newest query may write the list: an earlier answer arriving late
   // would otherwise put the suggestions for a query that is no longer typed
@@ -43,6 +47,7 @@ export function useMemberSearch(
     timer = undefined;
     newest += 1;
     searching.value = false;
+    error.value = null;
     suggestions.value = [];
   }
 
@@ -63,11 +68,13 @@ export function useMemberSearch(
         .then((rows) => {
           if (ticket !== newest) return;
           suggestions.value = rows;
+          error.value = null;
           searching.value = false;
         })
-        .catch(() => {
+        .catch((failure: unknown) => {
           if (ticket !== newest) return;
           suggestions.value = [];
+          error.value = failure;
           searching.value = false;
         });
     }, SEARCH_DEBOUNCE_MS);
@@ -75,5 +82,5 @@ export function useMemberSearch(
 
   onScopeDispose(() => clearTimeout(timer));
 
-  return { suggestions, searching, query, clear };
+  return { suggestions, searching, error, query, clear };
 }

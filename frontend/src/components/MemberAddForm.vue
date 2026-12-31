@@ -6,6 +6,7 @@
  * owns the list.
  */
 import type { MemberSuggestion } from '@/api/types';
+import ErrorBanner from '@/components/ErrorBanner.vue';
 import type { useMemberAddForm } from '@/composables/memberAddForm';
 import { ROLES, roleLabel } from '@/format';
 
@@ -37,6 +38,7 @@ const {
   identifierField,
   shownSuggestions,
   emptyText,
+  searchError,
   onIdentifierInput,
   onIdentifierChange,
   onAdd,
@@ -61,6 +63,8 @@ const {
             :text="labels.legend"
             :supporting-text="labels.supportingText"
           ></nldd-title>
+          <!-- Above the field: the open menu covers what is under it. -->
+          <ErrorBanner v-if="searchError" :error="searchError" />
           <!-- Who comes first, what they may second: the role only makes sense
                once you know whom it is for. -->
           <!-- A combo box without allow-custom: typing searches, but only a

@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 
+import { ApiError } from '@/api/client';
 import type { MemberSuggestion, Role } from '@/api/types';
 import { SEARCH_MIN_LENGTH, useMemberSearch } from '@/composables/memberSearch';
 import { useNotices, type Notice } from '@/composables/notices';
@@ -52,6 +53,7 @@ export function useMemberAddForm<Member>(options: MemberAddFormOptions<Member>) 
   const {
     suggestions,
     searching,
+    error: searchError,
     query: searchFor,
     clear: clearSuggestions,
   } = useMemberSearch(options.search);
@@ -69,12 +71,16 @@ export function useMemberAddForm<Member>(options: MemberAddFormOptions<Member>) 
 
   /**
    * The menu opens on the first keystroke, long before an answer is in, so its
-   * empty state has to tell three situations apart rather than call all three
+   * empty state has to tell the situations apart rather than call them all
    * "niemand gevonden".
    */
   const emptyText = computed(() => {
     if (tooShort.value) return t(options.emptyText.tooShort);
-    return t(searching.value ? options.emptyText.searching : options.emptyText.none);
+    if (searching.value) return t(options.emptyText.searching);
+    if (searchError.value === null) return t(options.emptyText.none);
+    const signedOut =
+      searchError.value instanceof ApiError && searchError.value.problem.status === 401;
+    return t(signedOut ? 'error.expired.title' : 'error.search.title');
   });
 
   useLateRows(
@@ -170,6 +176,7 @@ export function useMemberAddForm<Member>(options: MemberAddFormOptions<Member>) 
     shownSuggestions,
     tooShort,
     emptyText,
+    searchError,
     notices,
     notify,
     dismissNotice,

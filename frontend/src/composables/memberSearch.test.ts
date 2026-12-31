@@ -77,9 +77,10 @@ describe('useMemberSearch', () => {
     expect(suggestions.value).toEqual([suggestion('tweede@voorbeeld.nl')]);
   });
 
-  it('clears the suggestions and stops searching on a rejection', async () => {
-    const search = vi.fn().mockRejectedValue(new Error('netwerkfout'));
-    const { query, searching, suggestions } = useMemberSearch(search);
+  it('clears the suggestions, stops searching and keeps the error on a rejection', async () => {
+    const failure = new Error('netwerkfout');
+    const search = vi.fn().mockRejectedValue(failure);
+    const { query, searching, suggestions, error } = useMemberSearch(search);
 
     query('foutmelding');
     vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
@@ -89,6 +90,31 @@ describe('useMemberSearch', () => {
 
     expect(suggestions.value).toEqual([]);
     expect(searching.value).toBe(false);
+    expect(error.value).toBe(failure);
+  });
+
+  it('forgets the error once a later search is answered', async () => {
+    const search = vi.fn().mockRejectedValueOnce(new Error('netwerkfout')).mockResolvedValueOnce([]);
+    const { query, error } = useMemberSearch(search);
+
+    query('eerste');
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS);
+    expect(error.value).not.toBeNull();
+
+    query('tweede');
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS);
+    expect(error.value).toBeNull();
+  });
+
+  it('forgets the error on clear', async () => {
+    const search = vi.fn().mockRejectedValue(new Error('netwerkfout'));
+    const { query, clear, error } = useMemberSearch(search);
+
+    query('eerste');
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS);
+    clear();
+
+    expect(error.value).toBeNull();
   });
 
   it('ignores a stale rejection that arrives after a newer query has already landed', async () => {
@@ -97,7 +123,7 @@ describe('useMemberSearch', () => {
       .fn()
       .mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectFirst = reject; }))
       .mockResolvedValueOnce([suggestion('tweede@voorbeeld.nl')]);
-    const { query, suggestions } = useMemberSearch(search);
+    const { query, suggestions, error } = useMemberSearch(search);
 
     query('eerste');
     vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
@@ -117,6 +143,7 @@ describe('useMemberSearch', () => {
     await Promise.resolve();
 
     expect(suggestions.value).toEqual([suggestion('tweede@voorbeeld.nl')]);
+    expect(error.value).toBeNull();
   });
 
   it('drops a pending search and its timer on clear', () => {

@@ -28,6 +28,7 @@ const shared = {
   // -- Errors and the ways out ---------------------------------------------
   'error.generic.title': 'Er ging iets mis',
   'error.generic.detail': 'Probeer het opnieuw of herlaad de pagina.',
+  'error.search.title': 'Zoeken is niet gelukt',
   'error.expired.title': 'Je bent niet meer ingelogd',
   'error.expired.detail':
     'Je sessie is verlopen of beëindigd. Log opnieuw in om verder te gaan waar je was.',
