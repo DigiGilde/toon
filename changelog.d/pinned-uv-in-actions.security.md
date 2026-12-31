@@ -1,1 +1,0 @@
-- The `actions/publish` and `actions/feedback` actions install a fixed version of uv, which only changes when you move to another commit of the action.

@@ -1,1 +1,0 @@
-- "Name or email address" on the Members tab of a group or site says that you are no longer signed in, with a "Sign in again" button, or that the search did not work. It used to say "Nobody found".

@@ -554,7 +554,7 @@ wheels = [
 
 [[package]]
 name = "toon"
-version = "2026.12.29"
+version = "2026.12.31"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
