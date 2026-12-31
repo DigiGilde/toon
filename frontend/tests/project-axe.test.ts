@@ -93,22 +93,6 @@ const AXE_OPTIONS: axe.RunOptions = {
   },
 };
 
-/**
- * nldd-code-viewer renders CodeMirror in its own shadow DOM with
- * role="document" plus aria-multiline/aria-readonly (aria-allowed-attr). That is
- * design-system markup, not this app's; only that subtree is excluded, so the
- * rule stays on for our own composition.
- */
-const OUT_OF_SCOPE: axe.ContextObject['exclude'] = [
-  { fromShadowDom: ['nldd-code-viewer', '.cm-content'] },
-  // The suggestions popup of an nldd-combo-box: the combo box gives its
-  // slotted menu role="listbox" without a name. In a browser that menu is a
-  // closed popover (display: none until :popover-open) and axe never reaches
-  // it; jsdom applies no shadow styles, so it does. Design-system markup
-  // either way, and nothing here can name a div inside its shadow root.
-  { fromShadowDom: ['nldd-combo-box nldd-menu', '.menu__list'] },
-];
-
 async function expectNoViolationsIn(element: Element): Promise<void> {
   // Without registered custom elements the nldd tags stay empty inline elements
   // and axe only judges the bare HTML around them; a green run then says
@@ -122,7 +106,7 @@ async function expectNoViolationsIn(element: Element): Promise<void> {
     .map((el) => el.tagName.toLowerCase());
   expect([...new Set(notUpgraded)]).toEqual([]);
 
-  const result = await axe.run({ include: [element], exclude: OUT_OF_SCOPE }, AXE_OPTIONS);
+  const result = await axe.run(element, AXE_OPTIONS);
   expect(result.violations, JSON.stringify(result.violations, null, 2)).toEqual([]);
 }
 

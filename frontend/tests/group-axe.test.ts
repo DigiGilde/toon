@@ -66,17 +66,6 @@ const AXE_OPTIONS: axe.RunOptions = {
   },
 };
 
-/**
- * The suggestions popup of an nldd-combo-box: the combo box gives its slotted
- * menu role="listbox" without a name. In a browser that menu is a closed
- * popover (display: none until :popover-open) and axe never reaches it; jsdom
- * applies no shadow styles, so it does. Design-system markup either way, and
- * nothing on this page can name a div inside its shadow root.
- */
-const OUT_OF_SCOPE: axe.ContextObject['exclude'] = [
-  { fromShadowDom: ['nldd-combo-box nldd-menu', '.menu__list'] },
-];
-
 beforeEach(() => {
   backend = makeMockBackend();
   vi.stubGlobal('fetch', backend.fetch);
@@ -123,10 +112,7 @@ describe('axe: group page', () => {
     const wrapper = await mountGroup(path);
     await flushPromises();
 
-    const result = await axe.run(
-      { include: [wrapper.element], exclude: OUT_OF_SCOPE },
-      AXE_OPTIONS,
-    );
+    const result = await axe.run(wrapper.element, AXE_OPTIONS);
     expect(result.violations).toEqual([]);
     wrapper.unmount();
   });
@@ -138,10 +124,7 @@ describe('axe: group page', () => {
     await flushPromises();
 
     expect(wrapper.find('[data-testid="group-name-text"]').exists()).toBe(true);
-    const result = await axe.run(
-      { include: [wrapper.element], exclude: OUT_OF_SCOPE },
-      AXE_OPTIONS,
-    );
+    const result = await axe.run(wrapper.element, AXE_OPTIONS);
     expect(result.violations).toEqual([]);
     wrapper.unmount();
   });
@@ -160,10 +143,7 @@ describe('axe: group page', () => {
     expect(wrapper.find('nldd-validation-item#group-settings-name-server').text()).toBe(
       'Een naam is hoogstens 200 tekens lang',
     );
-    const result = await axe.run(
-      { include: [wrapper.element], exclude: OUT_OF_SCOPE },
-      AXE_OPTIONS,
-    );
+    const result = await axe.run(wrapper.element, AXE_OPTIONS);
     expect(result.violations).toEqual([]);
     wrapper.unmount();
   });
@@ -176,10 +156,7 @@ describe('axe: group page', () => {
     await flushPromises();
 
     expect(wrapper.find('[data-testid="group-address-restore-team-oud"]').exists()).toBe(true);
-    const result = await axe.run(
-      { include: [wrapper.element], exclude: OUT_OF_SCOPE },
-      AXE_OPTIONS,
-    );
+    const result = await axe.run(wrapper.element, AXE_OPTIONS);
     expect(result.violations).toEqual([]);
     wrapper.unmount();
   });
@@ -201,10 +178,7 @@ describe('axe: group page', () => {
       'Adres van groep team-aurora wijzigen in aurora?',
     );
     expect(dialog.element.shadowRoot?.querySelector('dialog')?.hasAttribute('open')).toBe(true);
-    const result = await axe.run(
-      { include: [wrapper.element], exclude: OUT_OF_SCOPE },
-      AXE_OPTIONS,
-    );
+    const result = await axe.run(wrapper.element, AXE_OPTIONS);
     expect(result.violations).toEqual([]);
     wrapper.unmount();
   });
@@ -237,10 +211,7 @@ describe('axe: group page', () => {
     expect(wrapper.find('nldd-validation-item#group-address-server').text()).toBe(
       'Dit adres is al in gebruik of was kort geleden van een andere groep. Kies een ander adres.',
     );
-    const result = await axe.run(
-      { include: [wrapper.element], exclude: OUT_OF_SCOPE },
-      AXE_OPTIONS,
-    );
+    const result = await axe.run(wrapper.element, AXE_OPTIONS);
     expect(result.violations).toEqual([]);
     wrapper.unmount();
   });
