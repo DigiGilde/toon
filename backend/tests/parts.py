@@ -44,6 +44,7 @@ NAMED: dict[str, frozenset[str]] = {
             "test_cli_service.py",
             "test_members.py",
             "test_oidc.py",
+            "test_session_archive.py",
             "test_session_revalidation.py",
             "test_sessions.py",
         }

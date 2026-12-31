@@ -28,6 +28,7 @@ import pytest_asyncio
 from helpers_audit import install_audit_recorder
 from helpers_csp import assert_runs_no_script_and_only_its_own_style, directives
 from helpers_oidc import MockIdP, make_client_jwk, make_oidc_client
+from helpers_sessions import record_sessions
 from sqlalchemy import delete, select, update
 from test_feedback_api import (
     ADMIN_URL,
@@ -968,6 +969,7 @@ class TestGivingConsent:
         page = await consent_page(client, "/aurora/site/docs/?x=1")
         # The form posts from an opaque origin: no cookie comes along.
         client.cookies.clear()
+        archive = record_sessions(environment.store)
         response = await give(client, nonce_of(page))
         assert response.status_code == 303
         location = urlsplit(response.headers["location"])
@@ -978,6 +980,7 @@ class TestGivingConsent:
         assert "set-cookie" not in response.headers
         stored = environment.store.get_session(session.id)
         assert str(world.site_id) in stored.feedback_sites
+        assert archive.rows == {session.id: stored}
         # The login records the site when it hands out the cookie.
         assert stored.content_sites == frozenset()
 
@@ -1105,12 +1108,14 @@ class TestEndingConsent:
         world = environment.world
         session = consented_session(environment.app, world.site_id, world.other_site_id)
         client.cookies.set(CONTENT_ANCHOR_COOKIE, sign(SECRET, session.id), domain="toon.example", path="/-/")
+        archive = record_sessions(environment.store)
         response = await stop(client, "/aurora/site/docs/?key=abc&x=1")
         assert response.status_code == 303
         assert response.headers["location"] == "/aurora/site/docs/?x=1"
         assert response.headers["cache-control"] == "no-store"
         assert "set-cookie" not in response.headers
         assert environment.store.get_session(session.id).feedback_sites == {str(world.other_site_id)}
+        assert archive.rows == {session.id: environment.store.get_session(session.id)}
 
     @pytest.mark.parametrize("planted_path", ["/", "/-/"], ids=["site-cookie-at-the-root", "site-cookie-at-the-anchor"])
     async def test_a_site_cookie_that_reaches_this_path_ends_it_beside_the_anchor(

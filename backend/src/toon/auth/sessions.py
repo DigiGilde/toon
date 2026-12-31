@@ -3,8 +3,8 @@
 The browser receives only a signed reference to a server-side session record;
 claims never stand on their own in the cookie. Signing is HMAC-SHA256 with
 TOON_SESSION_SECRET (itsdangerous style, without the extra dependency). The
-store is in-memory: Toon runs with replicas:1, sessions
-deliberately do not survive a restart.
+store is in memory, because Toon runs with replicas:1, with a sealed copy in
+the database that a restart reads back (auth/session_archive.py).
 
 Two session kinds: the management session
 (`__Host-toon-session`, SameSite=Strict, with a CSRF cookie)
@@ -54,11 +54,15 @@ the sandbox and this exception unnecessary.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import enum
 import hashlib
 import hmac
+import itertools
+import logging
 import secrets
+import weakref
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
@@ -68,6 +72,10 @@ from toon.constants import PLATFORM_PREFIX, RESERVED_SLUGS, SLUG_RE
 
 if TYPE_CHECKING:
     from fastapi import Request, Response
+
+    from toon.auth.session_archive import SessionArchive
+
+_logger = logging.getLogger(__name__)
 
 SESSION_COOKIE = "__Host-toon-session"
 CSRF_COOKIE = "__Host-toon-csrf"
@@ -186,11 +194,97 @@ class LoginAttempt:
     self_initiated: bool = True
 
 
+# `checked_at` of a session read back at startup: long enough ago for a check at
+# the IdP on its first request. A back-channel logout that arrived while Toon
+# was down reached nobody.
+_BEFORE_THE_RESTART = datetime.min.replace(tzinfo=UTC)
+
+# What a request waits at most for one write to the archive.
+_WRITE_TIMEOUT_S = 5.0
+
+
 @dataclass
 class SessionStore:
+    """The sessions and login attempts, in memory.
+
+    With an `archive`, every change to a session marks it, and `persist` writes
+    the marked ones: the row then says what memory says, or is gone when the
+    session is. `reconcile` does the same for whatever is still marked. A
+    login attempt is never stored.
+    """
+
+    archive: SessionArchive | None = None
+    # Whether sessions are checked at the IdP at all (TOON_IDP_RECHECK_SECONDS).
+    rechecks: bool = True
+    _marks: dict[str, int] = field(default_factory=dict, repr=False)
+    _next_mark: itertools.count[int] = field(default_factory=itertools.count, repr=False)
+    _locks: weakref.WeakValueDictionary[str, asyncio.Lock] = field(
+        default_factory=weakref.WeakValueDictionary, repr=False
+    )
     _sessions: dict[str, Session] = field(default_factory=dict)
     _attempts: dict[str, LoginAttempt] = field(default_factory=dict)
     _calls: int = field(default=0, repr=False)
+
+    def _put(self, session: Session) -> None:
+        self._sessions[session.id] = session
+        self._mark(session.id)
+
+    def _mark(self, session_id: str) -> None:
+        if self.archive is not None:
+            self._marks[session_id] = next(self._next_mark)
+
+    async def persist(self, *session_ids: str) -> None:
+        """Writes these sessions to the archive, before the answer that relies
+        on it. A database that fails does not fail the request: `reconcile`
+        tries again."""
+        for session_id in session_ids:
+            await self._write(session_id)
+
+    async def _write(self, session_id: str) -> bool:
+        if self.archive is None:
+            return True
+        lock = self._locks.setdefault(session_id, asyncio.Lock())
+        # One write at a time per session, each of what memory holds by then,
+        # so an older state never lands on top of a newer one.
+        async with lock:
+            mark = self._marks.get(session_id)
+            if mark is None:
+                return True
+            session = self._sessions.get(session_id)
+            try:
+                async with asyncio.timeout(_WRITE_TIMEOUT_S):
+                    if session is None:
+                        await self.archive.delete(session_id)
+                    else:
+                        await self.archive.save(session)
+            except Exception:
+                _logger.exception("Storing a session failed, the next round tries again")
+                return False
+            if self._marks.get(session_id) == mark:
+                del self._marks[session_id]
+            return True
+
+    async def reconcile(self) -> None:
+        """Writes what is still marked and deletes the rows of sessions that
+        memory does not hold: expired, or not opened at startup."""
+        if self.archive is None:
+            return
+        self.cleanup()
+        for session_id in list(self._marks):
+            if not await self._write(session_id):
+                return
+        await self.archive.delete_others(list(self._sessions), before=datetime.now(UTC))
+
+    async def restore(self) -> None:
+        """Reads the archive into memory, at startup. A session the IdP cannot
+        be asked about ends here: nothing would notice that it was ended there
+        while Toon was down."""
+        if self.archive is None:
+            return
+        for session in await self.archive.load():
+            if self.rechecks and session.refresh_token:
+                self._sessions[session.id] = replace(session, checked_at=_BEFORE_THE_RESTART, recheck_not_before=None)
+        self.cleanup()
 
     def create_session(
         self,
@@ -222,7 +316,7 @@ class SessionStore:
             sid=sid,
             self_initiated=self_initiated,
         )
-        self._sessions[session.id] = session
+        self._put(session)
         return session
 
     def note_content_site(self, session_id: str, prefix: str) -> None:
@@ -230,7 +324,7 @@ class SessionStore:
         session = self._sessions.get(session_id)
         if session is None or prefix in session.content_sites or len(session.content_sites) >= _MAX_CONTENT_SITES:
             return
-        self._sessions[session_id] = replace(session, content_sites=session.content_sites | {prefix})
+        self._put(replace(session, content_sites=session.content_sites | {prefix}))
 
     def consent_feedback(self, session_id: str, site_id: str) -> Session | None:
         """Records that the visitor of this content session agreed to give
@@ -243,7 +337,7 @@ class SessionStore:
         if site_id not in session.feedback_sites and len(session.feedback_sites) >= _MAX_FEEDBACK_SITES:
             return None
         updated = replace(session, feedback_sites=session.feedback_sites | {site_id})
-        self._sessions[session_id] = updated
+        self._put(updated)
         return updated
 
     def withdraw_feedback(self, session_id: str, site_id: str) -> Session | None:
@@ -253,7 +347,7 @@ class SessionStore:
         if session is None or session.kind is not SessionKind.CONTENT:
             return None
         updated = replace(session, feedback_sites=session.feedback_sites - {site_id})
-        self._sessions[session_id] = updated
+        self._put(updated)
         return updated
 
     def mark_checked(self, session_id: str, *, refresh_token: str | None, at: datetime) -> Session | None:
@@ -269,12 +363,12 @@ class SessionStore:
             checked_at=at,
             recheck_not_before=None,
         )
-        self._sessions[session_id] = updated
+        self._put(updated)
         return updated
 
     def defer_check(self, session_id: str, *, until: datetime) -> None:
         """Backoff after a check that could not be completed; the session itself
-        stays as it is."""
+        stays as it is. Not marked: a restart starts over with the check."""
         session = self._sessions.get(session_id)
         if session is not None:
             self._sessions[session_id] = replace(session, recheck_not_before=until)
@@ -299,7 +393,8 @@ class SessionStore:
         return session
 
     def delete_session(self, session_id: str) -> None:
-        self._sessions.pop(session_id, None)
+        if self._sessions.pop(session_id, None) is not None:
+            self._mark(session_id)
 
     def create_attempt(
         self,

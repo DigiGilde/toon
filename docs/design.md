@@ -929,8 +929,11 @@ Code: `auth/members.py`, `auth/content_viewers.py`. Guarded by:
 
 Server-side sessions with a signed `__Host` cookie; the browser gets a signed
 reference, claims never stand on their own in the cookie. The store is in
-process memory, because Toon runs one replica (§11), and sessions deliberately
-do not survive a restart. Maximum session age is 12 hours, with session id
+process memory, because Toon runs one replica (§11). The table
+`browser_sessions` follows it, sealed under a key derived from
+`TOON_SESSION_SECRET`, and is read once at startup, so sessions survive a
+restart ([TDR-0026](tdr/0026-browser-sessions-sealed-in-the-database.md)). An
+attempt to log in is not stored. Maximum session age is 12 hours, with session id
 rotation at login. Two kinds (§4a) live in one store, kept apart by the kind
 field plus a separate cookie name: admin routes accept the admin session only,
 content serving the content session only. `returnTo` is validated strictly: own
@@ -1136,7 +1139,7 @@ the issuer withdraws stops being trusted within that hour.
 A token that carries a `jti` (GitHub's do) is accepted once: a second use
 within its lifetime is refused as replayed and audited as `CI_TOKEN_REPLAYED`.
 Forgejo tokens carry no `jti`, so they are not checked for replay. The memory
-of used tokens is in process, like the sessions, and is gone after a restart.
+of used tokens is in process and is gone after a restart.
 
 Whether a verified token may deploy is a separate question: a site names one
 repository (`site_repositories`). A token matches when its issuer is that
@@ -1357,8 +1360,8 @@ are ZAD services, with the volume's size declared in the project file. How full
 the volume is shows in `/-/healthz`, in the log and in the platform
 administrator's view (§6).
 
-The deployment runs `replicas: 1`: sessions and rate-limit counters live in
-process memory and the content volume is read-write-once. The probe is
+The deployment runs `replicas: 1`: process memory decides on sessions and rate
+limits, and the content volume is read-write-once. The probe is
 `tcp`; `/-/healthz` (§6) exists on the admin host for anyone who wants to
 watch the pod. Secrets (OIDC key or client secret, database credentials,
 audit pepper, audit IP key, session secret) come in as user env vars; nothing
@@ -1387,8 +1390,9 @@ Tables: `members`, `groups`, `group_members`, `sites`, `site_members`,
 `cli_sessions`, `cli_refresh_tokens`, `group_slugs`, `site_slugs`,
 `feedback_items`, `feedback_replies`, `feedback_screenshots`,
 `site_feedback_email`, `feedback_webhooks`, `feedback_notices`,
-`feedback_notice_items`, `feedback_email_days`. `0013_feedback_notifications`
-adds those last five, `feedback_email_enabled` on `members` and
+`feedback_notice_items`, `feedback_email_days`, `browser_sessions`.
+`0014_browser_sessions` adds that last one (§7.6). `0013_feedback_notifications`
+adds the five before it, `feedback_email_enabled` on `members` and
 `group_members`, and `feedback_items.email_processed_at` and
 `mattermost_processed_at` (§16.16).
 
