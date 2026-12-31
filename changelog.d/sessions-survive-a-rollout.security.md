@@ -1,0 +1,1 @@
+- A rollout or a restart no longer signs everyone out: sessions are kept in the database, encrypted. To sign everyone out, replace `TOON_SESSION_SECRET`.

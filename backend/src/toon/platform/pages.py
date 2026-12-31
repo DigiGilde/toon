@@ -241,7 +241,7 @@ async def _audit_auth(
     )
 
 
-def _cookie_for_next_site(request: Request, target: str) -> RedirectResponse | None:
+async def _cookie_for_next_site(request: Request, target: str) -> RedirectResponse | None:
     """The content session cookie for the site the visitor is heading to, or
     None when this request gets no shortcut and has to go to the IdP.
 
@@ -270,6 +270,7 @@ def _cookie_for_next_site(request: Request, target: str) -> RedirectResponse | N
         return None
     store: SessionStore = request.app.state.session_store
     store.note_content_site(session.id, prefix)
+    await store.persist(session.id)
     response = RedirectResponse(target, status_code=303, headers={"Cache-Control": "no-store"})
     set_content_session_cookie(response, session, request.app.state.settings.session_secret, path=prefix)
     return response
@@ -282,7 +283,7 @@ async def _start_login(request: Request, return_to: str | None, profile: _LoginP
 
     target = valid_return_to(return_to, profile.default_return_to)
     if profile.kind is SessionKind.CONTENT:
-        shortcut = _cookie_for_next_site(request, target)
+        shortcut = await _cookie_for_next_site(request, target)
         if shortcut is not None:
             return shortcut
     try:
@@ -375,7 +376,8 @@ async def _handle_callback(request: Request, profile: _LoginProfile) -> Redirect
         name=claims["name"] if isinstance(claims.get("name"), str) else None,
         acr=claims["acr"],
         kind=profile.kind,
-        id_token=tokens["id_token"],
+        # Only the RP-initiated logout reads it back.
+        id_token=tokens["id_token"] if settings.oidc_rp_logout else None,
         # For the periodic re-validation (auth/revalidation.py) and the
         # back-channel logout (platform/backchannel.py); neither ever leaves
         # the server.
@@ -420,6 +422,7 @@ async def _handle_callback(request: Request, profile: _LoginProfile) -> Redirect
     else:
         set_session_cookies(response, session, settings.session_secret)
     response.delete_cookie(profile.login_cookie, path="/", secure=True, httponly=True, samesite="lax")
+    await store.persist(session.id, *(old_session.id for old_session in old_sessions))
     return response
 
 
@@ -466,6 +469,7 @@ async def logout(request: Request) -> Response:
     session = session_from_request(request)
     if session is not None:
         store.delete_session(session.id)
+        await store.persist(session.id)
         await _audit_auth(
             request, vocabulary.LOGOUT, Actor(ActorKind.MEMBER, session.sub), vocabulary.ALLOWED, kind=session.kind
         )
@@ -495,8 +499,11 @@ async def _content_logout(request: Request) -> Response:
     settings = request.app.state.settings
     store: SessionStore = request.app.state.session_store
     sessions = content_anchor_sessions_from_request(request)
+    # All of them before the first wait on the database.
     for session in sessions:
         store.delete_session(session.id)
+    await store.persist(*(session.id for session in sessions))
+    for session in sessions:
         await _audit_auth(
             request, vocabulary.LOGOUT, Actor(ActorKind.MEMBER, session.sub), vocabulary.ALLOWED, kind=session.kind
         )

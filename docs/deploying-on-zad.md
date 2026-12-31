@@ -183,7 +183,7 @@ anybody an administrator.
 |---|---|---|
 | `TOON_DB_URL` | alias on the DB service | `postgresql+asyncpg://...`; the app, alembic and the purge job all three use this one account |
 | `TOON_CONTENT_ROOT` | env-vars | equal to the `mount-path` of the volume: `/content` |
-| `TOON_SESSION_SECRET` | user-env-var | at least 32 bytes |
+| `TOON_SESSION_SECRET` | user-env-var | at least 32 bytes. Replacing it signs everyone out (`docs/security.md`, "Signing everyone out") |
 | `TOON_AUDIT_PEPPER` | user-env-var | at least 32 bytes (`openssl rand -hex 32`), different from `TOON_SESSION_SECRET` and from every previous pepper. See below for rotating |
 | `TOON_AUDIT_PEPPER_PREVIOUS` | user-env-var | optional, only after a rotation: the peppers `TOON_AUDIT_PEPPER` replaced, comma-separated, newest first. Each at least 32 bytes and different from `TOON_AUDIT_PEPPER`, `TOON_SESSION_SECRET`, the IP keys and the other entries. See below |
 | `TOON_AUDIT_IP_KEY` | user-env-var | base64 of 32 random bytes (`openssl rand -base64 32`), different from `TOON_SESSION_SECRET`, the peppers and every key in `TOON_AUDIT_IP_KEY_PREVIOUS`. See below for rotating |
@@ -248,9 +248,9 @@ feedback widget API and the route that hides the button refused more than
 `expired`, `session`, `consent`, `gate`, `feedback_off`, `site`). Many
 `unopened` or `site` point at somebody trying tokens, unless
 `TOON_SESSION_SECRET` was just rotated: then every page still open from
-before sends a token that no longer opens. A burst of `session` usually
-follows a restart, which ends the sessions in memory, and `expired` comes
-from pages left open past twelve hours (design.md §16.5). The line holds no
+before sends a token that no longer opens. `session` comes from pages left
+open after their visitor signed out, and `expired` from pages left open past
+twelve hours (design.md §16.5). The line holds no
 address, account, site or token.
 In the pod's memory, feedback uploads in flight take at most 32 times
 `TOON_FEEDBACK_SCREENSHOT_MAX_BYTES` plus 64 KiB, plus about an eighth, plus
@@ -972,10 +972,12 @@ stop matching and the encrypted IP addresses can no longer be read.
 
 Two properties to know when planning a move or a failure:
 
-- **State lives in process memory.** Sessions and the replay cache of the
-  back-channel logout sit in the process, so Toon runs
-  as one replica, and a restart logs everyone out (`docs/security.md`,
-  "Sessions do not survive a restart").
+- **State lives in process memory.** Process memory decides who is signed in,
+  and the replay cache of the back-channel logout sits there too, so Toon runs
+  as one replica. Sessions are also in the database, sealed, and survive a
+  restart as long as `TOON_SESSION_SECRET` stays the same and
+  `TOON_IDP_RECHECK_SECONDS` is not `0`. After a move with a
+  new secret everyone signs in again.
 - **The probe is a TCP probe.** It only sees that the port answers, not that
   the app is healthy, so a degraded app stays in rotation. That is an
   availability risk we accept for now. `/-/healthz` shows the state, but

@@ -52,6 +52,7 @@ from toon.audit.log import AuditLog
 from toon.audit.retention_job import audit_retention_job
 from toon.auth.oidc import OidcClient
 from toon.auth.revalidation import revalidate_sessions
+from toon.auth.session_archive import SessionArchive, session_archive_job
 from toon.auth.sessions import (
     SessionStore,
     content_session_from_request,
@@ -194,7 +195,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.engine = engine
         app.state.settings = settings
         app.state.session_factory = session_factory
-        app.state.session_store = SessionStore()
+        app.state.session_store = SessionStore(
+            archive=SessionArchive(session_factory, settings.session_secret),
+            rechecks=settings.idp_recheck_seconds > 0,
+        )
         app.state.content_store = content_store
         app.state.audit_log = AuditLog(
             session_factory,
@@ -227,6 +231,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.ci_providers = ProviderClient(ci_http)
         try:
             async with (
+                session_archive_job(app.state.session_store) as session_archive_task,
                 cleanup_job(
                     session_factory,
                     content_store,
@@ -243,6 +248,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ):
                 app.state.notification_task = notification_task
                 app.state.cleanup_task = cleanup_task
+                app.state.session_archive_task = session_archive_task
                 app.state.storage_task = storage_task
                 app.state.audit_retention_task = audit_retention_task
                 yield

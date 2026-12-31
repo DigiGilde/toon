@@ -129,8 +129,12 @@ async def backchannel_logout(
         return _refused("logout_token has already been used")
 
     store: SessionStore = request.app.state.session_store
-    for session in store.sessions_for_logout(sid=token.sid, sub=token.sub):
+    ended = store.sessions_for_logout(sid=token.sid, sub=token.sub)
+    # All of them before the first wait on the database.
+    for session in ended:
         store.delete_session(session.id)
+    await store.persist(*(session.id for session in ended))
+    for session in ended:
         await audit_session_ended(request, session, vocabulary.IDP_BACKCHANNEL_LOGOUT)
 
     return Response(status_code=200, headers=NO_STORE)

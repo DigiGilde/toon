@@ -436,6 +436,7 @@ async def give_consent(request: Request) -> Response:
         return neutral_404_response()
     if store.consent_feedback(session.id, str(site.site_id)) is None:
         return neutral_404_response()
+    await store.persist(session.id)
     back = f"{PATH_CONTENT_LOGIN}?{urlencode({'returnTo': nonce.return_to})}"
     return RedirectResponse(back, status_code=303, headers=_NO_STORE)
 
@@ -466,6 +467,7 @@ async def stop_consent(request: Request) -> Response:
         if site_id is not None:
             for session_id in named:
                 store.withdraw_feedback(session_id, str(site_id))
+            await store.persist(*named)
     return RedirectResponse(target.path, status_code=303, headers=_NO_STORE)
 
 

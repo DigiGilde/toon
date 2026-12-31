@@ -224,11 +224,13 @@ async def _redeem(request: Request, session: Session, now: datetime) -> None:
 
     idp_fault(request.app).clear()
     store.mark_checked(session.id, refresh_token=tokens.get("refresh_token"), at=now)
+    await store.persist(session.id)
 
 
 async def _drop(request: Request, session: Session, reason: str) -> None:
     store: SessionStore = request.app.state.session_store
     store.delete_session(session.id)
+    await store.persist(session.id)
     await audit_session_ended(request, session, reason)
 
 

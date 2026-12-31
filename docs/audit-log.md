@@ -1088,5 +1088,6 @@ What is not there yet, and why:
   pseudonyms can no longer be traced to a person, and a person can no longer
   be searched for in the older rows. The rows stay in place. "Rotating the
   pepper and the IP key" says how to avoid both gaps.
-- The session store is in process memory: a restart throws all sessions
-  away, and revocation works only as long as one replica is running.
+- Process memory decides who is signed in, so ending a session works only as
+  long as one replica is running. A restart does not end sessions: to sign
+  everyone out, see `docs/security.md`, "Signing everyone out".

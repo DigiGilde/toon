@@ -153,6 +153,7 @@ async def test_all_core_tables_exist(db_connection: asyncpg.Connection) -> None:
         "feedback_notices",
         "feedback_notice_items",
         "feedback_email_days",
+        "browser_sessions",
     }
     rows = await db_connection.fetch(
         "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
@@ -3018,3 +3019,28 @@ async def test_the_notifications_migration_goes_down_and_up_again(postgres_conta
     finally:
         await admin.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
         await admin.close()
+
+
+# -- Browser sessions (0014_browser_sessions) -------------------------------
+
+
+async def test_a_session_row_needs_a_whole_hash(db_connection: asyncpg.Connection) -> None:
+    values = {"id_hash": b"h" * 31, "created_at": datetime.now(UTC), "sealed": b"x"}
+    with pytest.raises(asyncpg.CheckViolationError, match="ck_browser_sessions_id_hash_length"):
+        await _insert(db_connection, "browser_sessions", values)
+
+
+@pytest.mark.usefixtures("migrated_dsn")
+async def test_the_sessions_migration_goes_down_and_up_again(own_database: str) -> None:
+    exists = "SELECT to_regclass('browser_sessions') IS NOT NULL"
+    for step, revision, expected in (
+        ("upgrade", "0014_browser_sessions", True),
+        ("downgrade", "0013_feedback_notifications", False),
+        ("upgrade", "0014_browser_sessions", True),
+    ):
+        await asyncio.to_thread(_alembic, own_database, step, revision)
+        conn = await asyncpg.connect(own_database)
+        try:
+            assert await conn.fetchval(exists) is expected
+        finally:
+            await conn.close()
