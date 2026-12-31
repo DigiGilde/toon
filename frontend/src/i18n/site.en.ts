@@ -8,8 +8,6 @@ import type { siteNl } from './site.nl';
 export const siteEn: Record<keyof typeof siteNl, string> = {
   // -- The page itself: loading, tab bar, unknown site ----------------------
   'site.loading': 'Loading site',
-  'site.notFound.title': 'Unknown site',
-  'site.notFound.detail': 'No site "{site}" in group "{group}".',
   'site.tabs.label': 'Site sections',
   'site.tabs.overview': 'Overview',
   'site.tabs.previews': 'Previews',

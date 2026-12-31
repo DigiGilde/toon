@@ -32,9 +32,9 @@ const emit = defineEmits<{
   renamed: [Site];
 }>();
 
-// The site page fetches the group once and follows the site by its id, also
-// when this tab changes its address.
-const { detail, site: siteInfo } = useSiteGroup();
+// The site page fetches the site once and keeps it, also when this tab changes
+// its address.
+const { site: siteInfo } = useSiteGroup();
 /** The roles have arrived once; from then on the sections stay mounted. */
 const ready = ref(false);
 const notices = ref<InstanceType<typeof Notices> | null>(null);
@@ -85,21 +85,33 @@ const redirectDays = ref(0);
 const siblings = ref<Site[]>([]);
 const canRelease = ref(false);
 
-// The session is not a precondition: without it the sections only lose what
-// needs a role, and that is what an unknown role gets anyway.
+/**
+ * The session is not a precondition: without it the sections only lose what
+ * needs a role, and that is what an unknown role gets anyway. The other sites
+ * are only asked for by whoever may change the address, which takes a role in
+ * the group. Without them the form still works, and the server refuses an
+ * address that is taken.
+ */
+async function fetchRoles() {
+  const member = (await fetchCurrentMember().catch(() => null)) as Me | null;
+  const admin = isSiteAdmin(member, props.group, props.site);
+  const mayChangeAddress = admin && isGroupMember(member, props.group);
+  const sites = mayChangeAddress
+    ? await toon.group(props.group).then((group) => group.sites, () => [])
+    : [];
+  return { member, admin, mayChangeAddress, sites };
+}
+
 const { loading, reload } = useLoader(
-  () => fetchCurrentMember().catch(() => null),
-  (loggedIn) => {
-    const member = loggedIn as Me | null;
+  fetchRoles,
+  ({ member, admin, mayChangeAddress, sites }) => {
     const found = siteInfo.value;
-    const admin = isSiteAdmin(member, props.group, props.site);
-    const inGroup = isGroupMember(member, props.group);
     canAdmin.value = admin;
-    canChangeAddress.value = admin && inGroup;
-    siteOnlyAdmin.value = admin && !inGroup;
+    canChangeAddress.value = mayChangeAddress;
+    siteOnlyAdmin.value = admin && !mayChangeAddress;
     canRelease.value = isGroupAdmin(member, props.group);
     redirectDays.value = member?.slugRedirectDays ?? 0;
-    siblings.value = detail.value.sites.filter((p) => p.id !== found.id);
+    siblings.value = sites.filter((p) => p.id !== found.id);
     title.reset(found.title);
     ready.value = true;
   },

@@ -2,8 +2,8 @@ import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, ref, type Ref } from 'vue';
 
-import { groupDetailOf, makeMockBackend, MOCK_CONTENT_BASE, type MockBackend } from '../../../tests/mock-api';
-import type { GroupDetail, PreviousSlug, Site } from '@/api/types';
+import { siteDetailOf, makeMockBackend, MOCK_CONTENT_BASE, type MockBackend } from '../../../tests/mock-api';
+import type { PreviousSlug, Site, SiteDetail } from '@/api/types';
 import AddressSection from '@/components/AddressSection.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import { AUTOSAVE_PAUSE_MS } from '@/composables/autosavedText';
@@ -27,28 +27,21 @@ afterEach(() => {
 });
 
 /**
- * What the site page does around the tab: it fetches the group, follows the
- * site by its id and takes over a site the tab renamed.
+ * What the site page does around the tab: it fetches the site and takes over
+ * a site the tab renamed.
  */
 function sitePage(site: string) {
-  const fresh = (): GroupDetail =>
-    groupDetailOf(backend.data, backend.data.groups.find((g) => g.slug === 'team-aurora')!);
-  const detail = ref(fresh()) as Ref<GroupDetail>;
-  const siteId = ref(detail.value.sites.find((p) => p.slug === site)!.id);
+  const fetched = (slug: string): SiteDetail =>
+    siteDetailOf(backend.data, backend.data.sites.find((p) => p.slug === slug)!);
+  const detail = ref(fetched(site)) as Ref<SiteDetail>;
   return {
-    provide: {
-      [SITE_GROUP as symbol]: {
-        detail,
-        site: computed(() => detail.value.sites.find((p) => p.id === siteId.value)!),
-      },
-    },
+    provide: { [SITE_GROUP as symbol]: { detail, site: computed(() => detail.value.site) } },
     onRenamed(updated: Site): void {
-      detail.value.sites = detail.value.sites.map((p) => (p.id === updated.id ? updated : p));
+      detail.value.site = updated;
     },
     /** A navigation to another site of the group, as the page loads it. */
     select(slug: string): void {
-      detail.value = fresh();
-      siteId.value = detail.value.sites.find((p) => p.slug === slug)!.id;
+      detail.value = fetched(slug);
     },
   };
 }
@@ -1112,6 +1105,46 @@ describe('site TabSettings: address', () => {
       const wrapper = await loadedWrapper();
 
       expect(section(wrapper).props('siblings')!.map((p: Site) => p.id)).toEqual(['tweede-id']);
+    });
+
+    it.each([
+      ['lid-3', 'an editor in the group'],
+      ['lid-6', 'an admin of this site without a role in the group'],
+    ])('does not ask for them for %s (%s), who cannot change the address', async (memberId) => {
+      backend.data.siteRoles.push({
+        groupSlug: 'team-aurora',
+        siteSlug: 'website',
+        identifier: 'sanne@voorbeeld.nl',
+        role: 'admin',
+      });
+      backend.data.loggedInMemberId = memberId;
+      const asked = vi.fn(backend.fetch);
+      vi.stubGlobal('fetch', asked);
+
+      const wrapper = await loadedWrapper();
+
+      expect(section(wrapper).props('siblings')).toEqual([]);
+      expect(section(wrapper).props('canChange')).toBe(false);
+      expect(asked.mock.calls.map(([url]) => String(url))).not.toContain('/-/api/v1/groups/team-aurora');
+    });
+
+    it('keeps the form when the other sites cannot be fetched, and the server refuses a taken address', async () => {
+      vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+        String(input) === '/-/api/v1/groups/team-aurora'
+          ? serverErrorFetch()(input, init)
+          : backend.fetch(input, init),
+      );
+      const wrapper = await loadedWrapper();
+      expect(section(wrapper).props('siblings')).toEqual([]);
+
+      await openForm(wrapper);
+      fireDetailEvent(wrapper.find('[data-testid="site-address"]').element, 'input', { value: 'gids' });
+      await wrapper.find('[data-testid="site-address-form"]').trigger('submit');
+      await address(wrapper).find('[data-testid="confirm-continue"]').trigger('click');
+      await untilIdle();
+
+      expect(backend.data.sites[0]!.slug).toBe('website');
+      expect(backend.data.sites[1]!.previousSlugs.map((p) => p.slug)).toEqual(['gids']);
     });
 
     it('lets an admin of the group take it', async () => {

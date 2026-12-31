@@ -225,3 +225,32 @@ describe('TabMembers (who may change it)', () => {
     expect(siteRows(wrapper)).toHaveLength(2);
   });
 });
+
+describe('TabMembers (the way to the group)', () => {
+  function groupLink(wrapper: Wrapper): boolean {
+    return wrapper.find('[data-testid="members-to-group"]').exists();
+  }
+
+  it('links a member of the group to its members', async () => {
+    backend.data.loggedInMemberId = 'lid-4';
+    const wrapper = makeWrapper();
+    await untilIdle();
+
+    expect(groupLink(wrapper)).toBe(true);
+  });
+
+  it('does not link someone with a role on this site alone to a page that refuses them', async () => {
+    backend.data.siteRoles.push({
+      groupSlug: 'team-aurora',
+      siteSlug: 'website',
+      identifier: 'sanne@voorbeeld.nl',
+      role: 'admin',
+    });
+    backend.data.loggedInMemberId = 'lid-6';
+    const wrapper = makeWrapper();
+    await untilIdle();
+
+    expect(groupLink(wrapper)).toBe(false);
+    expect(inheritedNames(wrapper)).toEqual(['Bea Heerder', 'Ada Vermeer']);
+  });
+});

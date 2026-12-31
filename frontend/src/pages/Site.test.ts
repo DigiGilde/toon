@@ -4,6 +4,7 @@ import { defineComponent, h } from 'vue';
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router';
 
 import { makeMockBackend, MOCK_CONTENT_BASE, type MockBackend } from '../../tests/mock-api';
+import type { Role } from '@/api/types';
 import TabDeploy from '@/components/site/TabDeploy.vue';
 import FeedbackItemPage from '@/components/site/FeedbackItemPage.vue';
 import TabFeedback from '@/components/site/TabFeedback.vue';
@@ -222,13 +223,72 @@ describe('Site: structure', () => {
   });
 });
 
-describe('Site: the group is fetched once', () => {
-  it('asks for the group once for a whole visit across the tabs', async () => {
+describe('Site: who it opens for', () => {
+  /** Sanne (lid-6) has no role in the group; with `role` she has one on this site alone. */
+  function signInAsSanne(role?: Role): void {
+    backend.data.loggedInMemberId = 'lid-6';
+    if (!role) return;
+    backend.data.siteRoles.push({
+      groupSlug: 'team-aurora',
+      siteSlug: 'website',
+      identifier: 'sanne@voorbeeld.nl',
+      role,
+    });
+  }
+
+  it.each(['reader', 'editor', 'admin'] as const)(
+    'opens for someone who is only %s of this site, without asking for the group',
+    async (role) => {
+      signInAsSanne(role);
+      const asked = vi.fn(backend.fetch);
+      vi.stubGlobal('fetch', asked);
+
+      const { wrapper, router } = await makeWrapper('/team-aurora/website');
+      for (const path of ['previews', 'feedback', 'versions', 'access', 'deploy', 'settings']) {
+        await router.push(`/team-aurora/website/${path}`);
+        await untilIdle();
+        expect(wrapper.find('h1').text(), path).toBe('Team Aurora website');
+      }
+
+      expect(asked.mock.calls.filter(([url]) => String(url).includes('/groups/'))).toEqual([]);
+    },
+  );
+
+  it('names the group in the path without a link for someone with a role on this site alone', async () => {
+    signInAsSanne('admin');
+    await makeWrapper('/team-aurora/website');
+
+    expect(breadcrumbsFor('/team-aurora/website')).toEqual([
+      { text: 'Overzicht', href: '/' },
+      { text: 'Team Aurora', href: undefined },
+      { text: 'Team Aurora website' },
+    ]);
+  });
+
+  it('is not found for someone without any role, and names nothing but the address', async () => {
+    signInAsSanne();
+    const { wrapper } = await makeWrapper('/team-aurora/website');
+
+    expect(wrapper.html()).toContain('Onbekende site');
+    expect(wrapper.find('[data-testid="site-tabs"]').exists()).toBe(false);
+    expect(wrapper.html()).not.toContain('Team Aurora website');
+  });
+
+  it('opens for a platform admin without a role, who can read the group too', async () => {
+    backend.data.groupMembers = [];
+    await makeWrapper('/team-aurora/website');
+
+    expect(breadcrumbsFor('/team-aurora/website')[1]).toEqual({ text: 'Team Aurora', href: '/team-aurora' });
+  });
+});
+
+describe('Site: the site is fetched once', () => {
+  it('asks for the site once for a whole visit across the tabs', async () => {
     const realFetch = backend.fetch;
-    const groupRequests: string[] = [];
+    const siteRequests: string[] = [];
     vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input.toString();
-      if (url === '/-/api/v1/groups/team-aurora') groupRequests.push(url);
+      if (url === '/-/api/v1/sites/team-aurora/website') siteRequests.push(url);
       return realFetch(input, init);
     });
     const { router } = await makeWrapper('/team-aurora/website');
@@ -238,7 +298,7 @@ describe('Site: the group is fetched once', () => {
       await untilIdle();
     }
 
-    expect(groupRequests).toHaveLength(1);
+    expect(siteRequests).toHaveLength(1);
   });
 });
 

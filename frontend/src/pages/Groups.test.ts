@@ -9,6 +9,7 @@ import * as toonApi from '../api/toon';
 import type { Group, Overview as OverviewData, Site } from '../api/types';
 import NewGroupSheet from '../components/NewGroupSheet.vue';
 import { _resetBreadcrumbs, breadcrumbsFor } from '../composables/breadcrumbs';
+import { _resetCurrentMemberCache } from '../composables/currentMember';
 import Groups from './Groups.vue';
 
 /**
@@ -29,6 +30,7 @@ import Groups from './Groups.vue';
 vi.mock('../api/toon', () => ({
   overview: vi.fn(),
   createGroup: vi.fn(),
+  me: vi.fn(),
 }));
 
 function site(slug: string, live: boolean): Site {
@@ -107,6 +109,8 @@ function cellTexts(wrapper: ReturnType<typeof mount>, selector: string): string[
 describe('Groups', () => {
   beforeEach(() => {
     _resetBreadcrumbs();
+    _resetCurrentMemberCache();
+    vi.mocked(toonApi.me).mockRejectedValue(new Error('netwerk weg'));
   });
 
   afterEach(() => {
@@ -152,6 +156,36 @@ describe('Groups', () => {
       'Niets online',
     ]);
     expect(toonApi.overview).toHaveBeenCalledTimes(1);
+
+    wrapper.unmount();
+  });
+
+  it('leaves out a group the member only has a role on a site in', async () => {
+    vi.mocked(toonApi.overview).mockResolvedValue(structuredClone(filledData));
+    vi.mocked(toonApi.me).mockResolvedValue({
+      id: 'lid-1',
+      ssoSubject: 'sub-1',
+      email: 'lid@example.org',
+      name: 'Lid',
+      platformRole: 'member',
+      status: 'active',
+      createdAt: '2026-01-01T00:00:00Z',
+      lastLoginAt: null,
+      lastActiveAt: null,
+      contentBaseUrl: 'https://sites.toon.test',
+      groupRoles: [{ groupSlug: 'leeg', role: 'reader' }],
+      siteRoles: [
+        { groupSlug: 'team-aurora', siteSlug: 'website', role: 'admin', effectiveRole: 'admin' },
+      ],
+      ciForgejoHosts: [],
+      ciAudience: 'https://toon.test',
+      language: null,
+      slugRedirectDays: 30,
+    });
+
+    const wrapper = await mountComponent();
+
+    expect(cellTexts(wrapper, 'nldd-title-cell')).toEqual(['Lege groep']);
 
     wrapper.unmount();
   });

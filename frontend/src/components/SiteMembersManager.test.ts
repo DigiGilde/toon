@@ -68,6 +68,7 @@ function suggestionOf(overrides: Partial<MemberSuggestion> = {}): MemberSuggesti
 function mountComponent(props: {
   members?: SiteMember[];
   canManage?: boolean;
+  groupOpens?: boolean;
   add?: (identifier: string, role: Role) => Promise<SiteMember>;
   remove?: (memberId: string) => Promise<void>;
   setRole?: (identifier: string, role: Role) => Promise<SiteMember>;
@@ -79,6 +80,7 @@ function mountComponent(props: {
       canManage: props.canManage ?? true,
       group: 'team-aurora',
       groupName: 'Team Aurora',
+      groupOpens: props.groupOpens ?? true,
       add: props.add ?? vi.fn(),
       remove: props.remove ?? vi.fn(),
       setRole: props.setRole ?? vi.fn(),
@@ -249,6 +251,15 @@ describe('SiteMembersManager (two blocks)', () => {
     const link = wrapper.find('[data-testid="members-to-group"]');
     expect(link.attributes('href')).toBe('/team-aurora/-/members');
     expect(link.text()).toBe('leden van de groep Team Aurora');
+  });
+
+  it('names the group without a link for someone its page does not open for', () => {
+    const wrapper = mountComponent({ members: [viaGroup, siteOnly], groupOpens: false });
+
+    expect(wrapper.find('[data-testid="members-to-group"]').exists()).toBe(false);
+    expect(details(wrapper).text()).toContain(
+      'Deze rollen gelden in de hele groep en wijzig je daar, niet hier: leden van de groep Team Aurora.',
+    );
   });
 });
 

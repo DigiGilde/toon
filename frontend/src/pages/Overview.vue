@@ -25,7 +25,7 @@ import PublishSheet from '../components/PublishSheet.vue';
 import { fetchCurrentMember } from '../composables/currentMember';
 import { usePageDrop } from '../composables/fileDrop';
 import { goToDone } from '../composables/publishedMark';
-import { mayCreateSiteIn } from '../composables/roles';
+import { mayCreateSiteIn, mayOpenGroup } from '../composables/roles';
 import { t } from '@/i18n';
 import PageHeader from '@/components/PageHeader.vue';
 
@@ -220,7 +220,7 @@ const {
         layout="stack"
         gap="8"
       >
-        <GroupHeading :group="overviewGroup.group" />
+        <GroupHeading :group="overviewGroup.group" :opens="mayOpenGroup(me, overviewGroup.group.slug)" />
 
         <nldd-table
           background="tinted"

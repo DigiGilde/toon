@@ -12,11 +12,15 @@
  */
 import { ref } from 'vue';
 
+import type { Me } from '@/api/types';
+import { currentMemberState } from '@/composables/currentMember';
+import { mayOpenGroup } from '@/composables/roles';
+import { groupPath } from '@/composables/slug';
 import { t } from '@/i18n';
 
 export interface Crumb {
   text: string;
-  /** Leave empty for the current page: that crumb is not a link. */
+  /** Leave empty for the current page, and for a page this member cannot open: that crumb is not a link. */
   href?: string;
 }
 
@@ -31,6 +35,13 @@ export function crumbOverview(): Crumb {
 /** Breadcrumb trail of the groups page; the individual group pages hang below it. */
 export function crumbsGroups(): Crumb[] {
   return [crumbOverview(), { text: t('nav.groups') }];
+}
+
+/** The group above a site page, a link only for whoever its page opens for. */
+export function crumbGroup(slug: string, name: string): Crumb {
+  // currentMember stores the /me response typed as Member; the roles ride along.
+  const me = currentMemberState().member.value as Me | null;
+  return { text: name, href: mayOpenGroup(me, slug) ? groupPath(slug) : undefined };
 }
 
 const path = ref('');

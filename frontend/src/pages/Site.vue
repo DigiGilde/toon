@@ -3,15 +3,14 @@ import { computed, provide, ref, watch, watchEffect, type ComputedRef, type Ref 
 import { useRoute, useRouter } from 'vue-router';
 
 import * as toon from '@/api/toon';
-import type { GroupDetail, Me, Site } from '@/api/types';
+import type { Me, Site, SiteDetail } from '@/api/types';
 import { fetchCurrentMember } from '@/composables/currentMember';
-import { setBreadcrumbs } from '@/composables/breadcrumbs';
+import { crumbGroup, crumbOverview, setBreadcrumbs } from '@/composables/breadcrumbs';
 import { stayOnNextMove } from '@/composables/routeAnnouncer';
 import { useTabBarMenuInApp } from '@/composables/tabBarMenu';
 import { useLoader } from '@/composables/loader';
-import { groupPath } from '@/composables/slug';
 import { useSteadyPanel } from '@/composables/steadyPanel';
-import { SITE_GROUP, siteNotFound } from '@/composables/siteGroup';
+import { SITE_GROUP } from '@/composables/siteGroup';
 import { setDocumentTitle } from '@/title';
 import { t } from '@/i18n';
 import ErrorBanner from '@/components/ErrorBanner.vue';
@@ -24,43 +23,34 @@ const onTabBarClick = useTabBarMenuInApp();
 const groupSlug = computed(() => String(route.params.group ?? ''));
 const siteSlug = computed(() => String(route.params.site ?? ''));
 
-const detail = ref<GroupDetail | null>(null);
+const detail = ref<SiteDetail | null>(null);
 /** Content origin from `/me`; the tabs build every shared link on it. */
 const contentBase = ref('');
-/**
- * Which site the page shows. Its address can change under the page, and the
- * page goes on showing the site while the route follows.
- */
-const siteId = ref<string | null>(null);
 
-const site = computed<Site | null>(
-  () => detail.value?.sites.find((p) => p.id === siteId.value) ?? null,
-);
+const site = computed<Site | null>(() => detail.value?.site ?? null);
 
 provide(SITE_GROUP, {
   // Tabs render only once the site is there, so for them neither is null.
-  detail: detail as Ref<GroupDetail>,
+  detail: detail as Ref<SiteDetail>,
   site: site as ComputedRef<Site>,
 });
 
-/** Fetches group and session; throws when the site cannot be shown. */
-async function fetchData(): Promise<{ fetched: GroupDetail; siteId: string; contentBase: string }> {
+/**
+ * Fetches site and session; throws when the site cannot be shown. The site and
+ * not its group: a role on the site alone does not open the group.
+ */
+async function fetchData(): Promise<{ fetched: SiteDetail; contentBase: string }> {
   const [fetched, loggedIn] = await Promise.all([
-    toon.group(groupSlug.value),
+    toon.site(groupSlug.value, siteSlug.value),
     fetchCurrentMember(),
   ]);
-  const found = fetched.sites.find((p) => p.slug === siteSlug.value);
-  if (!found) {
-    throw siteNotFound(groupSlug.value, siteSlug.value);
-  }
   // currentMember stores the /me response typed as Member; contentBaseUrl rides along.
-  return { fetched, siteId: found.id, contentBase: (loggedIn as Me | null)?.contentBaseUrl ?? '' };
+  return { fetched, contentBase: (loggedIn as Me | null)?.contentBaseUrl ?? '' };
 }
 
 const { loading, error, reload } = useLoader(
   fetchData,
   (data) => {
-    siteId.value = data.siteId;
     detail.value = data.fetched;
     contentBase.value = data.contentBase;
   },
@@ -111,7 +101,7 @@ async function onRenamed(updated: Site): Promise<void> {
     // The address has changed all the same, and the tab goes on with the roles
     // it was opened with.
   }
-  current.sites = current.sites.map((p) => (p.id === updated.id ? updated : p));
+  current.site = updated;
   movedTo = `${updated.groupSlug}/${updated.slug}`;
   stayOnNextMove();
   await router.replace({ params: { site: updated.slug } });
@@ -122,8 +112,8 @@ async function onRenamed(updated: Site): Promise<void> {
 
 watchEffect(() => {
   setBreadcrumbs(route.path, [
-    { text: t('nav.overview'), href: '/' },
-    { text: detail.value?.group.name ?? groupSlug.value, href: groupPath(groupSlug.value) },
+    crumbOverview(),
+    crumbGroup(groupSlug.value, detail.value?.group.name ?? groupSlug.value),
     { text: site.value?.title || siteSlug.value },
   ]);
 });

@@ -35,6 +35,7 @@ import type {
   Preview,
   Role,
   Site,
+  SiteDetail,
   SiteMember,
   SiteRepository,
   SiteRepositoryInput,
@@ -131,6 +132,11 @@ export function setGroupDefaultAccess(slug: string, access: Access): Promise<Gro
 
 export function createSite(groupSlug: string, title: string, slug: string): Promise<Site> {
   return sendJson<Site>('POST', `${groupPath(groupSlug)}/sites`, { title, slug });
+}
+
+/** Open to whoever has a role on the site; `group()` needs one in the group. */
+export function site(groupSlug: string, siteSlug: string): Promise<SiteDetail> {
+  return request<SiteDetail>(sitePath(groupSlug, siteSlug));
 }
 
 export function deleteSite(groupSlug: string, siteSlug: string): Promise<void> {

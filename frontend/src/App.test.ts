@@ -678,6 +678,16 @@ describe('App', () => {
     expect(property<boolean>(items[1].element, 'current')).toBe(true);
   });
 
+  it('marks only the last crumb as the current page, not a group without a link', async () => {
+    const app = await mountApp();
+
+    setBreadcrumbs('/', [{ text: 'Overzicht', href: '/' }, { text: 'Team Aurora' }, { text: 'Website' }]);
+    await flushPromises();
+
+    const items = app.findAll('nldd-breadcrumbs-item');
+    expect(items.map((item) => property<boolean>(item.element, 'current'))).toEqual([false, false, true]);
+  });
+
   it('does not show the breadcrumbs of another route', async () => {
     setBreadcrumbs('/-/platform', [{ text: 'Toon', href: '/' }, { text: 'Leden' }]);
     const app = await mountApp();

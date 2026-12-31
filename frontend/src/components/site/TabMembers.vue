@@ -13,7 +13,7 @@ import * as toon from '@/api/toon';
 import type { Me, MemberSuggestion, Role, SiteMember } from '@/api/types';
 import { fetchCurrentMember } from '@/composables/currentMember';
 import { useLoader } from '@/composables/loader';
-import { isSiteAdmin } from '@/composables/roles';
+import { isSiteAdmin, mayOpenGroup } from '@/composables/roles';
 import { useSiteGroup } from '@/composables/siteGroup';
 import { t } from '@/i18n';
 import ErrorBanner from '@/components/ErrorBanner.vue';
@@ -27,6 +27,7 @@ const props = defineProps<{ group: string; site: string }>();
 
 const members = ref<SiteMember[]>([]);
 const canManage = ref(false);
+const groupOpens = ref(false);
 const siteGroup = useSiteGroup();
 const groupName = computed(() => siteGroup.detail.value.group.name);
 
@@ -42,6 +43,7 @@ const { loading, error } = useLoader(
     const me = loggedIn as Me | null;
     members.value = rows;
     canManage.value = me === null || isSiteAdmin(me, props.group, props.site);
+    groupOpens.value = mayOpenGroup(me, props.group);
   },
   () => [props.group, props.site],
 );
@@ -101,6 +103,7 @@ function onRemoved(identifier: string): void {
           :can-manage="canManage"
           :group="group"
           :group-name="groupName"
+          :group-opens="groupOpens"
           :add="add"
           :remove="remove"
           :set-role="setRole"

@@ -9,8 +9,6 @@
 export const siteNl = {
   // -- The page itself: loading, tab bar, unknown site ----------------------
   'site.loading': 'Site laden',
-  'site.notFound.title': 'Onbekende site',
-  'site.notFound.detail': 'Geen site "{site}" in groep "{group}".',
   'site.tabs.label': 'Siteonderdelen',
   'site.tabs.overview': 'Overzicht',
   'site.tabs.previews': 'Previews',

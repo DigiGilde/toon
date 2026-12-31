@@ -19,11 +19,9 @@ import { ApiError } from '@/api/client';
 import type { Me, Site } from '@/api/types';
 import ErrorBanner from '@/components/ErrorBanner.vue';
 import { fetchCurrentMember } from '@/composables/currentMember';
-import { setBreadcrumbs } from '@/composables/breadcrumbs';
+import { crumbGroup, crumbOverview, setBreadcrumbs } from '@/composables/breadcrumbs';
 import { useLoader } from '@/composables/loader';
 import { takePublishedMark } from '@/composables/publishedMark';
-import { groupPath } from '@/composables/slug';
-import { siteNotFound } from '@/composables/siteGroup';
 import ShieldingNotice from '@/components/site/ShieldingNotice.vue';
 import SecretLink from '@/components/site/SecretLink.vue';
 import { accessSummary, formatTimestamp, siteUrl } from '@/format';
@@ -72,22 +70,21 @@ async function fetchDone() {
   keyRequested = false;
   site.value = null;
   const fromPublish = takePublishedMark(router);
-  const [detail, loggedIn] = await Promise.all([toon.group(groupSlug.value), fetchCurrentMember()]);
-  const found = detail.sites.find((p) => p.slug === siteSlug.value);
-  if (!found) {
-    throw siteNotFound(groupSlug.value, siteSlug.value);
-  }
-  return { detail, loggedIn, found, fromPublish };
+  const [detail, loggedIn] = await Promise.all([
+    toon.site(groupSlug.value, siteSlug.value),
+    fetchCurrentMember(),
+  ]);
+  return { detail, loggedIn, fromPublish };
 }
 
 const { loading, error } = useLoader(
   fetchDone,
-  ({ detail, loggedIn, found, fromPublish }) => {
+  ({ detail, loggedIn, fromPublish }) => {
     // currentMember stores the /me response typed as Member; contentBaseUrl rides along.
     contentBase.value = (loggedIn as Me | null)?.contentBaseUrl ?? '';
     groupName.value = detail.group.name;
-    site.value = found;
-    if (found.access.keys && fromPublish) {
+    site.value = detail.site;
+    if (detail.site.access.keys && fromPublish) {
       // Not awaited: the address on this screen does not depend on it, and
       // it should not hold up the loading indicator.
       void ensureKeyLink();
@@ -126,8 +123,8 @@ async function ensureKeyLink(): Promise<void> {
 
 watchEffect(() => {
   setBreadcrumbs(route.path, [
-    { text: t('nav.overview'), href: '/' },
-    { text: groupName.value || groupSlug.value, href: groupPath(groupSlug.value) },
+    crumbOverview(),
+    crumbGroup(groupSlug.value, groupName.value || groupSlug.value),
     { text: site.value?.title ?? siteSlug.value },
   ]);
 });
