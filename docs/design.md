@@ -95,7 +95,9 @@ role in, like anyone else's.
 
 Two reading concessions follow from that, not a bypass: a platform administrator
 sees that a site exists (they can read every group, its sites included), so they get a 403
-rather than the 404 a stranger gets.
+rather than the 404 a stranger gets, and they can read the site itself, which
+the detail of its group holds as well. Its versions, previews, feedback and
+members stay closed to them.
 
 Code: `api/authorization.py`, `api/admin/lookup.py` (`_group_with_role` with
 `platform_admin=True`, `_site_with_role`). Guarded by: `test_admin_api.py`.
@@ -136,6 +138,7 @@ platform administrator may do without a group role (§3.4).
 | Change the group default access | group `admin` |
 | Delete a group, with every site in it | group `admin` |
 | Create a site | group `editor`; the creator becomes site `admin` |
+| Read a site, with the name and addresses of its group | effective site `reader`, or platform administrator |
 | Read versions, previews, site members | effective site `reader` |
 | Deploy live or preview, tear a preview down, set a version live | effective site `editor` |
 | Read and remove invitees, read and revoke secret links | effective site `editor` |

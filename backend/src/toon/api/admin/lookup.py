@@ -65,7 +65,13 @@ async def _group_with_role(
 
 
 async def _site_with_role(
-    db: AsyncSession, member: Member, group_slug: str, site_slug: str, minimum: Role
+    db: AsyncSession,
+    member: Member,
+    group_slug: str,
+    site_slug: str,
+    minimum: Role,
+    *,
+    platform_admin: bool = False,
 ) -> tuple[Group, Site]:
     """Looks up group and site and demands an effective site role of at least
     `minimum`: the widest of group role and site role.
@@ -81,12 +87,19 @@ async def _site_with_role(
     second from the detail of any group, so hiding it from them protects
     nothing and only sends them looking for a mistake
     they did not make.
+
+    `platform_admin` lets a platform admin through without a role; it is set
+    only on reading the site itself, which the detail of its group shows them
+    too, never on its content or its settings.
     """
     group = await _group_or_404(db, group_slug)
     site = await _site_or_404(db, group, site_slug)
     role = await roles.effective_site_role(db, site, member.id)
-    if role is None and member.platform_role != PlatformRole.ADMIN:
-        raise ApiError(404, "UNKNOWN_SITE")
+    if role is None:
+        if member.platform_role != PlatformRole.ADMIN:
+            raise ApiError(404, "UNKNOWN_SITE")
+        if platform_admin:
+            return group, site
     require_at_least(role, minimum)
     return group, site
 

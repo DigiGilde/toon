@@ -2311,6 +2311,99 @@ class TestSiteMembers:
         assert [group["group"]["slug"] for group in overview["groups"]] == ["team"]
         assert [site["slug"] for site in overview["groups"][0]["sites"]] == ["site"]
 
+    @pytest.mark.parametrize("role", [Role.READER, Role.EDITOR, Role.ADMIN])
+    async def test_a_site_role_alone_reads_that_site_and_nothing_else_of_the_group(
+        self, client, app, data, factory, role
+    ):
+        """What the site page opens with. The answer names the group, for the
+        breadcrumb, and holds none of its other sites, members or settings."""
+        await self._second_site(factory, data)
+        await _join_site(factory, data.site, data.member_b, role)
+        login(client, app, sub="lid-b", email="b@example.nl")
+
+        response = await client.get(f"{BASE}/sites/team/site")
+
+        assert response.status_code == 200
+        answer = response.json()
+        assert answer["group"] == {"slug": "team", "name": "Team", "previousSlugs": []}
+        assert set(answer) == {"group", "site"}
+        assert (answer["site"]["groupSlug"], answer["site"]["slug"]) == ("team", "site")
+        assert "tweede" not in response.text
+        assert "a@example.nl" not in response.text
+
+        other = await client.get(f"{BASE}/sites/team/tweede")
+        assert other.status_code == 404
+        assert other.json()["code"] == "UNKNOWN_SITE"
+        for path in ("groups/team", "groups/team/members"):
+            refused = await client.get(f"{BASE}/{path}")
+            assert refused.status_code == 403, path
+            assert refused.json()["code"] == "INSUFFICIENT_ROLE", path
+
+    async def test_a_group_reader_reads_every_site_in_the_group(self, client, app, data, factory):
+        await self._second_site(factory, data)
+        await _join_group(factory, data.group, data.member_b, Role.READER)
+        login(client, app, sub="lid-b", email="b@example.nl")
+
+        for slug in ("site", "tweede"):
+            response = await client.get(f"{BASE}/sites/team/{slug}")
+            assert response.status_code == 200, slug
+            assert response.json()["site"]["slug"] == slug
+
+    async def test_a_site_reads_as_missing_without_any_role(self, client, app, data):
+        login(client, app, sub="lid-b", email="b@example.nl")
+
+        existing = await client.get(f"{BASE}/sites/team/site")
+        missing = await client.get(f"{BASE}/sites/team/bestaat-niet")
+
+        assert existing.status_code == missing.status_code == 404
+        assert existing.content == missing.content
+
+    async def test_a_site_role_does_not_open_a_site_of_another_group(self, client, app, data, factory):
+        """The same slug in another group is another site."""
+        async with factory() as db:
+            other = Group(slug="ander", name="Ander", default_access_base=AccessBase.SITE_TEAM)
+            db.add(other)
+            await db.flush()
+            db.add(Site(group_id=other.id, slug="site", title="Van een ander", access_base=AccessBase.SITE_TEAM))
+            await db.commit()
+        await _join_site(factory, data.site, data.member_b, Role.ADMIN)
+        login(client, app, sub="lid-b", email="b@example.nl")
+
+        assert (await client.get(f"{BASE}/sites/team/site")).status_code == 200
+        assert (await client.get(f"{BASE}/sites/ander/site")).status_code == 404
+
+    async def test_a_platform_admin_reads_a_site_without_a_role_and_none_of_its_content(self, client, app, data):
+        """They can read it in the detail of its group already (spec §3.4)."""
+        login(client, app, sub="admin-sub", email="admin@example.nl")
+
+        assert (await client.get(f"{BASE}/sites/team/site")).status_code == 200
+        assert (await client.get(f"{BASE}/sites/team/site/versions")).status_code == 403
+
+    async def test_a_site_names_the_old_addresses_of_its_group(self, client, app, data, factory):
+        headers = login(client, app, sub="lid-a", email="a@example.nl")
+        renamed = await client.put(f"{BASE}/groups/team/slug", json={"slug": "ploeg"}, headers=headers)
+        assert renamed.status_code == 200
+
+        group = (await client.get(f"{BASE}/sites/ploeg/site")).json()["group"]
+
+        assert [old["slug"] for old in group["previousSlugs"]] == ["team"]
+
+    async def test_a_site_is_not_read_without_a_session(self, client, data):
+        assert (await client.get(f"{BASE}/sites/team/site")).status_code == 401
+
+    async def _second_site(self, factory, data) -> None:
+        async with factory() as db:
+            db.add(
+                Site(
+                    group_id=data.group.id,
+                    slug="tweede",
+                    title="Tweede",
+                    access_base=AccessBase.SITE_TEAM,
+                    created_by=data.member_a.id,
+                )
+            )
+            await db.commit()
+
     async def test_me_reports_group_and_site_roles(self, client, app, data, factory):
         await _join_group(factory, data.group, data.member_b, Role.READER)
         await _join_site(factory, data.site, data.member_b, Role.ADMIN)

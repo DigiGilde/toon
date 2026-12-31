@@ -1032,6 +1032,21 @@ NL: Final[dict[str, str]] = {
     "Unprocessable input. The slug is invalid (`SLUG_INVALID`), or the title is empty (`FIELD_EMPTY`).": (
         "Onverwerkbare invoer. De slug is ongeldig (`SLUG_INVALID`), of de titel is leeg (`FIELD_EMPTY`)."
     ),
+    "Get a site": "Site ophalen",
+    (
+        "The site with the summary the SPA shows of it, plus the name and the old slugs of its group. The other "
+        "sites, the members and the settings of the group are not in here: a site role grants nothing at group level, "
+        "and `GET /groups/{groupSlug}` has them for whoever has a group role.\n"
+        "\n"
+        "**Who can call this:** effective site role `reader` or higher, or a platform administrator."
+    ): (
+        "De site met de samenvatting die de SPA ervan toont, plus de naam en de oude slugs van de groep. De andere "
+        "sites, de leden en de instellingen van de groep staan er niet in: een siterol geeft niets op groepsniveau, "
+        "en `GET /groups/{groupSlug}` heeft ze voor wie een groepsrol heeft.\n"
+        "\n"
+        "**Mag:** effectieve siterol `reader` of ruimer, of een platformbeheerder."
+    ),
+    "The site, with the name and addresses of its group.": "De site, met de naam en adressen van de groep.",
     "Delete a site": "Site verwijderen",
     (
         "Deletes the site with everything attached to it: versions, previews, invitees, secret links, the linked "
@@ -4279,6 +4294,26 @@ NL: Final[dict[str, str]] = {
         "al voorschrijft."
     ),
     "A new site within a group.": "Een nieuwe site binnen een groep.",
+    "The group this site is in, without its other sites, members or settings.": (
+        "De groep waar deze site in zit, zonder de andere sites, leden of instellingen."
+    ),
+    "The site itself.": "De site zelf.",
+    "Everything the site page of the SPA needs around its tabs.": (
+        "Alles wat de sitepagina van de SPA rond de tabbladen nodig heeft."
+    ),
+    "Slug of the group; the first path segment of the site URL.": (
+        "Slug van de groep; het eerste padsegment van de site-URL."
+    ),
+    (
+        "Old slugs of the group whose addresses, those of this site among them, still redirect to the current ones, "
+        "newest first; empty when there are none."
+    ): (
+        "Oude slugs van de groep waarvan de adressen, ook die van deze site, nog doorverwijzen naar de huidige, de "
+        "nieuwste eerst; leeg als die er niet zijn."
+    ),
+    "The group of a site, as far as a role on the site alone shows it.": (
+        "De groep van een site, voor zover een rol op alleen de site die laat zien."
+    ),
     (
         "`true`: from now on only a CI ID token whose audience names the id of this site may publish. `false` is "
         "refused once that holds: a link that requires the site id keeps requiring it."

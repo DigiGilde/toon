@@ -47,7 +47,7 @@ from toon.api.admin.lookup import (
     _reread_locked,
     _site_with_role,
 )
-from toon.api.admin.schemas import AccessBody, AccessChoice, SiteOut
+from toon.api.admin.schemas import AccessBody, AccessChoice, PreviousSlugOut, SiteOut
 from toon.api.admin.serialization import _one_site_json, _site_json, _sites_json
 from toon.api.docs import TAG_SITES
 from toon.api.errors import ApiError
@@ -55,7 +55,7 @@ from toon.api.schema import ApiModel, SessionBody
 from toon.constants import MAX_PREVIOUS_SLUGS, SLUG_REDIRECT_DAYS, Role
 from toon.models.identity import PlatformRole, SiteMember
 from toon.models.publication import Site
-from toon.models.slugs import SiteSlug
+from toon.models.slugs import GroupSlug, SiteSlug
 
 _ERROR_SANDBOX_REQUIRED = {
     409: "In a preview, only a platform administrator can turn off shielding from other sites (`SANDBOX_REQUIRED`)."
@@ -87,6 +87,26 @@ class SiteCreate(ApiModel):
             "secret links on top of what the group already prescribes."
         ),
     )
+
+
+class SiteGroupOut(ApiModel):
+    """The group of a site, as far as a role on the site alone shows it."""
+
+    slug: str = Field(description="Slug of the group; the first path segment of the site URL.", examples=["aurora"])
+    name: str = Field(description="Display name of the group.", examples=["Team Aurora"])
+    previous_slugs: list[PreviousSlugOut] = Field(
+        description=(
+            "Old slugs of the group whose addresses, those of this site among them, still redirect to the current "
+            "ones, newest first; empty when there are none."
+        )
+    )
+
+
+class SiteDetail(ApiModel):
+    """Everything the site page of the SPA needs around its tabs."""
+
+    group: SiteGroupOut = Field(description="The group this site is in, without its other sites, members or settings.")
+    site: SiteOut = Field(description="The site itself.")
 
 
 class SiteTitleBody(SessionBody):
@@ -252,6 +272,27 @@ def add_routes(router: APIRouter) -> None:
             {"group": group_slug, "site": slug, **_access_refs(base, keys, invitees), **creator.audit_refs()},
         )
         return _site_json(site, group.slug, None, 0, 0, [])
+
+    @router.get(
+        "/sites/{group_slug}/{site_slug}",
+        tags=[TAG_SITES],
+        summary="Get a site",
+        response_description="The site, with the name and addresses of its group.",
+        description=(
+            "The site with the summary the SPA shows of it, plus the name and the old slugs of its group. The other "
+            "sites, the members and the settings of the group are not in here: a site role grants nothing at "
+            "group level, and `GET /groups/{groupSlug}` has them for whoever has a group role.\n\n"
+            "**Who can call this:** effective site role `reader` or higher, or a platform administrator."
+        ),
+        responses=_errors(_ERROR_SITE),
+    )
+    async def site_detail(group_slug: str, site_slug: str, member: ActiveMember, db: Db) -> SiteDetail:
+        group, site = await _site_with_role(db, member, group_slug, site_slug, Role.READER, platform_admin=True)
+        previous = await _previous_slugs(db, GroupSlug.group_id, [group.id])
+        return SiteDetail(
+            group=SiteGroupOut(slug=group.slug, name=group.name, previous_slugs=previous.get(group.id, [])),
+            site=await _one_site_json(db, group, site),
+        )
 
     @router.delete(
         "/sites/{group_slug}/{site_slug}",
