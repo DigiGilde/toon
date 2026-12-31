@@ -1,1 +1,0 @@
-- The Members tab of a group or site only shows the form and the menus to people who may use them. Everyone else sees who can add someone.

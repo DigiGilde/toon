@@ -14,6 +14,25 @@ write a fragment and the rest of the model are in
 
 Merged but not released yet: the fragments in [changelog.d/](changelog.d/README.md).
 
+## [2026.12.31]
+
+### Added
+
+- With `comment-on-pr: "true"`, the `actions/feedback` action also keeps a comment on each open pull request with feedback on its preview: how much is open, in numbers only. While feedback is open, the pull request has the label `toon-feedback`.
+
+### Changed
+
+- The admin interface follows version 0.36 of the design system. The chosen status above the list on a site's "Feedback" tab has a border and a light tint instead of a solid fill.
+- The Members tab of a group or site only shows the form and the menus to people who may use them. Everyone else sees who can add someone.
+
+### Fixed
+
+- "Name or email address" on the Members tab of a group or site says that you are no longer signed in, with a "Sign in again" button, or that the search did not work. It used to say "Nobody found".
+
+### Security
+
+- The `actions/publish` and `actions/feedback` actions install a fixed version of uv, which only changes when you move to another commit of the action.
+
 ## [2026.12.29]
 
 ### Added
@@ -551,7 +570,8 @@ The first tagged version: what ran in production on 30 September 2026.
 - Deployment on ZAD as one component, from an image that is scanned by
   Trivy and carries SBOM and provenance attestations.
 
-[Unreleased]: https://github.com/DigiGilde/toon/compare/v2026.12.29...HEAD
+[Unreleased]: https://github.com/DigiGilde/toon/compare/v2026.12.31...HEAD
+[2026.12.31]: https://github.com/DigiGilde/toon/compare/v2026.12.29...v2026.12.31
 [2026.12.29]: https://github.com/DigiGilde/toon/compare/v2026.12.22...v2026.12.29
 [2026.12.22]: https://github.com/DigiGilde/toon/compare/v2026.11.20...v2026.12.22
 [2026.11.20]: https://github.com/DigiGilde/toon/compare/v2026.11.15...v2026.11.20
