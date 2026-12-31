@@ -798,7 +798,7 @@ def test_the_action_pins_what_it_uses_and_leaves_the_variables_of_the_job_alone(
 def test_the_action_runs_only_what_the_lock_file_names_next_to_the_tokens():
     steps = yaml.safe_load(ACTION.read_text(encoding="utf-8"))["runs"]["steps"]
     [install] = [step for step in steps if "uses" in step]
-    assert install["with"] == {"enable-cache": "false"}
+    assert install["with"] == {"version": "latest-known", "require-checksums": "true", "enable-cache": "false"}
     assert "uv run --locked --no-dev " in steps[-1]["run"]
 
 

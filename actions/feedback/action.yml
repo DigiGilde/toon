@@ -86,10 +86,13 @@ runs:
         exit 2
 
     # A cache or a dev package would run next to the tokens of this job, so
-    # neither is there (--no-dev below).
+    # neither is there (--no-dev below). latest-known is the newest uv in the
+    # checksum table of this commit of setup-uv.
     - name: Install uv
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
+        version: latest-known
+        require-checksums: 'true'
         enable-cache: 'false'
 
     - name: Update the feedback issue

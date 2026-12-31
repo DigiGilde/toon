@@ -1741,7 +1741,7 @@ def test_the_build_of_the_cli_fetches_one_pinned_package():
 def test_action_yml_runs_only_what_the_lock_file_names_next_to_the_token():
     content = ACTION_YML_PATH.read_text()
     [install] = [step for step in yaml.safe_load(content)["runs"]["steps"] if "uses" in step]
-    assert install["with"] == {"enable-cache": "false"}
+    assert install["with"] == {"version": "latest-known", "require-checksums": "true", "enable-cache": "false"}
     commands = re.findall(r"^\s*uv run .*", content, re.MULTILINE)
     assert len(commands) == 3
     assert all("uv run --locked --no-dev " in command for command in commands)

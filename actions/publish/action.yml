@@ -128,13 +128,16 @@ runs:
         echo "skipped=true" >> "$GITHUB_OUTPUT"
 
     # setup-uv puts uv on PATH for every step that follows. Next to the ID
-    # token runs only what cli/uv.lock and the build pin in
-    # cli/pyproject.toml name: no restored cache, and --no-dev on every
-    # uv run.
+    # token runs only what the commit of setup-uv, cli/uv.lock and the build
+    # pin in cli/pyproject.toml name: latest-known is the newest uv in the
+    # checksum table of that commit, no cache is restored, and every uv run
+    # has --no-dev.
     - name: Install uv
       if: ${{ steps.bot-check.outputs.skipped != 'true' }}
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
+        version: latest-known
+        require-checksums: 'true'
         enable-cache: 'false'
 
     - name: Check OIDC access

@@ -605,6 +605,13 @@ class TestTheScans:
         for step in steps:
             assert step["with"]["python-version"] == "${{ inputs.python-version }}", step["name"]
 
+    def test_the_commit_of_setup_uv_decides_the_version_of_uv(self) -> None:
+        """Without a version setup-uv installs the newest uv there is. With
+        these two it stays with the versions it holds a checksum for."""
+        for step in _action("setup-uv")["runs"]["steps"]:
+            assert step["with"]["version"] == "latest-known", step["name"]
+            assert step["with"]["require-checksums"] == "true", step["name"]
+
     def test_every_push_trigger_names_the_default_branch(self) -> None:
         """A push trigger on a branch that does not exist is a workflow that
         never fires, and nothing reports that: the run list simply stays
@@ -3332,6 +3339,24 @@ class TestDependabot:
         assert all(len(name) >= 3 for name in groups)
         used = {u["multi-ecosystem-group"] for u in dependabot["updates"] if "multi-ecosystem-group" in u}
         assert used == set(groups)
+
+    def test_every_action_that_installs_uv_is_followed(self) -> None:
+        """The version of uv moves with the commit of setup-uv, so a
+        directory Dependabot skips keeps an old uv."""
+        root = WORKFLOWS.parents[1]
+        dependabot = yaml.safe_load((WORKFLOWS.parent / "dependabot.yml").read_text(encoding="utf-8"))
+        [actions] = [u for u in dependabot["updates"] if u["package-ecosystem"] == "github-actions"]
+        # `/` is where Dependabot reads .github/workflows, no action of its own.
+        directories = [directory.strip("/") for directory in actions["directories"] if directory != "/"]
+        followed = {path for directory in directories for path in root.glob(directory)}
+        installing = {
+            path.parent
+            for path in (*ACTIONS.glob("*/action.yml"), *(root / "actions").glob("*/action.yml"))
+            if "astral-sh/setup-uv@" in path.read_text(encoding="utf-8")
+        }
+        assert {path.name for path in installing} == {"setup-uv", "publish", "feedback"}
+        assert installing <= followed
+        assert actions["multi-ecosystem-group"] == "tooling"
 
     def test_only_the_actions_live_under_dot_github(self) -> None:
         """GitHub answers 400 to a Dependabot pull request that changes a

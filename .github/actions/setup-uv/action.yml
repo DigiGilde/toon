@@ -1,5 +1,6 @@
-# setup-uv with the pin in one place. Without a glob the action keeps its
-# own default cache key; with one, the cache follows those lockfiles.
+# setup-uv with the pin in one place: latest-known is the newest uv in the
+# checksum table of that commit. Without a glob the action keeps its own
+# default cache key. With one, the cache follows those lockfiles.
 name: Set up uv
 description: Install uv, optionally caching on the given lockfiles.
 
@@ -18,12 +19,16 @@ runs:
       if: ${{ inputs.cache-dependency-glob == '' }}
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
+        version: latest-known
+        require-checksums: 'true'
         python-version: ${{ inputs.python-version }}
 
     - name: Install uv with a cache
       if: ${{ inputs.cache-dependency-glob != '' }}
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
+        version: latest-known
+        require-checksums: 'true'
         python-version: ${{ inputs.python-version }}
         enable-cache: true
         cache-dependency-glob: ${{ inputs.cache-dependency-glob }}
