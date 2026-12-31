@@ -22,6 +22,7 @@ import { computed, ref } from 'vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import MemberAddForm from '@/components/MemberAddForm.vue';
 import RowActions, { type RowAction } from '@/components/RowActions.vue';
+import SectionHeading from '@/components/SectionHeading.vue';
 import type { MemberSuggestion, Role, SiteMember } from '@/api/types';
 import { useMemberAddForm } from '@/composables/memberAddForm';
 import { groupPath } from '@/composables/slug';
@@ -32,6 +33,8 @@ import { useConfirm } from '@/composables/confirm';
 
 const props = defineProps<{
   members: SiteMember[];
+  /** Whether the viewer may change the list; without it the list only reads. */
+  canManage: boolean;
   /** Slug of the group, for the link to its own Leden tab. */
   group: string;
   /** Display name of the group, as the summary of the collapsed block names it. */
@@ -53,13 +56,13 @@ const COLUMNS = 'minmax(12rem, 1fr) 9rem 3rem';
 /** Below 640 px the role drops out; name and menu remain. */
 const COLUMNS_SM = 'minmax(0, 1fr) 3rem';
 /**
- * The inherited block has no menu, and its role stays visible at every width:
- * the role is the only reason to open this block, so hiding it on a phone
- * would empty it of meaning.
+ * A list without a menu keeps its role visible at every width: the inherited
+ * block, and both blocks for whoever may not change them. There the role is
+ * the only reason to look, so hiding it on a phone would empty it of meaning.
  */
-const COLUMNS_INHERITED = 'minmax(12rem, 1fr) 9rem';
+const COLUMNS_READ_ONLY = 'minmax(12rem, 1fr) 9rem';
 /** 12rem plus 9rem does not fit on 320 px, and the table would scroll sideways. */
-const COLUMNS_INHERITED_SM = 'minmax(0, 1fr) 9rem';
+const COLUMNS_READ_ONLY_SM = 'minmax(0, 1fr) 9rem';
 
 interface Row {
   /** Empty on a provisional row: the member id only exists once the add lands. */
@@ -368,8 +371,8 @@ async function onRemove(row: Row): Promise<void> {
           <nldd-table
             :accessible-label="t('admin.siteMembers.inherited.table')"
             data-testid="members-via-group-list"
-            :columns="COLUMNS_INHERITED"
-            :sm-columns="COLUMNS_INHERITED_SM"
+            :columns="COLUMNS_READ_ONLY"
+            :sm-columns="COLUMNS_READ_ONLY_SM"
           >
             <nldd-table-row slot="header">
               <nldd-text-cell
@@ -394,8 +397,8 @@ async function onRemove(row: Row): Promise<void> {
       <nldd-table
         :accessible-label="t('admin.siteMembers.table')"
         data-testid="members-list"
-        :columns="COLUMNS"
-        :sm-columns="COLUMNS_SM"
+        :columns="canManage ? COLUMNS : COLUMNS_READ_ONLY"
+        :sm-columns="canManage ? COLUMNS_SM : COLUMNS_READ_ONLY_SM"
       >
         <nldd-table-row slot="header">
           <nldd-text-cell
@@ -403,12 +406,12 @@ async function onRemove(row: Row): Promise<void> {
           ></nldd-text-cell>
           <nldd-text-cell
             :text="`**${t('admin.column.role')}**`"
-            hide-below="md"
+            :hide-below="canManage ? 'md' : undefined"
           ></nldd-text-cell>
           <!-- Named but not shown, as on the group's Leden tab: a word above
                one icon button says nothing, and a columnheader without a name
                is an axe violation. -->
-          <nldd-text-cell horizontal-alignment="right">
+          <nldd-text-cell v-if="canManage" horizontal-alignment="right">
             <p><nldd-visually-hidden>{{ t('admin.column.actions') }}</nldd-visually-hidden></p>
           </nldd-text-cell>
         </nldd-table-row>
@@ -416,7 +419,7 @@ async function onRemove(row: Row): Promise<void> {
           slot="empty"
           icon="person-2"
           :text="t('admin.siteMembers.empty')"
-          :supporting-text="t('admin.siteMembers.empty.detail')"
+          :supporting-text="canManage ? t('admin.siteMembers.empty.detail') : undefined"
         ></nldd-inline-dialog>
         <nldd-table-row v-for="row in own" :key="row.identifier">
           <nldd-text-cell :text="row.name" :supporting-text="row.email"></nldd-text-cell>
@@ -425,15 +428,16 @@ async function onRemove(row: Row): Promise<void> {
             :supporting-text="
               row.effectiveRole === row.siteRole ? undefined : t('admin.siteMembers.viaGroup')
             "
-            hide-below="md"
+            :hide-below="canManage ? 'md' : undefined"
           ></nldd-text-cell>
-          <nldd-cell horizontal-alignment="right">
+          <nldd-cell v-if="canManage" horizontal-alignment="right">
             <RowActions :label="row.name" :actions="actionsFor(row)" />
           </nldd-cell>
         </nldd-table-row>
       </nldd-table>
 
       <MemberAddForm
+        v-if="canManage"
         :form="form"
         :labels="addLabels"
         :role-hint="siteRoleHint(newRole)"
@@ -460,6 +464,14 @@ async function onRemove(row: Row): Promise<void> {
           }}</span>
         </template>
       </MemberAddForm>
+      <!-- Where the form would be, as on the group's Leden tab. -->
+      <SectionHeading
+        v-else
+        :level="3"
+        :text="addLabels.legend"
+        :intro="t('admin.siteMembers.readOnly')"
+        data-testid="members-read-only"
+      />
     </nldd-container>
   </nldd-container>
 

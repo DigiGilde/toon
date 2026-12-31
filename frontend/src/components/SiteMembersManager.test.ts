@@ -67,6 +67,7 @@ function suggestionOf(overrides: Partial<MemberSuggestion> = {}): MemberSuggesti
 
 function mountComponent(props: {
   members?: SiteMember[];
+  canManage?: boolean;
   add?: (identifier: string, role: Role) => Promise<SiteMember>;
   remove?: (memberId: string) => Promise<void>;
   setRole?: (identifier: string, role: Role) => Promise<SiteMember>;
@@ -75,6 +76,7 @@ function mountComponent(props: {
   return mount(SiteMembersManager, {
     props: {
       members: props.members ?? [],
+      canManage: props.canManage ?? true,
       group: 'team-aurora',
       groupName: 'Team Aurora',
       add: props.add ?? vi.fn(),
@@ -1029,5 +1031,51 @@ describe('SiteMembersManager (suggestions)', () => {
     expect(wrapper.find('nldd-notification').attributes('text')).toBe(
       'Ada Vermeer een rol op deze site geven is niet gelukt',
     );
+  });
+});
+
+describe('SiteMembersManager (without the right to change it)', () => {
+  it('says who can give someone a role, where the form would only be refused', () => {
+    const wrapper = mountComponent({ members: [siteOnly], canManage: false });
+
+    // Under the heading of the form, in its place.
+    const notice = wrapper.find('[data-testid="members-read-only"]');
+    expect(notice.find('h3').text()).toBe('Iemand een rol op deze site geven');
+    expect(notice.find('p').text()).toBe(
+      'Alleen een beheerder van deze site of van de groep kan iemand hier een rol geven, die rol wijzigen of weghalen. Hierboven zie je wie beheerder is.',
+    );
+    expect(wrapper.find('[data-testid="site-role-form"]').exists()).toBe(false);
+  });
+
+  it('keeps both lists with their roles, and drops the menu with its column', () => {
+    const wrapper = mountComponent({ members: [viaGroup, siteOnly], canManage: false });
+    const list = wrapper.find('[data-testid="members-list"]');
+
+    expect(wrapper.find('[data-testid="members-via-group-list"]').html()).toContain('Ada Vermeer');
+    expect(
+      list
+        .findAll('nldd-table-row:not([slot="header"]) nldd-text-cell')
+        .map((cell) => cell.attributes('text')),
+    ).toEqual(['Bo Buiten', 'Lezer']);
+    expect(list.findAll('nldd-table-row[slot="header"] nldd-text-cell')).toHaveLength(2);
+    expect(wrapper.find('[data-testid="site-role-remove-buiten@voorbeeld.nl"]').exists()).toBe(
+      false,
+    );
+    expect(wrapper.find('[hide-below]').exists()).toBe(false);
+  });
+
+  it('points an empty list at the form only for whoever has the form', () => {
+    const hint = (canManage: boolean) =>
+      mountComponent({ canManage }).find('nldd-inline-dialog').attributes('supporting-text');
+
+    expect(hint(true)).toBe('Geef hieronder iemand een rol die alleen hier geldt.');
+    expect(hint(false)).toBeUndefined();
+  });
+
+  it('says nothing about who can to someone who can', () => {
+    const wrapper = mountComponent({ members: [siteOnly] });
+
+    expect(wrapper.find('[data-testid="members-read-only"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="site-role-form"]').exists()).toBe(true);
   });
 });

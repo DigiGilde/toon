@@ -606,6 +606,30 @@ describe('Group: breadcrumbs', () => {
 });
 
 describe('Group: group members', () => {
+  it('only shows the list to an editor of the group', async () => {
+    backend.data.loggedInMemberId = 'lid-3';
+    const { wrapper } = await makeWrapper('/team-aurora/-/members');
+
+    expect(wrapper.find('[data-testid="members-read-only"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="member-form"]').exists()).toBe(false);
+  });
+
+  it('keeps the form while the role is unknown, since the server still decides', async () => {
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).endsWith('/me') ? serverErrorFetch()(input, init) : backend.fetch(input, init),
+    );
+    const { wrapper } = await makeWrapper('/team-aurora/-/members');
+
+    expect(wrapper.find('[data-testid="member-form"]').exists()).toBe(true);
+  });
+
+  it('lets a platform admin without a role in the group add members', async () => {
+    backend.data.groupMembers = backend.data.groupMembers.filter((l) => l.memberId !== 'lid-1');
+    const { wrapper } = await makeWrapper('/team-aurora/-/members');
+
+    expect(wrapper.find('[data-testid="member-form"]').exists()).toBe(true);
+  });
+
   it('adds a member in the list itself, without a side panel', async () => {
     const { wrapper } = await makeWrapper('/team-aurora/-/members');
 
