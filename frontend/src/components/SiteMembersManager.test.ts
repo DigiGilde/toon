@@ -958,7 +958,7 @@ describe('SiteMembersManager (suggestions)', () => {
     expect(add).not.toHaveBeenCalled();
   });
 
-  it('ends a failed search in an empty list, not in a message of its own', async () => {
+  it('says that the search failed instead of that nobody was found', async () => {
     const search = vi
       .fn()
       .mockRejectedValue(new ApiError({ type: 'about:blank', title: 'Serverfout', status: 500 }));
@@ -969,9 +969,11 @@ describe('SiteMembersManager (suggestions)', () => {
 
     expect(suggestionItems(wrapper)).toHaveLength(0);
     expect(wrapper.find('[data-testid="site-role-suggestions"]').attributes('empty-text')).toBe(
-      'Niemand gevonden',
+      'Zoeken is niet gelukt',
     );
-    expect(wrapper.find('nldd-notification').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="site-role-form"] nldd-banner').attributes('text')).toBe(
+      'Serverfout',
+    );
   });
 
   it('shows someone without a name in their profile by their address', async () => {

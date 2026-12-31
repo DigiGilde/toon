@@ -1058,7 +1058,7 @@ describe('GroupMembersManager (suggestions)', () => {
     expect(add).not.toHaveBeenCalled();
   });
 
-  it('ends a failed search in an empty list, not in a message of its own', async () => {
+  it('says that the search failed instead of that nobody was found', async () => {
     const search = vi
       .fn()
       .mockRejectedValue(new ApiError({ type: 'about:blank', title: 'Serverfout', status: 500 }));
@@ -1069,9 +1069,35 @@ describe('GroupMembersManager (suggestions)', () => {
 
     expect(suggestionItems(wrapper)).toHaveLength(0);
     expect(wrapper.find('[data-testid="member-suggestions"]').attributes('empty-text')).toBe(
-      'Niemand gevonden',
+      'Zoeken is niet gelukt',
     );
-    expect(wrapper.find('nldd-notification').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="member-form"] nldd-banner').attributes('text')).toBe(
+      'Serverfout',
+    );
+  });
+
+  it('offers the login when the search is refused without a session', async () => {
+    const search = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new ApiError({ type: 'about:blank', title: 'Niet geauthenticeerd', status: 401 }),
+      )
+      .mockResolvedValueOnce([suggestionOf()]);
+    const wrapper = mountComponent({ search });
+
+    await typeIn(wrapper, 'ada');
+    await afterDebounce();
+
+    expect(wrapper.find('[data-testid="member-suggestions"]').attributes('empty-text')).toBe(
+      'Je bent niet meer ingelogd',
+    );
+    expect(wrapper.find('[data-testid="sign-in-again"]').attributes('href')).toContain('/-/login');
+
+    await typeIn(wrapper, 'ada v');
+    await afterDebounce();
+
+    expect(suggestionItems(wrapper)).toHaveLength(1);
+    expect(wrapper.find('nldd-banner').exists()).toBe(false);
   });
 
   it('shows someone without a name in their profile by their address', async () => {

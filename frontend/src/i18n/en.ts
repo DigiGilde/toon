@@ -21,6 +21,7 @@ import type { Catalogue } from './nl';
 const shared = {
   'error.generic.title': 'Something went wrong',
   'error.generic.detail': 'Try again, or reload the page.',
+  'error.search.title': 'The search did not work',
   'error.expired.title': 'You are no longer signed in',
   'error.expired.detail':
     'Your session expired or was ended. Sign in again to continue where you were.',
