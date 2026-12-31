@@ -75,10 +75,6 @@ const AXE_OPTIONS: axe.RunOptions = {
   },
 };
 
-const OUT_OF_SCOPE: axe.ContextObject['exclude'] = [
-  { fromShadowDom: ['nldd-combo-box nldd-menu', '.menu__list'] },
-];
-
 let backend: MockBackend;
 
 beforeEach(() => {
@@ -135,7 +131,7 @@ const SITE_ROUTES = [
 const PROFILE_ROUTES = [{ path: '/-/profile', component: Profile as Component }];
 
 async function expectNoViolations(element: Element): Promise<void> {
-  const result = await axe.run({ include: [element], exclude: OUT_OF_SCOPE }, AXE_OPTIONS);
+  const result = await axe.run(element, AXE_OPTIONS);
   expect(result.violations, JSON.stringify(result.violations, null, 2)).toEqual([]);
 }
 
