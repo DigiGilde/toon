@@ -4,7 +4,7 @@ import { effectScope, ref } from 'vue';
 import { openSuggestionMenu, useStartingList } from './suggestionField';
 
 /** jsdom has no Popover API, so the type says what the element really has. */
-type Menu = HTMLElement & { showPopover?: () => void };
+type Menu = HTMLElement & { popover?: string | null; showPopover?: () => void };
 
 let field: HTMLElement | null = null;
 let stop: (() => void) | null = null;
@@ -19,6 +19,7 @@ function comboBox(withMenu = true): { box: HTMLElement; opened: () => number } {
   const menu = document.createElement('nldd-menu') as Menu;
   const open = vi.fn();
   if (withMenu) {
+    menu.popover = 'auto';
     menu.showPopover = open;
     box.append(menu);
   }
@@ -47,6 +48,15 @@ describe('openSuggestionMenu', () => {
   it('shrugs off a field that is not there, or holds no menu that opens', () => {
     openSuggestionMenu(null);
     const { box, opened } = comboBox(false);
+
+    openSuggestionMenu(box);
+
+    expect(opened()).toBe(0);
+  });
+
+  it('leaves a menu alone that is no popover, as in the sheet on a small screen', () => {
+    const { box, opened } = comboBox();
+    (box.querySelector('nldd-menu') as Menu).popover = null;
 
     openSuggestionMenu(box);
 

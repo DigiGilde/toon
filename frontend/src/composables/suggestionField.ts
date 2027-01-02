@@ -22,9 +22,10 @@ export const NOTE_SEPARATOR = ', ';
 /** Open the menu slotted into `comboBox`, as far as there is one that opens. */
 export function openSuggestionMenu(comboBox: HTMLElement | null): void {
   const menu = comboBox?.querySelector('nldd-menu');
-  // Popover support is the component's own precondition for opening at all;
-  // where it is missing, nldd-combo-box warns and stays closed either way.
-  if (!(menu instanceof HTMLElement) || typeof menu.showPopover !== 'function') return;
+  // On a small screen nldd-combo-box puts its menu in a sheet, where it is no
+  // popover and `showPopover` throws. A browser without the Popover API has no
+  // `popover` either, and there the component stays closed by itself.
+  if (!(menu instanceof HTMLElement) || !menu.popover) return;
   menu.showPopover();
 }
 
