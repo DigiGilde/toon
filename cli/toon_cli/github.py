@@ -90,12 +90,10 @@ def make_client(token: str, transport: httpx.BaseTransport | None = None) -> htt
     )
 
 
-def _tasks(site: str, preview_ref: str | None) -> tuple[str, str]:
+def _task(site: str, preview_ref: str | None) -> str:
     # The task tells this site's previews apart within one environment, so
-    # one pull request never touches another's deployment. The second is the
-    # task from before the rename, or a deployment made then stays active.
-    target = f"{site}/{preview_ref}" if preview_ref else site
-    return f"deploy:toon/{target}", f"deploy:plak/{target}"
+    # one pull request never touches another's deployment.
+    return f"deploy:toon/{site}/{preview_ref}" if preview_ref else f"deploy:toon/{site}"
 
 
 def _markers(site: str, preview_ref: str | None) -> tuple[str, str]:
@@ -124,28 +122,25 @@ def _run_url() -> str:
     return f"{env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}/actions/runs/{env['GITHUB_RUN_ID']}"
 
 
-def _deactivate(github: GitHub, environment: str, tasks: tuple[str, str], keep: int | None) -> None:
-    """Marks this preview's earlier deployments inactive, under either task,
-    skipping keep and those already inactive."""
-    for task in tasks:
-        for deployment in github.pages("/deployments", {"environment": environment, "task": task}):
-            if deployment["id"] == keep:
-                continue
-            statuses = github.request(
-                "GET", f"/deployments/{deployment['id']}/statuses", params={"per_page": 1}
-            ).json()
-            if statuses and statuses[0]["state"] == "inactive":
-                continue
-            github.request("POST", f"/deployments/{deployment['id']}/statuses", json={"state": "inactive"})
+def _deactivate(github: GitHub, environment: str, task: str, keep: int | None) -> None:
+    """Marks this preview's earlier deployments inactive, skipping keep and
+    those already inactive."""
+    for deployment in github.pages("/deployments", {"environment": environment, "task": task}):
+        if deployment["id"] == keep:
+            continue
+        statuses = github.request("GET", f"/deployments/{deployment['id']}/statuses", params={"per_page": 1}).json()
+        if statuses and statuses[0]["state"] == "inactive":
+            continue
+        github.request("POST", f"/deployments/{deployment['id']}/statuses", json={"state": "inactive"})
 
 
 def create_deployment(
     github: GitHub, event: dict, environment: str, site: str, preview_ref: str | None, url: str
 ) -> None:
-    tasks = _tasks(site, preview_ref)
+    task = _task(site, preview_ref)
     body: dict = {
         "ref": _head_sha(event),
-        "task": tasks[0],
+        "task": task,
         "environment": environment,
         "description": f"Toon {site}",
         # Without these two GitHub merges the default branch into ref and
@@ -165,7 +160,7 @@ def create_deployment(
         status["auto_inactive"] = False
     github.request("POST", f"/deployments/{deployment['id']}/statuses", json=status)
     if preview_ref:
-        _deactivate(github, environment, tasks, keep=deployment["id"])
+        _deactivate(github, environment, task, keep=deployment["id"])
 
 
 def is_ours(github: GitHub, item: dict) -> bool:
@@ -264,7 +259,7 @@ def run(argv: list[str], transport: httpx.BaseTransport | None = None) -> int:
                 )
         else:
             if args.environment:
-                _deactivate(github, args.environment, _tasks(args.site, preview_ref), keep=None)
+                _deactivate(github, args.environment, _task(args.site, preview_ref), keep=None)
             if args.comment and number is not None:
                 upsert_comment(
                     github,

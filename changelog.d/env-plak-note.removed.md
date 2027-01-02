@@ -1,0 +1,1 @@
+- The CLI no longer points out a leftover `.env.plak` in the project directory. It already ignored the file, so you can delete it.

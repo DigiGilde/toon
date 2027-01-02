@@ -871,6 +871,18 @@ def test_every_command_refuses_an_unusable_host(no_request, token_env, capsys, a
     assert capsys.readouterr().err == f"Error: {NOT_A_VALID_HOST}\n"
 
 
+def _name_host(source: str, value: str, monkeypatch) -> list[str]:
+    """Names the host through `source`, and returns what that adds to the
+    command line."""
+    if source == "--host":
+        return ["--host", value]
+    if source == "stored":
+        cli._write_hosts(cli._read_hosts() | {"default_host": value})
+    else:
+        monkeypatch.setenv(source, value)
+    return []
+
+
 _REFUSAL_PER_HOST_SOURCE = {
     "--host": NOT_A_VALID_HOST,
     "TOON_HOST": NOT_A_VALID_TOON_HOST,
@@ -2489,13 +2501,12 @@ def test_action_reports_a_preview_to_github_as_deployment_and_comment(
         ("POST", f"{repo}/deployments"),
         ("POST", f"{repo}/deployments/7/statuses"),
         ("GET", f"{repo}/deployments"),
-        ("GET", f"{repo}/deployments"),
         ("GET", f"{repo}/issues/42/comments"),
         ("POST", f"{repo}/issues/42/comments"),
     ]
     assert all(r["headers"]["Authorization"] == "Bearer ghs-token" for r in github)
     assert json.loads(github[1]["body"])["environment_url"] == PREVIEW_URL
-    comment = json.loads(github[5]["body"])["body"]
+    comment = json.loads(github[4]["body"])["body"]
     assert PREVIEW_URL in comment
     assert "Open to anyone with an SSO Rijk account, after signing in on Toon." in comment
     assert f"url={PREVIEW_URL}" in Path(github_runner["GITHUB_OUTPUT"]).read_text()
@@ -2595,7 +2606,6 @@ def test_action_teardown_reports_the_removal_to_github(
     assert [r["method"] + " " + r["path"].split("?")[0] for r in stub_server.requests] == [
         "GET /oidc-token",
         "DELETE /-/api/v1/sites/team-aurora/website/previews/pr-42",
-        f"GET {repo}/deployments",
         f"GET {repo}/deployments",
         f"GET {repo}/issues/42/comments",
     ]
@@ -2992,6 +3002,18 @@ def test_the_host_comes_from_the_flag_then_toon_host_then_the_last_login_then_th
     assert cli._resolve_host(argparse.Namespace()) == ("https://omgeving.example", "TOON_HOST")
 
     assert cli._resolve_host(argparse.Namespace(host="https://vlag.example/")) == ("https://vlag.example", "--host")
+
+
+def test_the_built_in_default_is_the_digigilde_admin_host():
+    # The memory_keyring fixture replaces DEFAULT_HOST; the help text keeps the real one.
+    assert cli.HOST_HELP.endswith("then https://beheer.toon.rijks.app")
+
+
+def test_empty_values_name_no_host(monkeypatch):
+    monkeypatch.setenv("TOON_HOST", "")
+    _write_raw_hosts(json.dumps({"default_host": ""}))
+
+    assert cli._resolve_host(argparse.Namespace(host="")) == (TEST_DEFAULT_HOST, "login")
 
 
 @pytest.mark.parametrize(
@@ -3647,64 +3669,6 @@ def test_logout_of_a_plain_text_session_removes_the_tokens_from_the_file(stub_se
     assert code == 0
     assert stub_server.requests[0]["headers"]["Authorization"] == "Bearer access-1"
     assert "access-1" not in cli._hosts_path().read_text()
-
-
-# --- a leftover .env.plak -----------------------------------------------------------
-
-
-LEGACY_NOTE = "toon no longer reads .env.plak in this directory"
-
-
-def test_login_points_at_a_leftover_env_file(stub_server, host, isolated_cwd, capsys):
-    (isolated_cwd / ".env.plak").write_text("PLAK_ACCESS_TOKEN=oud\n")
-    _login_answers(stub_server, host)
-
-    code = cli.main(["login", "--host", host, "--no-open"])
-
-    assert code == 0
-    assert LEGACY_NOTE in capsys.readouterr().err
-
-
-def test_a_leftover_env_file_never_supplies_the_host(stub_server, isolated_cwd, capsys):
-    (isolated_cwd / ".env.plak").write_text("PLAK_HOST=https://kwaad.example\n")
-
-    assert _resolved_host() == TEST_DEFAULT_HOST
-    code = cli.main(["whoami"])
-
-    assert code == 2
-    assert LEGACY_NOTE in capsys.readouterr().err
-    assert stub_server.requests == []
-
-
-def test_a_leftover_env_file_is_named_when_there_is_no_token(
-    stub_server, host, isolated_cwd, capsys
-):
-    (isolated_cwd / ".env.plak").write_text(f"PLAK_HOST={host}\nPLAK_ACCESS_TOKEN=oud\n")
-
-    code = cli.main(["whoami", "--host", host])
-
-    assert code == 2
-    assert LEGACY_NOTE in capsys.readouterr().err
-    assert stub_server.requests == []
-
-
-def test_a_leftover_env_file_is_named_when_there_is_no_member_session(
-    stub_server, host, isolated_cwd, capsys
-):
-    (isolated_cwd / ".env.plak").write_text(f"PLAK_HOST={host}\nPLAK_ACCESS_TOKEN=oud\n")
-
-    code = cli.main(["group", "create", "team", "--name", "Team", "--host", host])
-
-    assert code == 2
-    assert LEGACY_NOTE in capsys.readouterr().err
-    assert stub_server.requests == []
-
-
-def test_without_a_leftover_env_file_there_is_no_note(stub_server, host, isolated_cwd, capsys):
-    code = cli.main(["whoami", "--host", host])
-
-    assert code == 2
-    assert LEGACY_NOTE not in capsys.readouterr().err
 
 
 # --- toon logout: refresh token in the body, clear reporting ----------------
@@ -6289,409 +6253,3 @@ def test_the_keyring_item_under_the_old_name_is_not_read(stub_server, host, memo
 
     assert "toon login" in capsys.readouterr().err
     assert stub_server.requests == []
-
-
-# --- the old hosts of the DigiGilde instance ---------------------------------------
-
-
-OLD_ADMIN_HOST = "https://beheer.plak.rijks.app"
-NEW_ADMIN_HOST = "https://beheer.toon.rijks.app"
-OLD_CONTENT_HOST = "https://plak.rijks.app"
-NEW_CONTENT_HOST = "https://toon.rijks.app"
-
-_HOST_SOURCES = ["--host", "TOON_HOST", "stored"]
-
-
-def _name_host(source: str, value: str, monkeypatch) -> list[str]:
-    """Names the host through `source`, and returns what that adds to the
-    command line."""
-    if source == "--host":
-        return ["--host", value]
-    if source == "stored":
-        cli._write_hosts(cli._read_hosts() | {"default_host": value})
-    else:
-        monkeypatch.setenv(source, value)
-    return []
-
-
-@pytest.mark.parametrize("source", _HOST_SOURCES)
-@pytest.mark.parametrize(
-    ("given", "new"),
-    [
-        (OLD_ADMIN_HOST, NEW_ADMIN_HOST),
-        (OLD_CONTENT_HOST, NEW_CONTENT_HOST),
-        (f"{OLD_ADMIN_HOST}/", NEW_ADMIN_HOST),
-        (f"{OLD_ADMIN_HOST}///", NEW_ADMIN_HOST),
-        (f"{OLD_CONTENT_HOST}/", NEW_CONTENT_HOST),
-        # DNS and RFC 3986 have no case here: this is the same host.
-        ("https://Beheer.Plak.Rijks.App", NEW_ADMIN_HOST),
-        (OLD_ADMIN_HOST.upper(), NEW_ADMIN_HOST),
-        (f"{OLD_CONTENT_HOST.upper()}/", NEW_CONTENT_HOST),
-    ],
-)
-def test_an_old_host_is_translated_with_one_warning_from_every_source(source, given, new, monkeypatch, capsys):
-    argv = _name_host(source, given, monkeypatch)
-    args = argparse.Namespace(host=argv[1]) if argv else argparse.Namespace()
-
-    assert cli._resolve_host(args) == (new, {"stored": "login"}.get(source, source))
-
-    assert capsys.readouterr().err == (
-        f"Warning: {given.rstrip('/')} has moved to {new}. Using the new host. Update --host, "
-        "host: in the workflow or TOON_HOST, or log in again if it came from your last login.\n"
-    )
-
-
-_LOOK_ALIKES = [
-    f"{OLD_ADMIN_HOST}:8443",
-    f"{OLD_ADMIN_HOST}:443",
-    f"{OLD_ADMIN_HOST}.",
-    f"{OLD_CONTENT_HOST}.",
-    f"{OLD_ADMIN_HOST}.evil.example",
-    f"{OLD_CONTENT_HOST}.evil.example",
-    f"{OLD_ADMIN_HOST}/-/api",
-    f"{OLD_ADMIN_HOST}/?x=1",
-    f"{OLD_ADMIN_HOST}?x=1",
-    f"{OLD_ADMIN_HOST}#x",
-    f"{OLD_ADMIN_HOST} ",
-    f"{OLD_ADMIN_HOST}\n",
-    "https://www.plak.rijks.app",
-    "https://xplak.rijks.app",
-    "https://beheer.plak.rijks.apps",
-    "https://beheer-plak.rijks.app",
-    "https://beheer.plak.rijks.nl",
-    "https://beheer.plak.example.nl",
-    "https://plak.example",
-    f"https://evil.example/{OLD_ADMIN_HOST}",
-    # A Kelvin sign, which str.lower() would turn into a k.
-    "https://beheer.plaK.rijks.app",
-    "https://plaK.rijks.app",
-]
-
-
-@pytest.mark.parametrize("given", _LOOK_ALIKES)
-def test_a_host_that_only_looks_like_an_old_one_stays_as_it_is(given, capsys):
-    assert cli._resolve_host(argparse.Namespace(host=given)) == (given, "--host")
-
-    assert capsys.readouterr().err == ""
-
-
-@pytest.mark.parametrize("given", [NEW_ADMIN_HOST, NEW_CONTENT_HOST])
-def test_a_new_host_stays_as_it_is_without_a_warning(given, capsys):
-    assert cli._resolve_host(argparse.Namespace(host=given)) == (given, "--host")
-
-    assert capsys.readouterr().err == ""
-
-
-def test_the_built_in_default_is_the_new_admin_host():
-    # The memory_keyring fixture replaces DEFAULT_HOST; the help text keeps the real one.
-    assert cli.HOST_HELP.endswith(f"then {NEW_ADMIN_HOST}")
-
-
-def test_empty_values_name_no_host_and_translate_nothing(monkeypatch, capsys):
-    monkeypatch.setenv("TOON_HOST", "")
-    _write_raw_hosts(json.dumps({"default_host": ""}))
-
-    assert cli._resolve_host(argparse.Namespace(host="")) == (TEST_DEFAULT_HOST, "login")
-
-    assert capsys.readouterr().err == ""
-
-
-def test_an_old_host_in_the_old_variable_is_not_read_and_not_warned_about(monkeypatch, capsys):
-    monkeypatch.setenv("PLAK_HOST", OLD_ADMIN_HOST)
-
-    assert _resolved_host() == TEST_DEFAULT_HOST
-
-    assert capsys.readouterr().err == ""
-
-
-def test_an_old_host_further_down_the_order_is_not_used_and_not_warned_about(monkeypatch, capsys):
-    _write_raw_hosts(json.dumps({"default_host": OLD_ADMIN_HOST}))
-    monkeypatch.setenv("TOON_HOST", NEW_ADMIN_HOST)
-    assert _resolved_host() == NEW_ADMIN_HOST
-
-    monkeypatch.setenv("TOON_HOST", OLD_ADMIN_HOST)
-    assert cli._resolve_host(argparse.Namespace(host="https://ander.example/")) == ("https://ander.example", "--host")
-
-    assert capsys.readouterr().err == ""
-
-
-def test_on_windows_a_stored_old_host_is_translated_too(windows, capsys):
-    _write_raw_hosts(json.dumps({"default_host": OLD_ADMIN_HOST}), 0o644)
-
-    assert _resolved_host() == NEW_ADMIN_HOST
-
-    assert f"has moved to {NEW_ADMIN_HOST}." in capsys.readouterr().err
-
-
-class _MovedInstance:
-    """The instance on its new host, on a mock transport: these tests go
-    through the real table with the real hosts, and nothing leaves this
-    machine. Every request is recorded."""
-
-    def __init__(self) -> None:
-        self.requests: list[httpx.Request] = []
-        self.answers: dict[tuple[str, str], tuple[int, dict | None]] = {
-            ("GET", "/oidc-token"): (200, {"value": "oidc-jwt-token"}),
-            ("GET", "/-/api/v1/cli/whoami"): (200, {"member": {"email": "iemand@example.nl"}}),
-            ("POST", "/-/api/v1/cli/device-authorizations"): (200, self.device_start(NEW_ADMIN_HOST)),
-            ("POST", "/-/api/v1/cli/tokens"): (
-                200,
-                {"accessToken": "access-2", "refreshToken": "refresh-2", "expiresIn": 3600},
-            ),
-            ("DELETE", "/-/api/v1/cli/session"): (204, None),
-            ("POST", "/-/api/v1/sites/team-aurora/website/deploys"): (
-                201,
-                {"versionId": "00000000-0000-0000-0000-000000000000"},
-            ),
-            ("DELETE", "/-/api/v1/sites/team-aurora/website/previews/pr-42"): (204, None),
-        }
-
-    @staticmethod
-    def device_start(host: str) -> dict:
-        return {
-            "deviceCode": "devicecode-1",
-            "userCode": "ABCD-1234",
-            "verificationUri": f"{host}/-/device",
-            "expiresIn": 60,
-            "interval": 0,
-        }
-
-    def __call__(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        status, data = self.answers[(request.method, request.url.path)]
-        return httpx.Response(status) if data is None else httpx.Response(status, json=data)
-
-    def urls(self) -> list[str]:
-        return [str(request.url) for request in self.requests]
-
-
-@pytest.fixture
-def moved_instance(monkeypatch) -> _MovedInstance:
-    instance = _MovedInstance()
-    monkeypatch.setattr(cli.transport, "_client", httpx.Client(transport=httpx.MockTransport(instance)))
-    return instance
-
-
-@pytest.mark.parametrize(
-    "command",
-    [["publish", "DIST", "--site", "team-aurora/website"], ["preview-remove", "pr-42", "--site", "team-aurora/website"]],
-    ids=["publish", "preview-remove"],
-)
-@pytest.mark.parametrize("source", _HOST_SOURCES)
-@pytest.mark.parametrize("site_id", [None, SITE_ID])
-def test_the_ci_audience_is_built_from_the_new_host(
-    moved_instance, dist_folder, isolated_cwd, monkeypatch, capsys, command, source, site_id
-):
-    """A workflow that only changed its `uses:` line: the server takes only an
-    audience that names its own host, so an audience with the old one would be
-    refused."""
-    monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_URL", "https://runner.invalid/oidc-token")
-    monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "runner-bearer")
-    argv = [str(dist_folder) if part == "DIST" else part for part in command]
-    argv += _name_host(source, OLD_ADMIN_HOST, monkeypatch)
-    if site_id is not None:
-        argv += ["--site-id", site_id]
-
-    assert cli.main(argv) == 0
-
-    [oidc, call] = moved_instance.requests
-    assert oidc.url.params["audience"] == (NEW_ADMIN_HOST if site_id is None else f"{NEW_ADMIN_HOST}/-/sites/{SITE_ID}")
-    assert call.url.host == "beheer.toon.rijks.app"
-    assert call.headers["Authorization"] == "Bearer oidc-jwt-token"
-    assert capsys.readouterr().err.count(f"has moved to {NEW_ADMIN_HOST}.") == 1
-
-
-@pytest.mark.parametrize(
-    ("inputs", "env"),
-    [
-        ({"host": OLD_ADMIN_HOST}, {}),
-        ({"host": f"{OLD_ADMIN_HOST}/"}, {}),
-        ({}, {"TOON_HOST": OLD_ADMIN_HOST}),
-    ],
-    ids=["input", "input-with-slash", "toon-host"],
-)
-def test_action_with_an_old_host_asks_the_id_token_for_the_new_one(
-    stub_server, dist_folder, isolated_cwd, action_env, inputs, env
-):
-    """The real steps and the real CLI. The runner refuses the token here, so
-    the run stops before anything goes to the real host."""
-    stub_server.responder = _sequence_responder({"/oidc-token": [_json_step(403, {})]})
-
-    run = _run_action(
-        {"site": "team-aurora/website", "dist-path": str(dist_folder), **inputs},
-        env={**action_env, **env},
-        cwd=isolated_cwd,
-    )
-
-    assert run.failed_step == "Publish"
-    [oidc] = stub_server.requests
-    assert _audience(oidc) == NEW_ADMIN_HOST
-    assert f"Warning: {OLD_ADMIN_HOST} has moved to {NEW_ADMIN_HOST}." in run.stderr
-
-
-@pytest.mark.parametrize(
-    ("command", "code"),
-    [
-        (["whoami"], 2),
-        (["publish", "DIST", "--site", "team-aurora/website"], 2),
-        (["preview-remove", "pr-42", "--site", "team-aurora/website"], 2),
-        (["group", "create", "team", "--name", "Team"], 2),
-        (["site", "create", "team/docs", "--title", "Docs"], 2),
-        (["logout"], 0),
-    ],
-    ids=["whoami", "publish", "preview-remove", "group-create", "site-create", "logout"],
-)
-@pytest.mark.parametrize("storage", ["file", "keyring"])
-@pytest.mark.parametrize("source", _HOST_SOURCES)
-def test_a_session_stored_under_an_old_host_is_not_sent_to_the_new_one(
-    moved_instance, dist_folder, isolated_cwd, memory_keyring, monkeypatch, capsys, command, code, storage, source
-):
-    """The session was issued for the old host, and the translation does not
-    change that: whatever the old host is named through, the entry under its
-    key is not looked at."""
-    tokens = {"access_token": "oude-access", "refresh_token": "oude-refresh"}
-    entry: dict[str, Any] = {"access_expires_at": 9999999999.0, "storage": storage}
-    if storage == "file":
-        entry |= tokens
-    else:
-        memory_keyring.secrets[(f"toon:{OLD_ADMIN_HOST}", "session")] = json.dumps(tokens)
-    _write_raw_hosts(json.dumps({"hosts": {OLD_ADMIN_HOST: entry}}))
-    argv = [str(dist_folder) if part == "DIST" else part for part in command]
-
-    assert cli.main([*argv, *_name_host(source, OLD_ADMIN_HOST, monkeypatch)]) == code
-
-    assert moved_instance.requests == []
-    output = capsys.readouterr()
-    assert "oude-access" not in output.out + output.err
-    if code == 2:
-        assert "toon login" in output.err
-
-
-def test_a_session_of_the_new_host_goes_to_the_new_host_when_an_old_one_is_named(moved_instance, capsys):
-    _store_session(NEW_ADMIN_HOST)
-
-    assert cli.main(["whoami", "--host", f"{OLD_ADMIN_HOST}/"]) == 0
-
-    [request] = moved_instance.requests
-    assert str(request.url) == f"{NEW_ADMIN_HOST}/-/api/v1/cli/whoami"
-    assert request.headers["Authorization"] == "Bearer access-1"
-    assert f"on {NEW_ADMIN_HOST}" in capsys.readouterr().out
-
-
-@pytest.mark.parametrize(
-    ("stored_for", "named"),
-    [(NEW_ADMIN_HOST, OLD_CONTENT_HOST), (NEW_CONTENT_HOST, OLD_ADMIN_HOST)],
-    ids=["content-for-admin", "admin-for-content"],
-)
-def test_each_old_host_becomes_only_its_own_new_one(moved_instance, isolated_cwd, capsys, stored_for, named):
-    """The session of one new host never goes to the other, whichever old
-    host is named."""
-    _store_session(stored_for)
-
-    assert cli.main(["whoami", "--host", named]) == 2
-
-    assert moved_instance.requests == []
-    assert "toon login" in capsys.readouterr().err
-
-
-@pytest.mark.parametrize("given", _LOOK_ALIKES)
-def test_a_look_alike_never_gets_the_session_of_the_new_host(moved_instance, isolated_cwd, capsys, given):
-    _store_session(NEW_ADMIN_HOST)
-
-    assert cli.main(["whoami", "--host", given]) == 2
-
-    assert moved_instance.requests == []
-    # With a line break, a query or a fragment there is no host left to look
-    # a session up for.
-    refused = any(character in given for character in "\n?#")
-    assert (NOT_A_VALID_HOST if refused else "toon login") in capsys.readouterr().err
-
-
-@pytest.mark.parametrize(
-    "given",
-    [
-        OLD_ADMIN_HOST.replace("https://", "http://"),
-        OLD_ADMIN_HOST.replace("https://", "http://").upper(),
-        OLD_CONTENT_HOST.replace("https://", "http://"),
-        OLD_ADMIN_HOST.replace("https://", "ftp://"),
-        OLD_ADMIN_HOST.removeprefix("https://"),
-        OLD_CONTENT_HOST.removeprefix("https://"),
-        OLD_ADMIN_HOST.removeprefix("https:"),
-        f" {OLD_ADMIN_HOST}",
-        "https://user@beheer.plak.rijks.app",
-        "https://user:token@plak.rijks.app",
-        "https://beheer.plak.rijks.app@evil.example",
-        "/",
-        " ",
-    ],
-)
-def test_an_old_host_in_a_form_that_is_refused_stays_refused(moved_instance, isolated_cwd, capsys, given):
-    """The translation is no way around the https check: plain http does not
-    become https, and credentials do not get dropped."""
-    _store_session(NEW_ADMIN_HOST)
-
-    assert cli.main(["whoami", "--host", given]) == 2
-
-    assert moved_instance.requests == []
-    assert "has moved" not in capsys.readouterr().err
-
-
-def test_a_login_at_an_old_stored_host_is_a_login_at_the_new_one(moved_instance, isolated_cwd, memory_keyring, capsys):
-    """And the login replaces the stored default, as the warning promises."""
-    _write_raw_hosts(json.dumps({"default_host": OLD_ADMIN_HOST}))
-
-    assert cli.main(["login", "--no-open"]) == 0
-
-    assert capsys.readouterr().err.count(f"has moved to {NEW_ADMIN_HOST}.") == 1
-    assert moved_instance.urls() == [
-        f"{NEW_ADMIN_HOST}/-/api/v1/cli/device-authorizations",
-        f"{NEW_ADMIN_HOST}/-/api/v1/cli/tokens",
-    ]
-    assert set(memory_keyring.secrets) == {(f"toon:{NEW_ADMIN_HOST}", "session")}
-    config = cli._read_hosts()
-    assert config["default_host"] == NEW_ADMIN_HOST
-    assert set(config["hosts"]) == {NEW_ADMIN_HOST}
-
-    assert cli.main(["whoami"]) == 0
-
-    assert "has moved" not in capsys.readouterr().err
-    assert moved_instance.requests[-1].headers["Authorization"] == "Bearer access-2"
-
-
-def test_a_login_refuses_a_verification_url_on_the_old_host(moved_instance, isolated_cwd, memory_keyring, capsys):
-    """The same-origin check runs against the host the CLI really talks to."""
-    moved_instance.answers[("POST", "/-/api/v1/cli/device-authorizations")] = (
-        200,
-        moved_instance.device_start(OLD_ADMIN_HOST),
-    )
-
-    assert cli.main(["login", "--host", OLD_ADMIN_HOST, "--no-open"]) == 1
-
-    assert f"does not belong to {NEW_ADMIN_HOST}" in capsys.readouterr().err
-    assert moved_instance.urls() == [f"{NEW_ADMIN_HOST}/-/api/v1/cli/device-authorizations"]
-    assert memory_keyring.secrets == {}
-
-
-def test_a_refresh_at_an_old_host_stays_on_the_new_one(moved_instance, memory_keyring):
-    _store_session(NEW_ADMIN_HOST, expires_at=1.0)
-
-    assert cli.main(["whoami", "--host", OLD_ADMIN_HOST]) == 0
-
-    assert moved_instance.urls() == [f"{NEW_ADMIN_HOST}/-/api/v1/cli/tokens", f"{NEW_ADMIN_HOST}/-/api/v1/cli/whoami"]
-    assert moved_instance.requests[0].headers.get("Authorization") is None
-    assert json.loads(moved_instance.requests[0].content)["refreshToken"] == "refresh-1"
-    assert moved_instance.requests[1].headers["Authorization"] == "Bearer access-2"
-    assert set(memory_keyring.secrets) == {(f"toon:{NEW_ADMIN_HOST}", "session")}
-    assert set(cli._read_hosts()["hosts"]) == {NEW_ADMIN_HOST}
-
-
-def test_a_logout_at_an_old_host_ends_the_session_of_the_new_one(moved_instance, memory_keyring):
-    _store_session(NEW_ADMIN_HOST)
-
-    assert cli.main(["logout", "--host", OLD_ADMIN_HOST]) == 0
-
-    [request] = moved_instance.requests
-    assert str(request.url) == f"{NEW_ADMIN_HOST}/-/api/v1/cli/session"
-    assert request.headers["Authorization"] == "Bearer access-1"
-    assert memory_keyring.secrets == {}
-    assert NEW_ADMIN_HOST not in cli._read_hosts()["hosts"]

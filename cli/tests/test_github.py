@@ -15,7 +15,6 @@ VERSION = "11111111-2222-3333-4444-555555555555"
 HEADING = "### Toon preview `pr-42` of team-aurora/website"
 OLD_MARKER = "<!-- toon-preview team-aurora/website pr-42 -->"
 TASK = "deploy:toon/team-aurora/website/pr-42"
-OLD_TASK = "deploy:plak/team-aurora/website/pr-42"
 BOT = {"login": "github-actions[bot]", "type": "Bot"}
 SOMEONE = {"login": "mallory", "type": "User"}
 TOKEN_OWNER = {"login": "robbert", "type": "User"}
@@ -170,9 +169,7 @@ def test_a_new_preview_deployment_switches_off_only_this_previews_earlier_ones(f
     assert _publish_preview(fake, "--environment", "preview") == 0
 
     listings = [r["params"] for r in fake.requests if r["method"] == "GET" and r["path"].endswith("/deployments")]
-    assert listings == [
-        {"environment": "preview", "task": task, "per_page": "100", "page": "1"} for task in (TASK, OLD_TASK)
-    ]
+    assert listings == [{"environment": "preview", "task": TASK, "per_page": "100", "page": "1"}]
     assert fake.sent("POST", "/deployments/8/statuses") == [{"state": "inactive"}]
     assert ("POST", "/deployments/5/statuses") not in fake.calls()
 
@@ -189,16 +186,11 @@ def test_an_earlier_deployment_without_any_status_is_switched_off_too(fake, runn
     assert fake.sent("POST", "/deployments/4/statuses") == [{"state": "inactive"}]
 
 
-@pytest.mark.parametrize("task", [TASK, OLD_TASK])
-def test_the_deployment_list_is_read_past_its_first_page(fake, runner_env, task):
+def test_the_deployment_list_is_read_past_its_first_page(fake, runner_env):
     pages = {"1": [{"id": 1000 + i} for i in range(100)], "2": [{"id": 3}]}
     fake.on("POST", "/deployments", {"id": 1000})
     fake.on("POST", "/deployments/1000/statuses", {})
-    fake.on(
-        "GET",
-        "/deployments",
-        lambda request: pages[request.url.params["page"]] if request.url.params["task"] == task else [],
-    )
+    fake.on("GET", "/deployments", lambda request: pages[request.url.params["page"]])
     fake.on("GET", "/deployments/3/statuses", [{"state": "inactive"}])
     for i in range(1, 100):
         fake.on("GET", f"/deployments/{1000 + i}/statuses", [{"state": "inactive"}])
@@ -208,7 +200,7 @@ def test_the_deployment_list_is_read_past_its_first_page(fake, runner_env, task)
     read = [
         r["params"]["page"]
         for r in fake.requests
-        if r["path"].endswith("/deployments") and r["method"] == "GET" and r["params"]["task"] == task
+        if r["path"].endswith("/deployments") and r["method"] == "GET"
     ]
     assert read == ["1", "2"]
     assert ("GET", "/deployments/3/statuses") in fake.calls()
@@ -399,55 +391,22 @@ def test_teardown_outside_a_pull_request_leaves_comments_alone(fake, runner_env,
     assert fake.requests == []
 
 
-# --- what the action wrote before the rename --------------------------------
-
-
-def test_a_new_preview_deployment_switches_off_the_ones_under_the_old_task(fake, runner_env):
-    """A pull request open across the rename: what it deployed then has the
-    old task, and would stay active beside the new deployment."""
-    fake.on("POST", "/deployments", {"id": 9})
-    fake.on("POST", "/deployments/9/statuses", {})
-    fake.on("GET", "/deployments", _deployments({TASK: [{"id": 9}], OLD_TASK: [{"id": 8}, {"id": 5}]}))
-    fake.on("GET", "/deployments/8/statuses", [{"state": "success"}])
-    fake.on("GET", "/deployments/5/statuses", [{"state": "inactive"}])
-    fake.on("POST", "/deployments/8/statuses", {})
-
-    assert _publish_preview(fake, "--environment", "preview") == 0
-
-    [deployment] = fake.sent("POST", "/deployments")
-    assert deployment["task"] == TASK
-    assert fake.sent("POST", "/deployments/8/statuses") == [{"state": "inactive"}]
-    assert ("POST", "/deployments/5/statuses") not in fake.calls()
-
-
-def test_teardown_switches_off_the_deployments_under_both_tasks(fake, runner_env):
-    fake.on("GET", "/deployments", _deployments({TASK: [{"id": 9}], OLD_TASK: [{"id": 8}]}))
-    for deployment in (8, 9):
-        fake.on("GET", f"/deployments/{deployment}/statuses", [{"state": "success"}])
-        fake.on("POST", f"/deployments/{deployment}/statuses", {})
-
-    assert _run(fake, "teardown", "--site", SITE, "--preview-ref", "pr-42", "--environment", "preview") == 0
-
-    assert fake.sent("POST", "/deployments/8/statuses") == [{"state": "inactive"}]
-    assert fake.sent("POST", "/deployments/9/statuses") == [{"state": "inactive"}]
-
-
 @pytest.mark.parametrize(
     "other",
     [
-        "deploy:plak/team-aurora/website/pr-4",
-        "deploy:plak/team-aurora/website/pr-421",
-        "deploy:plak/team-aurora/website-2/pr-42",
-        "deploy:plak/team-aurora/website",
+        "deploy:toon/team-aurora/website/pr-4",
+        "deploy:toon/team-aurora/website/pr-421",
+        "deploy:toon/team-aurora/website-2/pr-42",
+        "deploy:toon/team-aurora/website",
     ],
     ids=["shorter-ref", "longer-ref", "other-site", "live"],
 )
-def test_an_old_deployment_of_something_else_stays_active(fake, runner_env, other):
+def test_a_deployment_of_something_else_stays_active(fake, runner_env, other):
     fake.on("GET", "/deployments", _deployments({other: [{"id": 8}]}))
 
     assert _run(fake, "teardown", "--site", SITE, "--preview-ref", "pr-42", "--environment", "preview") == 0
 
-    assert [r["params"]["task"] for r in fake.requests] == [TASK, OLD_TASK]
+    assert [r["params"]["task"] for r in fake.requests] == [TASK]
     assert fake.calls("POST") == []
 
 

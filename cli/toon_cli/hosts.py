@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import os
 import re
-import sys
 import urllib.parse
 
 import httpx
@@ -19,15 +18,6 @@ HOST_HELP = (
     "Admin origin of Toon; defaults to TOON_HOST, then the host you last "
     f"logged in to, then {DEFAULT_HOST}"
 )
-
-# The DigiGilde instance before it was renamed: a workflow that only changed
-# its `uses:` line still names these. Nothing else may translate, and the new
-# host comes from this table only, never from what was given.
-MOVED_HOSTS = {
-    "https://beheer.plak.rijks.app": "https://beheer.toon.rijks.app",
-    "https://plak.rijks.app": "https://toon.rijks.app",
-}
-
 
 # Loopback per RFC 6761 §6.3: `localhost` and everything under `.localhost`
 # always resolve to the loopback, so `beheer.toon.localhost` of the dev stack
@@ -91,10 +81,7 @@ def _require_https(host: str) -> None:
 def _resolve_host(args: argparse.Namespace) -> tuple[str, str]:
     """Host from --host, TOON_HOST in the environment, the host you last
     logged in to, or DEFAULT_HOST, with the key in INVALID_HOST of where it
-    came from. An old host of the DigiGilde instance
-    becomes its new one here, before anything is built from it: the requests,
-    the CI audience and the key a session is stored under all name the new
-    one, so a session stored under the old host never goes along."""
+    came from."""
     if getattr(args, "host", None):
         host, source = args.host, "--host"
     elif os.environ.get("TOON_HOST"):
@@ -102,18 +89,7 @@ def _resolve_host(args: argparse.Namespace) -> tuple[str, str]:
     else:
         # DEFAULT_HOST always passes the checks, so only a stored host is refused.
         host, source = _stored_default_host() or DEFAULT_HOST, "login"
-    host = host.rstrip("/")
-    # A hostname has no case, but str.lower() also turns the Kelvin sign into a
-    # k, and a host spelled with that only looks like an old one.
-    moved = MOVED_HOSTS.get(host.lower()) if host.isascii() else None
-    if moved is None:
-        return host, source
-    print(
-        f"Warning: {host} has moved to {moved}. Using the new host. Update --host, "
-        "host: in the workflow or TOON_HOST, or log in again if it came from your last login.",
-        file=sys.stderr,
-    )
-    return moved, source
+    return host.rstrip("/"), source
 
 
 def _same_origin(url: str, host: str) -> bool:

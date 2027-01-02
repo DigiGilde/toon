@@ -141,9 +141,6 @@ browser.
   from the keyring, never `cat`, `echo` or log that file, and never pass
   `--insecure-storage` on your own. If `toon login` warns that the session
   went into a plain-text file, tell the human.
-- A `.env.plak` in the project is left over from an earlier CLI version and
-  is no longer read. Do not use or copy it; the CLI says so, and the human
-  can delete it after logging in again.
 - In CI there is no `toon login`: the action recognises an OIDC token from the
   runner itself (GitHub Actions with `permissions: id-token: write`, Forgejo
   Actions with `enable-openid-connect: true`), so it needs no session and no

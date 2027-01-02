@@ -18,7 +18,6 @@ from toon_cli.output import _clean, _print_problem_detail
 from toon_cli.session import (
     _forget_session,
     _get_bearer_token,
-    _note_legacy_env_file,
     _save_session,
     _session_tokens,
     _warn_plain_text,
@@ -152,7 +151,6 @@ def cmd_login(args: argparse.Namespace) -> int:
         print(f"Session stored in plain text in {_hosts_path()}.", file=sys.stderr)
     else:
         _warn_plain_text(fallback_reason)
-    _note_legacy_env_file()
     return 0
 
 

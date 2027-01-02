@@ -10,7 +10,6 @@ import stat
 import sys
 import time
 import urllib.parse
-from pathlib import Path
 
 import httpx
 import keyring
@@ -30,7 +29,6 @@ from toon_cli.transport import RETRY_ANY_TRANSPORT, RETRY_NOT_SENT, _http, _prob
 
 KEYRING_SERVICE_PREFIX = "toon:"
 KEYRING_USERNAME = "session"
-LEGACY_ENV_FILENAME = ".env.plak"
 
 
 def _keyring_service(host: str) -> str:
@@ -156,16 +154,6 @@ def _forget_session(host: str) -> None:
     del hosts[host]
     config["hosts"] = hosts
     _write_hosts(config)
-
-
-def _note_legacy_env_file() -> None:
-    if (Path.cwd() / LEGACY_ENV_FILENAME).exists():
-        print(
-            f"Note: toon no longer reads {LEGACY_ENV_FILENAME} in this directory; "
-            "the session now belongs to your user account. Log in again with "
-            f"'toon login' and delete {LEGACY_ENV_FILENAME}.",
-            file=sys.stderr,
-        )
 
 
 def _refresh_token(host: str, refresh_token: str, entry: dict) -> str:
@@ -316,7 +304,6 @@ def _get_bearer_token(host: str, site_id: str | None = None) -> str:
     if stored:
         _warn_site_id_unused(site_id)
         return stored
-    _note_legacy_env_file()
     raise UsageError(
         "No token: log in with 'toon login --host <host>', or set "
         "TOON_ACCESS_TOKEN (for instance an OIDC token in CI, see README)"
@@ -332,7 +319,6 @@ def _get_member_token(host: str) -> str:
     token = os.environ.get("TOON_ACCESS_TOKEN") or _stored_token(host)
     if token:
         return token
-    _note_legacy_env_file()
     raise UsageError(
         "No session: log in with 'toon login --host <host>', or set TOON_ACCESS_TOKEN"
     )

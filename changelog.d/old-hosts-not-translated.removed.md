@@ -1,0 +1,1 @@
+- The CLI and the publish action no longer translate the old addresses `https://beheer.plak.rijks.app` and `https://plak.rijks.app`. Publishing to one stops with an error that names `https://beheer.toon.rijks.app`: use that in `host:`, `TOON_HOST` or `--host`.
