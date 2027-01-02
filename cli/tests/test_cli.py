@@ -2501,13 +2501,12 @@ def test_action_reports_a_preview_to_github_as_deployment_and_comment(
         ("POST", f"{repo}/deployments"),
         ("POST", f"{repo}/deployments/7/statuses"),
         ("GET", f"{repo}/deployments"),
-        ("GET", f"{repo}/deployments"),
         ("GET", f"{repo}/issues/42/comments"),
         ("POST", f"{repo}/issues/42/comments"),
     ]
     assert all(r["headers"]["Authorization"] == "Bearer ghs-token" for r in github)
     assert json.loads(github[1]["body"])["environment_url"] == PREVIEW_URL
-    comment = json.loads(github[5]["body"])["body"]
+    comment = json.loads(github[4]["body"])["body"]
     assert PREVIEW_URL in comment
     assert "Open to anyone with an SSO Rijk account, after signing in on Toon." in comment
     assert f"url={PREVIEW_URL}" in Path(github_runner["GITHUB_OUTPUT"]).read_text()
@@ -2607,7 +2606,6 @@ def test_action_teardown_reports_the_removal_to_github(
     assert [r["method"] + " " + r["path"].split("?")[0] for r in stub_server.requests] == [
         "GET /oidc-token",
         "DELETE /-/api/v1/sites/team-aurora/website/previews/pr-42",
-        f"GET {repo}/deployments",
         f"GET {repo}/deployments",
         f"GET {repo}/issues/42/comments",
     ]
