@@ -128,7 +128,7 @@ platform administrator may do without a group role (§3.4).
 
 | Action | Minimum |
 |---|---|
-| Read own profile (`/me`), read the overview | active member |
+| Read own profile (`/me`), the settings of the installation (`/config`) and the overview | active member |
 | Activate, deactivate a member; read the platform member list; grant the platform role | platform administrator |
 | Create a group; the creator becomes group `admin` | active member |
 | Read a group, read its member list | group `reader`, or platform administrator |

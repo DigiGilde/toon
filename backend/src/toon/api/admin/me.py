@@ -12,13 +12,14 @@ from toon.access import roles
 from toon.api.admin.common import ROLE_HINT, SITE_ROLE_HINT
 from toon.api.admin.contract import _ERROR_CSRF, _deleted, _errors
 from toon.api.admin.dependencies import ActiveMember, Csrf, Db
+from toon.api.admin.installation import installation_config
 from toon.api.admin.lookup import _audit
 from toon.api.admin.schemas import MemberOut
-from toon.api.admin.serialization import _content_base, _member_out
+from toon.api.admin.serialization import _member_out
 from toon.api.docs import TAG_SESSION
 from toon.api.schema import ApiModel, SessionBody
 from toon.audit import vocabulary
-from toon.constants import SLUG_REDIRECT_DAYS, Role
+from toon.constants import Role
 from toon.models.identity import Group, GroupMember, Member, MemberLanguage, SiteMember
 from toon.models.publication import Site
 
@@ -65,15 +66,11 @@ class MySiteRole(ApiModel):
 
 
 class MyProfile(MemberOut):
-    """The signed-in member, extended with what the SPA needs to build links."""
+    """The signed-in member, with their roles and the language they chose."""
 
     content_base_url: str = Field(
-        description=(
-            "Origin on which the published content lives. The SPA builds public URLs, preview links "
-            "and secret links on it. Always a different host than the admin interface: content and admin "
-            "never share an origin."
-        ),
-        examples=["https://sites.toon.example"],
+        description="Deprecated, and gone in API 2: use `contentBaseUrl` from `GET /config`.",
+        deprecated=True,
     )
     group_roles: list[MyGroupRole] = Field(
         default_factory=list,
@@ -92,19 +89,13 @@ class MyProfile(MemberOut):
     )
     ci_forgejo_hosts: list[str] = Field(
         default_factory=list,
-        description=(
-            "The Forgejo instances whose CI ID tokens Toon accepts (`TOON_CI_FORGEJO_HOSTS`), as "
-            "base URL. GitHub is always accepted and is not listed here."
-        ),
-        examples=[["https://code.overheid.nl"]],
+        description="Deprecated, and gone in API 2: use `ciForgejoHosts` from `GET /config`.",
+        deprecated=True,
     )
     ci_audience: str = Field(
         default="",
-        description=(
-            "The audience a CI workflow must request for its ID token: exactly `TOON_BASE_URL`. That "
-            "is also the value for the `host` input of the Toon action."
-        ),
-        examples=["https://beheer.toon.example"],
+        description="Deprecated, and gone in API 2: use `ciAudience` from `GET /config`.",
+        deprecated=True,
     )
     language: MemberLanguage | None = Field(
         default=None,
@@ -116,12 +107,8 @@ class MyProfile(MemberOut):
         examples=["en"],
     )
     slug_redirect_days: int = Field(
-        description=(
-            "Through how many days after a change of address the old addresses of a group or site still redirect, "
-            "until midnight, Amsterdam time. The SPA takes the number from here, so its texts say what the server "
-            "does."
-        ),
-        examples=[SLUG_REDIRECT_DAYS],
+        description="Deprecated, and gone in API 2: use `slugRedirectDays` from `GET /config`.",
+        deprecated=True,
     )
 
 
@@ -161,13 +148,6 @@ async def _my_site_roles(db: AsyncSession, member: Member) -> list[MySiteRole]:
     ]
 
 
-def _ci_audience(request: Request) -> str:
-    """What a CI workflow asks its ID token for; TOON_BASE_URL exactly, or the
-    request origin in dev, where CI tokens are refused anyway."""
-    base_url = request.app.state.settings.base_url
-    return base_url or str(request.base_url).rstrip("/")
-
-
 def add_routes(router: APIRouter) -> None:
     # -- Session --
 
@@ -175,16 +155,16 @@ def add_routes(router: APIRouter) -> None:
         "/me",
         tags=[TAG_SESSION],
         summary="The signed-in member",
-        response_description="The member behind the current session, with the content origin.",
+        response_description="The member behind the current session, with their roles.",
         description=(
-            "Returns the member behind the current admin session, plus the origin on which the SPA builds "
-            "content links, preview links and secret links. This is also the cheapest way to check whether the "
-            "session is still valid.\n\n"
+            "Returns the member behind the current admin session. This is also the cheapest way to check whether "
+            "the session is still valid.\n\n"
             "`groupRoles` and `siteRoles` say where this member is allowed to do something, so the SPA knows "
             "what to offer. `siteRoles` only contains the sites with a direct site role; on every other "
             "site of a group the group role from `groupRoles` applies. A platform administrator can have both "
             "lists empty: they manage people and groups, and give themselves a group role to make content "
             "visible to them.\n\n"
+            "The settings of the installation in this answer are deprecated: read them from `GET /config`.\n\n"
             "**Who can call this:** any active member with a valid admin session. A member with status "
             "`deactivated` gets 403, as on every other endpoint."
         ),
@@ -193,13 +173,10 @@ def add_routes(router: APIRouter) -> None:
     async def me(request: Request, member: ActiveMember, db: Db) -> MyProfile:
         return MyProfile(
             **(await _member_out(db, member)).model_dump(),
-            content_base_url=_content_base(request),
             group_roles=await _my_group_roles(db, member),
             site_roles=await _my_site_roles(db, member),
-            ci_forgejo_hosts=list(request.app.state.settings.forgejo_hosts),
-            ci_audience=_ci_audience(request),
             language=member.language,
-            slug_redirect_days=SLUG_REDIRECT_DAYS,
+            **installation_config(request).model_dump(),
         )
 
     @router.put(

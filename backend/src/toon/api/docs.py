@@ -121,7 +121,7 @@ Addresses are slugs and can change; the API knows only the current one, an old s
 """
 
 OPENAPI_TAGS: list[dict[str, str]] = [
-    {"name": TAG_SESSION, "description": "Who am I, and where does my content live."},
+    {"name": TAG_SESSION, "description": "Who am I, and where do I have a role."},
     {"name": TAG_OVERVIEW, "description": "Home screen of the SPA: your own groups with their sites."},
     {
         "name": TAG_GROUPS,
@@ -181,7 +181,10 @@ OPENAPI_TAGS: list[dict[str, str]] = [
     },
     {
         "name": TAG_INSTALLATION,
-        "description": "The organisation that runs this installation of Toon, and how to reach it.",
+        "description": (
+            "The organisation that runs this installation of Toon, how to reach it, and the settings a client "
+            "builds on."
+        ),
     },
 ]
 
