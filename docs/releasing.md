@@ -391,6 +391,9 @@ guards again, right before the rollout and within its one-at-a-time
 queue, since a newer tag may have arrived while it waited. A rerun finds
 the release already there and goes on to production.
 
+Production takes the image by digest, the same one the release notes name,
+and only when `deploy.yml` attested it for this tag.
+
 ## What's new notes
 
 Some changes are worth telling a member about inside the admin, not

@@ -114,7 +114,6 @@ jobs:
       contents: read
       packages: write
     outputs:
-      image: ${{ steps.release.outputs.image || steps.tag.outputs.image }}
       name: ${{ steps.tag.outputs.name }}
       digest: ${{ steps.push.outputs.digest }}
       beta-preview-digest: ${{ steps.beta-preview.outputs.digest }}
@@ -434,6 +433,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [tested, build, github-release]
     permissions:
+      attestations: read
       contents: read
     environment:
       name: productie
@@ -450,6 +450,23 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      # The digest this run built, scanned and attested, never a tag: any
+      # workflow with `packages: write` can move one between the build and
+      # the rollout.
+      - name: Check where the image was built
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          IMAGE: ${{ needs.build.outputs.name }}@${{ needs.build.outputs.digest }}
+          SOURCE_REF: ${{ github.ref }}
+        run: |
+          if ! gh attestation verify "oci://${IMAGE}" --repo "${REPOSITORY}" \
+            --signer-workflow "${REPOSITORY}/.github/workflows/deploy.yml" \
+            --source-ref "${SOURCE_REF}" --deny-self-hosted-runners > /dev/null; then
+            echo "::error::${IMAGE} has no provenance from deploy.yml for ${SOURCE_REF}"
+            exit 1
+          fi
 
       - name: Check the tag format
         run: |
@@ -494,4 +511,4 @@ jobs:
           project-id: ${{ vars.ZAD_PROJECT_ID }}
           deployment-name: productie
           component: beheer
-          image: ${{ needs.build.outputs.image }}
+          image: ${{ needs.build.outputs.name }}@${{ needs.build.outputs.digest }}

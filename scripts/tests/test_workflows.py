@@ -798,12 +798,17 @@ class TestTheReleaseGuards:
         """A newer tag can arrive while production waits in its concurrency
         group; checked only at release time, an older tag could still roll
         out last. So production runs the same guards, after its own full
-        checkout and immediately before the rollout."""
+        checkout and immediately before the rollout: what else there is to
+        check comes before them."""
         production = deploy["jobs"]["production"]
         steps = production["steps"]
         assert steps[0]["uses"].startswith("actions/checkout@")
         assert steps[0]["with"] == {"fetch-depth": 0, "persist-credentials": False}
-        assert [s.get("name") for s in steps[1:]] == [*GUARDS, "Roll out to ZAD"]
+        assert [s.get("name") for s in steps[1:]] == [
+            "Check where the image was built",
+            *GUARDS,
+            "Roll out to ZAD",
+        ]
         assert production["env"] == {"TAG": "${{ github.ref_name }}"}
         for name in GUARDS:
             assert _step(production, name)["run"] == _step(guarded, name)["run"], name
@@ -986,19 +991,54 @@ class TestTheReleaseImage:
         production rolled out whichever finished last: v2026.10.4 and
         v2026.10.7 ran as `dev`, not as the image their release named. A
         release now pushes its version tag alone, and the scans, the SBOM,
-        the attestations and production all take that one; the scans and the
-        SBOM by the digest that push returned."""
+        the attestations and production all take that one, by the digest that
+        push returned."""
         image = "${{ steps.release.outputs.image || steps.tag.outputs.image }}"
         assert _step(build, "Build and push the image")["with"]["tags"] == image
-        assert build["outputs"]["image"] == image
         pushed = "${{ steps.tag.outputs.name }}@${{ steps.push.outputs.digest }}"
         beta = build["steps"].index(_step(build, "Build and push the beta preview image"))
         for step in build["steps"][:beta]:
             if "image-ref" in step.get("with", {}):
                 assert step["with"]["image-ref"] == pushed, step.get("name")
-        assert _step(deploy["jobs"]["production"], "Roll out to ZAD")["with"]["image"] == (
-            "${{ needs.build.outputs.image }}"
+        released = "${{ needs.build.outputs.name }}@${{ needs.build.outputs.digest }}"
+        production = deploy["jobs"]["production"]
+        assert _step(production, "Check where the image was built")["env"]["IMAGE"] == released
+        assert _step(production, "Roll out to ZAD")["with"]["image"] == released
+
+    @pytest.mark.parametrize("attested", [True, False])
+    def test_production_takes_only_an_image_attested_for_this_tag(self, deploy, tmp_path, attested) -> None:
+        """The provenance of a run for another ref, a push to beta or a pull
+        request, does not count. The job may read attestations and nothing
+        more."""
+        production = deploy["jobs"]["production"]
+        assert production["permissions"] == {"attestations": "read", "contents": "read"}
+        step = _step(production, "Check where the image was built")
+        assert step["env"]["SOURCE_REF"] == "${{ github.ref }}"
+        assert "${{" not in step["run"]
+        gh = tmp_path / "gh"
+        gh.write_text(
+            f'#!/bin/sh\necho "$*" >> "{tmp_path}/gh.log"\nexit {0 if attested else 1}\n', encoding="utf-8"
         )
+        gh.chmod(0o755)
+        image = "ghcr.io/digigilde/toon@sha256:" + "b" * 64
+        result = _run(
+            step,
+            tmp_path,
+            PATH=f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+            REPOSITORY="DigiGilde/toon",
+            IMAGE=image,
+            SOURCE_REF="refs/tags/v2026.10.1",
+        )
+        assert (tmp_path / "gh.log").read_text(encoding="utf-8").splitlines() == [
+            f"attestation verify oci://{image} --repo DigiGilde/toon "
+            "--signer-workflow DigiGilde/toon/.github/workflows/deploy.yml "
+            "--source-ref refs/tags/v2026.10.1 --deny-self-hosted-runners"
+        ]
+        if attested:
+            assert result.returncode == 0, result.stdout
+        else:
+            assert _refused(result), result.stdout
+            assert "has no provenance from deploy.yml for refs/tags/v2026.10.1" in result.stdout
 
     def test_a_release_tag_builds_only_its_version_tag(self, build, deploy, tmp_path) -> None:
         output = tmp_path / "output"

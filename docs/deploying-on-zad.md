@@ -661,9 +661,12 @@ Production follows release tags only. A push to `beta` builds, scans and
 attests its image, and rolls out to the deployment `beta` in the preview
 project and nowhere else ("The deployment `beta`" below). A tag
 `vYYYY.M.D` (or `vYYYY.M.D.N` for a second release that day) rolls out to
-`productie` as the image tagged `YYYY.M.D`, its only tag, with that version
-baked in as `TOON_VERSION`. The release workflow sets the tag
-(`docs/releasing.md`); the tag rulesets let nobody else.
+`productie`. Its image has one tag, `YYYY.M.D`, and that version baked in as
+`TOON_VERSION`. Production gets it by digest, the one this run built and
+scanned, after checking that `deploy.yml` attested it for this release tag.
+ZAD therefore shows the digest, and the GitHub Release says which version that
+is. The release workflow sets the tag (`docs/releasing.md`); the tag rulesets
+let nobody else.
 
 Before rolling out, the `production` job refuses the tag, and goes red, when it
 does not match `vYYYY.M.D[.N]` (no leading zeros), when the tagged commit is not
