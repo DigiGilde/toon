@@ -708,8 +708,10 @@ missing and the pod refused to start:
 `ConfigurationError: TOON_CONTENT_BASE_URL: Field required`.
 
 One thing to know when judging this yourself: a sleeping preview reports
-`Healthy` and answers 200. That is `zad-waker`, the sleep-mode page the
-platform puts in front of a deployment scaled to zero, not the application.
+`Healthy`, and its address can answer 200. That is `zad-waker`, the sleep-mode
+page the platform puts in front of a deployment scaled to zero, not the
+application. Without a waker the address answers 503, "Applicatie niet
+gevonden".
 
 So what was blocked is the environment *per pull request* on a claimed
 subdomain, not the environment. A deployment that lives on, with one subdomain
@@ -802,11 +804,17 @@ Set up once, outside the workflow:
   a component with `keycloak` counts as a redirect URI), and the attachment
   `preview-proxy` from `containers/preview-proxy/haproxy.cfg` on
   `/usr/local/etc/haproxy/haproxy.cfg`.
-- Sleep mode on the project for `pr-*` only, so `beta` below stays awake:
-  asleep after 24 hours without a visit, awake on the next. A sleeping
-  preview answers 200 with the platform's wake-up page, which is why the
-  workflow checks for Toon's own `{"status": "ok"}` on `/-/healthz`, and for
-  the neutral 404 on the same path of the content host.
+- Sleep mode on the project for `pr-*` only, so `beta` below stays awake. A
+  preview goes to sleep 24 hours after its last rollout or wake-up, also when
+  it is in use. `waker-component` is `beheer`: with two components on the web
+  ZAD places no waker unless that is set. A visit to the admin address of a
+  sleeping preview then gets the platform's wake-up page, with a button that
+  wakes the whole preview. The content address has no waker and answers 503,
+  "Applicatie niet gevonden", until the preview is awake.
+  `zadctl service sleep-mode wake pr-<number>` wakes it too, and so does a new
+  rollout. The wake-up page answers 200, which is why the workflow checks for
+  Toon's own `{"status": "ok"}` on `/-/healthz`, and for the neutral 404 on
+  the same path of the content host.
 - On GitHub: the environment `preview` (deployment branch `beta`) with the
   secret `ZAD_PREVIEW_API_KEY`, the key of `toond-zrj` and never
   production's (the steps hand it to zadctl as its `ZAD_API_KEY` variable,
