@@ -106,3 +106,4 @@ next free number before it merges.
 | [0024](0024-cli-sets-the-mattermost-channel.md) | The CLI sets the Mattermost channel, with a token Toon never sees | Accepted |
 | [0025](0025-no-signed-windows-program.md) | No signed Windows program, the CLI runs on a signed Python | Accepted |
 | [0026](0026-browser-sessions-sealed-in-the-database.md) | Browser sessions sealed in the database | Accepted |
+| [0027](0027-a-release-that-fails-its-check-is-not-rolled-back.md) | A release that fails its check is not rolled back | Accepted |

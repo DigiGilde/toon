@@ -808,6 +808,7 @@ class TestTheReleaseGuards:
             "Check where the image was built",
             *GUARDS,
             "Roll out to ZAD",
+            "Check that both hosts answer",
         ]
         assert production["env"] == {"TAG": "${{ github.ref_name }}"}
         for name in GUARDS:
@@ -2945,6 +2946,153 @@ class TestThePrepareReleaseWorkflow:
             assert result.returncode == 0, result.stderr
             outcomes[case] = output.read_text(encoding="utf-8")
         assert outcomes == {"same": "changed=false\n", "other": "changed=true\n", "open": "changed=true\n"}
+
+
+# Answers the n-th request to a host with <host>.<n>.code and .body, and
+# every later one with <host>.code and .body.
+PRODUCTION_CURL = """#!/bin/sh
+for url; do :; done
+host=${url#https://}; host=${host%%/*}
+echo "$*" >> "$FAKE/$host.log"
+answer="$FAKE/$host.$(wc -l < "$FAKE/$host.log" | tr -d ' ')"
+[ -e "$answer.code" ] || answer="$FAKE/$host"
+while [ "$1" != "--output" ]; do shift; done
+[ "$(cat "$answer.code")" = 000 ] || cp "$answer.body" "$2"
+cat "$answer.code"
+[ "$(cat "$answer.code")" != 000 ]
+"""
+
+
+class TestTheProductionCheck:
+    """The step that asks production itself whether the release runs, as it
+    is written in deploy.yml, against a fake curl."""
+
+    ADMIN = "beheer.toon.rijks.app"
+    CONTENT = "toon.rijks.app"
+
+    @pytest.fixture
+    def production(self, deploy) -> dict:
+        return deploy["jobs"]["production"]
+
+    @pytest.fixture
+    def step(self, production) -> dict:
+        return _step(production, "Check that both hosts answer")
+
+    @pytest.fixture
+    def fake(self, tmp_path) -> Path:
+        for name, script in {"curl": PRODUCTION_CURL, "sleep": "#!/bin/sh\n"}.items():
+            (tmp_path / name).write_text(script, encoding="utf-8")
+            (tmp_path / name).chmod(0o755)
+        self._answer(tmp_path, self.ADMIN, "200", b'{"status":"ok"}')
+        self._answer(tmp_path, self.CONTENT, "404", NEUTRAL_404_BODY)
+        return tmp_path
+
+    @staticmethod
+    def _answer(fake: Path, name: str, code: str, body: bytes) -> None:
+        (fake / f"{name}.code").write_text(code)
+        (fake / f"{name}.body").write_bytes(body)
+
+    @staticmethod
+    def _asked(fake: Path, host: str) -> int:
+        return len((fake / f"{host}.log").read_text().splitlines())
+
+    def _check(self, step: dict, fake: Path) -> subprocess.CompletedProcess:
+        return _run(
+            step,
+            fake,
+            PATH=f"{fake}{os.pathsep}{os.environ['PATH']}",
+            FAKE=str(fake),
+            RUNNER_TEMP=str(fake),
+            TAG="v2026.10.1",
+            **step["env"],
+        )
+
+    def test_it_always_follows_the_rollout_and_decides_the_job(self, production, step) -> None:
+        assert production["steps"][-1] is step
+        assert "if" not in step
+        assert "continue-on-error" not in step
+        assert step["env"] == {"ADMIN": f"https://{self.ADMIN}", "CONTENT": f"https://{self.CONTENT}"}
+        assert "${{" not in step["run"]
+
+    def test_the_rollout_outlasts_the_wait_of_zad_itself(self, production) -> None:
+        """ZAD waits 300 s for the app and only then says what is wrong."""
+        assert int(_step(production, "Roll out to ZAD")["with"]["task-timeout"]) > 300
+
+    def test_both_hosts_answering_as_toon_does_passes(self, step, fake) -> None:
+        result = self._check(step, fake)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "::error::" not in result.stdout
+        assert self._asked(fake, self.ADMIN) == self._asked(fake, self.CONTENT) == 1
+        assert (fake / f"{self.ADMIN}.log").read_text().endswith(f" https://{self.ADMIN}/-/healthz\n")
+        assert (fake / f"{self.CONTENT}.log").read_text().endswith(f" https://{self.CONTENT}/-/healthz\n")
+
+    @pytest.mark.parametrize(
+        ("code", "body", "found"),
+        [
+            ("200", b"<html>Waking up</html>", "(HTTP 200)"),
+            (
+                "200",
+                b'{"status":"degraded","checks":["storage"]}',
+                '(HTTP 200) {"status":"degraded","checks":["storage"]}',
+            ),
+            ("503", b'{"status":"fail","checks":["database"]}', '(HTTP 503) {"status":"fail","checks":["database"]}'),
+            ("503", b'{"status":"ok"}', "(HTTP 503)"),
+            ("404", NEUTRAL_404_BODY, "(HTTP 404)"),
+            ("000", b"", "(HTTP 000)"),
+        ],
+    )
+    def test_an_admin_host_that_is_not_ok_fails_and_says_why(self, step, fake, code, body, found) -> None:
+        self._answer(fake, self.ADMIN, code, body)
+        result = self._check(step, fake)
+        assert result.returncode == 1
+        assert f"::error::https://{self.ADMIN}/-/healthz does not report ok {found}" in result.stdout
+        assert "Nothing is rolled back" in result.stdout
+        assert self._asked(fake, self.ADMIN) == 12
+
+    @pytest.mark.parametrize(
+        ("code", "body"),
+        [("200", b'{"status":"ok"}'), ("404", b"Not Found"), ("200", NEUTRAL_404_BODY), ("000", b"")],
+    )
+    def test_a_content_host_without_the_neutral_404_fails(self, step, fake, code, body) -> None:
+        """The first case is a content host that serves the admin."""
+        self._answer(fake, self.CONTENT, code, body)
+        result = self._check(step, fake)
+        assert result.returncode == 1
+        assert (
+            f"::error::https://{self.CONTENT}/-/healthz does not answer the neutral 404 (HTTP {code})" in result.stdout
+        )
+        assert self._asked(fake, self.CONTENT) == 12
+
+    def test_an_answer_cannot_write_a_workflow_command(self, step, fake) -> None:
+        self._answer(fake, self.ADMIN, "200", b'{"status":"x\\n::add-mask::y"}')
+        result = self._check(step, fake)
+        assert result.returncode == 1
+        assert not [line for line in result.stdout.splitlines() if line.startswith("::add-mask::")]
+
+    def test_both_hosts_are_reported_when_both_fail(self, step, fake) -> None:
+        for host in (self.ADMIN, self.CONTENT):
+            self._answer(fake, host, "503", b"")
+        result = self._check(step, fake)
+        assert result.returncode == 1
+        assert f"https://{self.ADMIN}/-/healthz" in result.stdout
+        assert f"https://{self.CONTENT}/-/healthz" in result.stdout
+
+    def test_a_host_that_comes_up_late_still_passes(self, step, fake) -> None:
+        """Once up, an answer from before does not count against it: the
+        file with the last answer starts empty every time."""
+        for n in range(1, 5):
+            self._answer(fake, f"{self.ADMIN}.{n}", "502", b"Bad Gateway")
+            self._answer(fake, f"{self.CONTENT}.{n}", "000", b"")
+        result = self._check(step, fake)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert self._asked(fake, self.ADMIN) == self._asked(fake, self.CONTENT) == 5
+
+    def test_the_neutral_404_it_expects_is_toons(self, step) -> None:
+        assert f'= "{NEUTRAL_404_BODY.decode().rstrip()}" ]' in step["run"]
+
+    def test_the_section_it_points_at_exists(self, step) -> None:
+        [heading] = re.findall(r'docs/releasing\.md, \\"(.+?)\\"', step["run"])
+        assert f"### {heading}\n" in (ROOT / "docs" / "releasing.md").read_text(encoding="utf-8")
 
 
 class TestTheGitHubRelease:

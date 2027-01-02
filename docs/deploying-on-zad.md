@@ -673,6 +673,15 @@ does not match `vYYYY.M.D[.N]` (no leading zeros), when the tagged commit is not
 on `beta` or has no section in `CHANGELOG.md`, or when it is not the newest
 release tag, so pushing an old tag again never rolls production back.
 
+After the rollout the job wants `{"status": "ok"}` from
+`https://beheer.toon.rijks.app/-/healthz` and Toon's neutral 404 from
+`https://toon.rijks.app/-/healthz`. ZAD's own verdict is not enough: its task
+also succeeds when the app was synced and does not run, and then leaves only a
+warning. The check also catches a `TOON_BASE_URL` or `TOON_CONTENT_BASE_URL`
+that differs from the addresses ZAD serves. What to do when it fails is in
+`docs/releasing.md` ("When production fails its check"). Whoever moves
+production to another address changes it in `deploy.yml` too.
+
 A pull request builds, scans and attests its image and stops there, unless a
 maintainer gives it the label `preview`: then it gets a preview of its own, in
 a ZAD project that holds no production ("Pull request previews" below,

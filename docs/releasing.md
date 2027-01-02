@@ -392,7 +392,34 @@ queue, since a newer tag may have arrived while it waited. A rerun finds
 the release already there and goes on to production.
 
 Production takes the image by digest, the same one the release notes name,
-and only when `deploy.yml` attested it for this tag.
+and only when `deploy.yml` attested it for this tag. After the rollout the
+job asks Toon itself, for about a minute: `/-/healthz` on the admin host has
+to report `ok`, and the same path on the content host has to answer the
+neutral 404. Anything else, `degraded` included, turns the job red.
+
+### When production fails its check
+
+Nothing is rolled back by itself (TDR-0027). The release stays published, and
+production keeps whatever the rollout left. GitHub sends a notification about
+a run to whoever started it, and here that is the release App, so look at the
+run after merging a release.
+
+1. Read the error of the job `production`. It names the host, the HTTP status
+   and, where Toon answered, the checks that complain
+   (`docs/deploying-on-zad.md` §5 explains them). A warning on the rollout
+   step carries what ZAD found.
+2. If production answers by now, a slow start for instance, rerun the failed
+   job. It rolls out the same digest and checks again.
+3. If the cause is a setting or the platform, such as a full volume or a wrong
+   base URL, fix that and rerun the job.
+4. If the cause is the release, fix it on `beta` and release again. That is
+   the normal way back, also for a migration that fails.
+5. Going back to the previous image is for when that takes too long, and only
+   when the release brought no migration: an older image does not start on a
+   database with a migration it does not know. Someone with access to the ZAD
+   project sets the digest from the previous release's notes on `productie` by
+   hand. Read `docs/deploying-on-zad.md` §7 first: it lists the releases you
+   cannot go back past, and the backups to restore instead.
 
 ## What's new notes
 
