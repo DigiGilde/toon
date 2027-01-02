@@ -101,10 +101,7 @@ const {
                 ></nldd-menu-item>
               </nldd-menu>
             </nldd-combo-box>
-            <!-- The value to check, handed over rather than read off the
-                 control: the list re-checks on the control's `input` event,
-                 and picking from the menu is a `change` without one. -->
-            <nldd-validation-list :value="newIdentifier">
+            <nldd-validation-list>
               <nldd-validation-item :id="`${testidPrefix}-add-required`" required>
                 {{ labels.required }}
               </nldd-validation-item>
