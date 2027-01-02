@@ -11,8 +11,7 @@ inputs:
       https://beheer.toon.example.nl, without an /admin suffix. The deploy
       API exists only on this host; the content host answers with a 404.
       Empty means TOON_HOST from the environment, else the DigiGilde
-      instance https://beheer.toon.rijks.app. Its old host still works,
-      with a warning.
+      instance https://beheer.toon.rijks.app.
     required: false
     default: ''
   site:
