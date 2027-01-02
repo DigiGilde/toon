@@ -1375,8 +1375,7 @@ the repository in `uses:` and the `host`:
 
 Pin the new line to the commit of `<tag>` (§3). Changing only the `uses:` line
 is not enough: with the old `host` the new action stops with the same error.
-The same goes for an old address in `TOON_HOST` or `--host`. A GitHub deployment that the old action made is still found
-and switched off, so no old deployment stays active.
+The same goes for an old address in `TOON_HOST` or `--host`.
 
 `PLAK_BASE_PATH` in your own build needs no change. Toon never reads it, and
 the examples in §2 and §3 call it `TOON_BASE_PATH`. A build that writes

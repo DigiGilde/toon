@@ -1,0 +1,1 @@
+- The publish action no longer switches off GitHub deployments that the action made under the name Plak. One that is still active in your repository stays so until you mark it inactive there.
