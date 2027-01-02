@@ -3673,64 +3673,6 @@ def test_logout_of_a_plain_text_session_removes_the_tokens_from_the_file(stub_se
     assert "access-1" not in cli._hosts_path().read_text()
 
 
-# --- a leftover .env.plak -----------------------------------------------------------
-
-
-LEGACY_NOTE = "toon no longer reads .env.plak in this directory"
-
-
-def test_login_points_at_a_leftover_env_file(stub_server, host, isolated_cwd, capsys):
-    (isolated_cwd / ".env.plak").write_text("PLAK_ACCESS_TOKEN=oud\n")
-    _login_answers(stub_server, host)
-
-    code = cli.main(["login", "--host", host, "--no-open"])
-
-    assert code == 0
-    assert LEGACY_NOTE in capsys.readouterr().err
-
-
-def test_a_leftover_env_file_never_supplies_the_host(stub_server, isolated_cwd, capsys):
-    (isolated_cwd / ".env.plak").write_text("PLAK_HOST=https://kwaad.example\n")
-
-    assert _resolved_host() == TEST_DEFAULT_HOST
-    code = cli.main(["whoami"])
-
-    assert code == 2
-    assert LEGACY_NOTE in capsys.readouterr().err
-    assert stub_server.requests == []
-
-
-def test_a_leftover_env_file_is_named_when_there_is_no_token(
-    stub_server, host, isolated_cwd, capsys
-):
-    (isolated_cwd / ".env.plak").write_text(f"PLAK_HOST={host}\nPLAK_ACCESS_TOKEN=oud\n")
-
-    code = cli.main(["whoami", "--host", host])
-
-    assert code == 2
-    assert LEGACY_NOTE in capsys.readouterr().err
-    assert stub_server.requests == []
-
-
-def test_a_leftover_env_file_is_named_when_there_is_no_member_session(
-    stub_server, host, isolated_cwd, capsys
-):
-    (isolated_cwd / ".env.plak").write_text(f"PLAK_HOST={host}\nPLAK_ACCESS_TOKEN=oud\n")
-
-    code = cli.main(["group", "create", "team", "--name", "Team", "--host", host])
-
-    assert code == 2
-    assert LEGACY_NOTE in capsys.readouterr().err
-    assert stub_server.requests == []
-
-
-def test_without_a_leftover_env_file_there_is_no_note(stub_server, host, isolated_cwd, capsys):
-    code = cli.main(["whoami", "--host", host])
-
-    assert code == 2
-    assert LEGACY_NOTE not in capsys.readouterr().err
-
-
 # --- toon logout: refresh token in the body, clear reporting ----------------
 
 

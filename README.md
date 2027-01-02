@@ -206,8 +206,7 @@ Where there is no usable keyring, or with `--insecure-storage`, they go
 into `~/.config/toon/hosts.json` (mode 0600; `%APPDATA%\toon\hosts.json`
 on Windows) and `toon login` says so.
 That file also remembers the host you last logged in to; set
-`TOON_CONFIG_DIR` or `XDG_CONFIG_HOME` to move it. An old `.env.plak`
-from an earlier version is no longer read: log in again and delete it.
+`TOON_CONFIG_DIR` or `XDG_CONFIG_HOME` to move it.
 
 No site yet? Create the group and the site from the terminal too; you
 become admin of both. The access flags are optional (`--access`,
