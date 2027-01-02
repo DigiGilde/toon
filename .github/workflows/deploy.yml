@@ -114,7 +114,6 @@ jobs:
       contents: read
       packages: write
     outputs:
-      image: ${{ steps.release.outputs.image || steps.tag.outputs.image }}
       name: ${{ steps.tag.outputs.name }}
       digest: ${{ steps.push.outputs.digest }}
       beta-preview-digest: ${{ steps.beta-preview.outputs.digest }}
@@ -434,6 +433,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [tested, build, github-release]
     permissions:
+      attestations: read
       contents: read
     environment:
       name: productie
@@ -450,6 +450,23 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      # The digest this run built, scanned and attested, never a tag: any
+      # workflow with `packages: write` can move one between the build and
+      # the rollout.
+      - name: Check where the image was built
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          IMAGE: ${{ needs.build.outputs.name }}@${{ needs.build.outputs.digest }}
+          SOURCE_REF: ${{ github.ref }}
+        run: |
+          if ! gh attestation verify "oci://${IMAGE}" --repo "${REPOSITORY}" \
+            --signer-workflow "${REPOSITORY}/.github/workflows/deploy.yml" \
+            --source-ref "${SOURCE_REF}" --deny-self-hosted-runners > /dev/null; then
+            echo "::error::${IMAGE} has no provenance from deploy.yml for ${SOURCE_REF}"
+            exit 1
+          fi
 
       - name: Check the tag format
         run: |
@@ -494,4 +511,54 @@ jobs:
           project-id: ${{ vars.ZAD_PROJECT_ID }}
           deployment-name: productie
           component: beheer
-          image: ${{ needs.build.outputs.image }}
+          image: ${{ needs.build.outputs.name }}@${{ needs.build.outputs.digest }}
+          # ZAD waits 300 s for a synced app to become healthy. With the
+          # default, 300 s for the whole task, the action gives up first and
+          # never says what ZAD found.
+          task-timeout: 600
+
+      # ZAD finishes its task, and the step above passes, also when the app
+      # does not run. So ask Toon itself, on the addresses people use: a base
+      # URL that differs from them fails here too. The body counts, not just
+      # the code: the admin host answers `degraded` with a 200, and the
+      # content host answers every refusal with this neutral 404
+      # (serving/response.py). Nothing is rolled back (TDR-0027).
+      - name: Check that both hosts answer
+        env:
+          ADMIN: https://beheer.toon.rijks.app
+          CONTENT: https://toon.rijks.app
+        run: |
+          set -euo pipefail
+          answer="${RUNNER_TEMP}/healthz"
+          ok() {
+            [ "${code}" = 200 ] && jq -e '.status == "ok"' "${answer}" > /dev/null 2>&1
+          }
+          neutral_404() {
+            [ "${code}" = 404 ] && [ "$(cat "${answer}")" = "Niet gevonden" ]
+          }
+          answers() {
+            for _ in $(seq 1 12); do
+              : > "${answer}"
+              code="$(curl --silent --show-error --max-time 10 --output "${answer}" \
+                --write-out '%{http_code}' "$1/-/healthz" || true)"
+              if "$2"; then
+                return 0
+              fi
+              sleep 5
+            done
+            return 1
+          }
+          failed=0
+          if ! answers "${ADMIN}" ok; then
+            found="$(jq -c '{status, checks}' "${answer}" 2> /dev/null || true)"
+            echo "::error::${ADMIN}/-/healthz does not report ok (HTTP ${code}) ${found}"
+            failed=1
+          fi
+          if ! answers "${CONTENT}" neutral_404; then
+            echo "::error::${CONTENT}/-/healthz does not answer the neutral 404 (HTTP ${code})"
+            failed=1
+          fi
+          if [ "${failed}" != 0 ]; then
+            echo "::error::${TAG} is rolled out and does not answer as it should. Nothing is rolled back: see docs/releasing.md, \"When production fails its check\""
+          fi
+          exit "${failed}"
