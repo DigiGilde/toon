@@ -1,12 +1,17 @@
-# One comment per marker on the pull request: created or updated when the
+# One comment per heading on the pull request: created or updated when the
 # file has content, deleted when it is empty or missing. Meant for a step
 # with `continue-on-error: true`: a fork or Dependabot token is read-only.
 name: Sticky pull request comment
-description: Upsert, or remove, the comment that starts with a marker line.
+description: Upsert, or remove, the comment that opens with a heading.
 
 inputs:
-  marker:
-    description: First line of the comment, the HTML comment that identifies it.
+  heading:
+    description: >-
+      First line of the comment. The comment is found again by this whole
+      line, a visible one: a hidden marker shows up raw in Mattermost.
+    required: true
+  old-marker:
+    description: First line the comment had before, so it is still found and rewritten.
     required: true
   comment-file:
     description: File with the comment body.
@@ -25,11 +30,12 @@ runs:
         REPOSITORY: ${{ github.repository }}
         NUMBER: ${{ github.event.pull_request.number }}
         COMMENT_FILE: ${{ inputs.comment-file }}
-        MARKER: ${{ inputs.marker }}
+        HEADING: ${{ inputs.heading }}
+        OLD_MARKER: ${{ inputs.old-marker }}
       run: |
         set -euo pipefail
         ids="$(gh api --paginate "repos/$REPOSITORY/issues/$NUMBER/comments" \
-          --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith(env.MARKER))) | .id')"
+          --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | split("\n")[0] | rtrimstr("\r") | . == env.HEADING or . == env.OLD_MARKER)) | .id')"
         existing="${ids%%$'\n'*}"
         if [ -s "$COMMENT_FILE" ]; then
           if [ -n "$existing" ]; then

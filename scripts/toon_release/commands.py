@@ -84,8 +84,8 @@ from toon_release.versions import (
 BASE_BRANCH = "origin/beta"
 
 
-COMMENT_MARKER = "<!-- toon-changelog-check -->"
-API_COMMENT_MARKER = "<!-- toon-api-check -->"
+COMMENT_HEADING = "### Changelog check"
+API_COMMENT_HEADING = "### API contract check"
 OPT_OUT = re.compile(r"""(?:^|["'])[ \t]*No changelog entry:[ \t]*\S""", re.MULTILINE)
 GH_PR_CREATE = re.compile(r"\bgh\s+pr\s+create\b")
 
@@ -530,7 +530,7 @@ def report_check(result: CheckResult, comment_file: Path | None) -> int:
     if summary:
         _append("GITHUB_STEP_SUMMARY", "## Changelog\n\n" + "\n".join(summary) + "\n")
     if comment_file is not None:
-        comment = f"{COMMENT_MARKER}\n**Changelog:** {result.warning}\n" if result.warning else ""
+        comment = f"{COMMENT_HEADING}\n\n{result.warning}\n" if result.warning else ""
         comment_file.write_text(comment, encoding="utf-8")
     return 1 if result.errors else 0
 
@@ -582,7 +582,7 @@ def api_check(git: Git, spec: str, diff: Diff) -> ApiCheckResult:
     if changes:
         outcome = f"The next release makes it API {version}." if version else "This cannot be released as it is."
         result.comment = (
-            f"{API_COMMENT_MARKER}\n**API:** changes against the contract of {tag}.\n\n"
+            f"{API_COMMENT_HEADING}\n\nChanges against the contract of {tag}:\n\n"
             + "\n".join(map(_change_line, changes))
             + f"\n\n{outcome}\n"
         )
