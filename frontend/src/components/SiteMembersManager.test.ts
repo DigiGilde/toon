@@ -183,9 +183,11 @@ async function clickField(wrapper: Wrapper) {
   // The listeners go on once the template ref is filled, a tick after mount.
   await nextTick();
   const menu = wrapper.find('[data-testid="site-role-suggestions"]').element as HTMLElement & {
+    popover?: string | null;
     showPopover?: () => void;
   };
   const opened = vi.fn();
+  menu.popover = 'auto';
   menu.showPopover = opened;
   comboBox(wrapper).element.dispatchEvent(new MouseEvent('click', { composed: true }));
   return opened;
