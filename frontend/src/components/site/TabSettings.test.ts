@@ -8,6 +8,7 @@ import AddressSection from '@/components/AddressSection.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import { AUTOSAVE_PAUSE_MS } from '@/composables/autosavedText';
 import { _resetCurrentMemberCache } from '@/composables/currentMember';
+import { _resetInstallationConfigCache } from '@/composables/installationConfig';
 import { SITE_GROUP } from '@/composables/siteGroup';
 import TabSettings from './TabSettings.vue';
 import { fireDetailEvent, problemFetch, serverErrorFetch, untilIdle } from './testHelpers';
@@ -17,6 +18,7 @@ let backend: MockBackend;
 beforeEach(() => {
   // Module-level session cache: every test starts with a fresh /me.
   _resetCurrentMemberCache();
+  _resetInstallationConfigCache();
   backend = makeMockBackend();
   vi.stubGlobal('fetch', backend.fetch);
 });
@@ -168,6 +170,20 @@ describe('site TabSettings: states', () => {
     expect(wrapper.find('[data-testid="site-title-text"]').text()).toBe('Team Aurora website');
     expect(wrapper.find('[data-testid="site-title-form"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="delete-site"]').exists()).toBe(false);
+  });
+});
+
+describe('site TabSettings: without the settings of the installation', () => {
+  it('says so instead of counting the days of an old address wrong', async () => {
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).endsWith('/config') ? serverErrorFetch()(input, init) : backend.fetch(input, init),
+    );
+
+    const wrapper = makeWrapper();
+    await untilIdle();
+
+    expect(wrapper.find('nldd-banner[variant="critical"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="site-address-current"]').exists()).toBe(false);
   });
 });
 
@@ -915,7 +931,7 @@ describe('site TabSettings: address', () => {
     );
   });
 
-  it('gives an admin of the group the form, counting the days /me says', async () => {
+  it('gives an admin of the group the form, counting the days /config says', async () => {
     const wrapper = await loadedWrapper();
     await openForm(wrapper);
     fireDetailEvent(wrapper.find('[data-testid="site-address"]').element, 'input', {

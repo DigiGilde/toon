@@ -17,6 +17,7 @@ import {
   untilQuiet,
 } from '@/components/site/testHelpers';
 import { _resetCurrentMemberCache } from '@/composables/currentMember';
+import { _resetInstallationConfigCache } from '@/composables/installationConfig';
 import { _resetBreadcrumbs, breadcrumbsFor } from '@/composables/breadcrumbs';
 import { _resetAddActions, useAddActions } from '@/composables/addActions';
 import { takePublishedMark } from '@/composables/publishedMark';
@@ -103,6 +104,7 @@ beforeEach(() => {
   _resetBreadcrumbs();
   _resetAddActions();
   _resetCurrentMemberCache();
+  _resetInstallationConfigCache();
 });
 
 afterEach(() => {
@@ -489,7 +491,7 @@ describe('Group: put a site online', () => {
     await untilIdle();
 
     // The group is known, so the sheet does not ask for it; the address is
-    // there, built from the content origin out of /me.
+    // there, built from the content origin out of /config.
     const sheet = publishSheet(wrapper);
     expect(sheet.find('nldd-dropdown').exists()).toBe(false);
 
@@ -537,20 +539,6 @@ describe('Group: put a site online', () => {
     expect(row.find('nldd-link').text()).toBe('Documentatie');
   });
 
-  it('shows the path instead of an address with an empty host when there is no session', async () => {
-    backend.data.loggedInMemberId = null;
-    const { wrapper } = await makeWrapper('/team-aurora');
-
-    await wrapper.find('[data-testid="group-publish"]').trigger('click');
-    chooseFile(wrapper, 'documentatie.zip');
-    await untilIdle();
-
-    expect(wrapper.find('[data-testid="publish-address"]').text()).toContain('/team-aurora/documentatie/');
-    expect(wrapper.find('[data-testid="publish-address"]').text()).not.toContain('https://');
-
-    wrapper.unmount();
-  });
-
   it('loads the group even when the session itself fails unexpectedly', async () => {
     const realFetch = backend.fetch;
     vi.stubGlobal('fetch', ((input: RequestInfo | URL, init?: RequestInit) => {
@@ -563,10 +551,20 @@ describe('Group: put a site online', () => {
 
     const { wrapper } = await makeWrapper('/team-aurora');
 
-    // The group loaded regardless: only the content host in the address
-    // dropped out, not the whole page.
+    // The group loaded regardless: a role that is not known hides nothing here.
     expect(wrapper.find('h1').text()).toBe('Team Aurora');
     expect(wrapper.find('[data-testid="group-publish"]').exists()).toBe(true);
+  });
+
+  it('shows the error when the settings of the installation cannot be fetched', async () => {
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).endsWith('/config') ? serverErrorFetch()(input, init) : backend.fetch(input, init),
+    );
+
+    const { wrapper } = await makeWrapper('/team-aurora');
+
+    expect(wrapper.find('nldd-banner[variant="critical"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="group-publish"]').exists()).toBe(false);
   });
 
   it('handles the request from the toolbar here, on every tab', async () => {
@@ -850,7 +848,7 @@ describe('Group: renaming the group', () => {
 });
 
 describe('Group: the address of the group', () => {
-  it('offers the form to a group admin, with the content host of /me in the example', async () => {
+  it('offers the form to a group admin, with the content host of /config in the example', async () => {
     const { wrapper } = await makeWrapper('/team-aurora/-/settings');
 
     expect(wrapper.find('[data-testid="group-address-start"]').exists()).toBe(true);
@@ -894,7 +892,7 @@ describe('Group: the address of the group', () => {
     expect(wrapper.find('[data-testid="group-address-readonly"]').exists()).toBe(true);
   });
 
-  it('counts the days /me says an old address redirects', async () => {
+  it('counts the days /config says an old address redirects', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-10-08T10:00:00Z'));
     try {

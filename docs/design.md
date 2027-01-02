@@ -128,7 +128,7 @@ platform administrator may do without a group role (§3.4).
 
 | Action | Minimum |
 |---|---|
-| Read own profile (`/me`), read the overview | active member |
+| Read own profile (`/me`), the settings of the installation (`/config`) and the overview | active member |
 | Activate, deactivate a member; read the platform member list; grant the platform role | platform administrator |
 | Create a group; the creator becomes group `admin` | active member |
 | Read a group, read its member list | group `reader`, or platform administrator |
@@ -1314,7 +1314,7 @@ the admin host gets the full admin CSP plus `noindex`, JSON gets
 `style-src`, which allows `'unsafe-inline'` because Swagger UI puts style
 attributes on its elements; `script-src` stays `'self'`.
 
-The SPA reads the content origin from `/me` and builds every shareable URL
+The SPA reads the content origin from `/config` and builds every shareable URL
 (public URL, secret link, preview link, CI snippet) on it, never on
 `window.location.origin`. Route guard: `/-/platform` is platform administration,
 and denial is the default when the session cannot be resolved. Interface

@@ -24,6 +24,7 @@ import SiteRow, { SITE_COLUMNS, SITE_COLUMNS_SM } from '../components/SiteRow.vu
 import PublishSheet from '../components/PublishSheet.vue';
 import { fetchCurrentMember } from '../composables/currentMember';
 import { usePageDrop } from '../composables/fileDrop';
+import { fetchInstallationConfig } from '../composables/installationConfig';
 import { goToDone } from '../composables/publishedMark';
 import { mayCreateSiteIn, mayOpenGroup } from '../composables/roles';
 import { t } from '@/i18n';
@@ -38,7 +39,7 @@ const router = useRouter();
 const state = ref<State>('loading');
 const data = ref<Overview | null>(null);
 const errorMessage = ref('');
-/** Content origin from `/me`; the sheet uses it to show the site's address. */
+/** Content origin from `/config`; the sheet uses it to show the site's address. */
 const contentBase = ref('');
 /** From `/me`; the sheet uses `groupRoles` to filter the group picker. */
 const me = ref<Me | null>(null);
@@ -46,14 +47,16 @@ const me = ref<Me | null>(null);
 async function loading(): Promise<void> {
   state.value = 'loading';
   try {
-    // The session is not a precondition here: if it fails, only the host in
-    // the displayed address drops out, and that must not topple the overview.
-    const [result, loggedIn] = await Promise.all([
+    // The roles and the settings are not a precondition here: without the
+    // settings only the host in the displayed address drops out, and that must
+    // not topple the overview.
+    const [result, loggedIn, config] = await Promise.all([
       overview(),
       fetchCurrentMember().catch(() => null),
+      fetchInstallationConfig().catch(() => null),
     ]);
     me.value = loggedIn as Me | null;
-    contentBase.value = me.value?.contentBaseUrl ?? '';
+    contentBase.value = config?.contentBaseUrl ?? '';
     data.value = result;
     const hasContent = result.groups.length > 0;
     state.value = hasContent ? 'filled' : 'empty';

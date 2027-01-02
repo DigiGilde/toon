@@ -16,10 +16,11 @@ import { useRoute, useRouter } from 'vue-router';
 
 import * as toon from '@/api/toon';
 import { ApiError } from '@/api/client';
-import type { Me, Site } from '@/api/types';
+import type { Site } from '@/api/types';
 import ErrorBanner from '@/components/ErrorBanner.vue';
 import { fetchCurrentMember } from '@/composables/currentMember';
 import { crumbGroup, crumbOverview, setBreadcrumbs } from '@/composables/breadcrumbs';
+import { fetchInstallationConfig } from '@/composables/installationConfig';
 import { useLoader } from '@/composables/loader';
 import { takePublishedMark } from '@/composables/publishedMark';
 import ShieldingNotice from '@/components/site/ShieldingNotice.vue';
@@ -70,18 +71,19 @@ async function fetchDone() {
   keyRequested = false;
   site.value = null;
   const fromPublish = takePublishedMark(router);
-  const [detail, loggedIn] = await Promise.all([
+  const [detail, config] = await Promise.all([
     toon.site(groupSlug.value, siteSlug.value),
+    fetchInstallationConfig(),
+    // For the breadcrumbs, which read the roles from it.
     fetchCurrentMember(),
   ]);
-  return { detail, loggedIn, fromPublish };
+  return { detail, config, fromPublish };
 }
 
 const { loading, error } = useLoader(
   fetchDone,
-  ({ detail, loggedIn, fromPublish }) => {
-    // currentMember stores the /me response typed as Member; contentBaseUrl rides along.
-    contentBase.value = (loggedIn as Me | null)?.contentBaseUrl ?? '';
+  ({ detail, config, fromPublish }) => {
+    contentBase.value = config.contentBaseUrl;
     groupName.value = detail.group.name;
     site.value = detail.site;
     if (detail.site.access.keys && fromPublish) {

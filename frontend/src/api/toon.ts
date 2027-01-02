@@ -22,6 +22,7 @@ import type {
   Group,
   GroupDetail,
   GroupMember,
+  InstallationConfig,
   Invitee,
   Key,
   KeyCreated,
@@ -55,13 +56,17 @@ function join(base: string, ...segments: string[]): string {
 // -- Session --------------------------------------------------------------
 
 /**
- * The logged-in member, plus the content origin that shared links belong on.
- * Raises an ApiError with status 401 when there is no (valid) session; the
- * router guard and the landing page use this to tell logged in
- * from logged out.
+ * The logged-in member, with their roles. Raises an ApiError with status 401
+ * when there is no (valid) session; the router guard and the landing page use
+ * this to tell logged in from logged out.
  */
 export function me(): Promise<Me> {
   return request<Me>(`${BASE}/me`);
+}
+
+/** The settings of this installation. Needs a session, like `me`. */
+export function installationConfig(): Promise<InstallationConfig> {
+  return request<InstallationConfig>(`${BASE}/config`);
 }
 
 /** Who runs this installation, for the privacy and accessibility pages. Needs no session. */

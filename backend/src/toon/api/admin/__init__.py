@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from toon.api.admin import cli, me, notifications, overview
+from toon.api.admin import cli, installation, me, notifications, overview
 from toon.api.admin.common import KEY_ADMIN_ONLY, KEY_CSRF_INVALID, KEY_NO_SESSION, KEY_NOT_GROUP_MEMBER
 from toon.api.admin.dependencies import require_csrf
 from toon.api.admin.feedback import add_feedback_routes
@@ -52,6 +52,7 @@ def make_admin_router() -> APIRouter:
     # of the paths in the OpenAPI schema and the order in which a request is
     # matched against the routes.
     me.add_routes(router)
+    installation.add_routes(router)
     overview.add_routes(router)
     group.add_routes(router)
     site.add_routes(router)

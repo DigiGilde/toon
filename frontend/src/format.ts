@@ -220,7 +220,7 @@ export function accessSummary(access: Access): string {
 /**
  * Absolute URL on the content host for a content path such as
  * `/group/site/_preview/pr-42/`. `base` is the `contentBaseUrl` from
- * `/me`; never `window.location.origin`, which is the admin host, where
+ * `/config`; never `window.location.origin`, which is the admin host, where
  * content paths return a 404.
  */
 export function contentUrl(base: string, path: string): string {

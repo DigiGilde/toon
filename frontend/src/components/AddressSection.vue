@@ -24,7 +24,7 @@ const props = defineProps<{
   site?: string;
   previousSlugs: PreviousSlug[];
   contentBase: string;
-  /** How many days an old address keeps redirecting, from `/me`. */
+  /** How many days an old address keeps redirecting, from `/config`. */
   redirectDays: number;
   canChange: boolean;
   /** Admin of this site, but without a role in its group: told why that is not enough. */

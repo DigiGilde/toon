@@ -29,6 +29,7 @@ import ErrorBanner from '@/components/ErrorBanner.vue';
 import PublishSheet from '@/components/PublishSheet.vue';
 import { fetchCurrentMember } from '@/composables/currentMember';
 import { usePageDrop } from '@/composables/fileDrop';
+import { fetchInstallationConfig } from '@/composables/installationConfig';
 import { goToDone } from '@/composables/publishedMark';
 import { isGroupAdmin, mayCreateSiteIn, mayManageGroupMembers } from '@/composables/roles';
 import { stayOnNextMove } from '@/composables/routeAnnouncer';
@@ -52,7 +53,7 @@ const loading = ref(true);
 const error = ref<unknown>(null);
 const detail = ref<GroupDetail | null>(null);
 const sheetOpen = ref(false);
-/** Content origin from `/me`; the sheet uses it to show the site's address. */
+/** Content origin from `/config`; the sheet uses it to show the site's address. */
 const contentBase = ref('');
 /** From `/me`; gates the publish button and feeds the sheet's own filtering. */
 const me = ref<Me | null>(null);
@@ -62,9 +63,8 @@ const me = ref<Me | null>(null);
  * could not be fetched again after it.
  */
 const shownSlug = ref(groupSlug.value);
-// A failed session fetch must not topple the page (same stance as
-// `contentBase` above): with the role unknown, the button stays rather than
-// stranding a flow that may well be allowed.
+// A failed session fetch must not topple the page: with the role unknown, the
+// button stays rather than stranding a flow that may well be allowed.
 const canPublish = computed(() => me.value == null || mayCreateSiteIn(me.value, shownSlug.value));
 // Same for the members: the server still says why it refuses.
 const canManageMembers = computed(
@@ -78,20 +78,23 @@ const canAdminGroup = computed(() => isGroupAdmin(me.value, shownSlug.value));
 const canRenameGroup = computed(() => isGroupAdmin(me.value, shownSlug.value));
 // Same for the address.
 const canChangeAddress = computed(() => isGroupAdmin(me.value, shownSlug.value));
-const redirectDays = computed(() => me.value?.slugRedirectDays ?? 0);
+/** From `/config`: how many days an old address keeps redirecting. */
+const redirectDays = ref(0);
 
 async function loadGroup(): Promise<void> {
   loading.value = true;
   error.value = null;
   try {
-    // The session is not a precondition here: if it fails, only the host in
-    // the displayed address drops out, and that must not topple the group page.
-    const [fetched, loggedIn] = await Promise.all([
+    // The session is not a precondition here. The settings are: the addresses
+    // on the page and the day an old one stops redirecting are made of them.
+    const [fetched, loggedIn, config] = await Promise.all([
       api.group(groupSlug.value),
       fetchCurrentMember().catch(() => null),
+      fetchInstallationConfig(),
     ]);
     me.value = loggedIn as Me | null;
-    contentBase.value = me.value?.contentBaseUrl ?? '';
+    contentBase.value = config.contentBaseUrl;
+    redirectDays.value = config.slugRedirectDays;
     detail.value = fetched;
     shownSlug.value = fetched.group.slug;
   } catch (e) {

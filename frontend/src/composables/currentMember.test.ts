@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MOCK_CONTENT_BASE } from '../../tests/mock-api';
 import {
   _resetCurrentMemberCache,
   currentMemberState,
@@ -27,7 +26,6 @@ const MEMBER = {
   createdAt: '2026-01-01T00:00:00Z',
   lastLoginAt: null,
   lastActiveAt: null,
-  contentBaseUrl: MOCK_CONTENT_BASE,
 };
 
 function response(status: number, body: object, type = 'application/problem+json'): Response {

@@ -141,7 +141,7 @@ NL: Final[dict[str, str]] = {
         "Adressen zijn slugs en kunnen veranderen; de API kent alleen het huidige, een oude slug geeft 404.\n"
     ),
     "Session": "Sessie",
-    "Who am I, and where does my content live.": "Wie ben ik, en waar staat mijn content.",
+    "Who am I, and where do I have a role.": "Wie ben ik, en waar heb ik een rol.",
     "Overview": "Overzicht",
     "Home screen of the SPA: your own groups with their sites.": (
         "Startscherm van de SPA: de eigen groepen met hun sites."
@@ -213,8 +213,9 @@ NL: Final[dict[str, str]] = {
         "Het auditlog teruglezen: wie deed wat, wanneer en met welke uitkomst. Alleen voor platformbeheerders."
     ),
     "Installation": "Installatie",
-    "The organisation that runs this installation of Toon, and how to reach it.": (
-        "De organisatie die deze installatie van Toon draait, en hoe je die bereikt."
+    "The organisation that runs this installation of Toon, how to reach it, and the settings a client builds on.": (
+        "De organisatie die deze installatie van Toon draait, hoe je die bereikt, en de instellingen waarop een client "
+        "bouwt."
     ),
     "Publish a bundle, live or as a preview": "Een bundel publiceren, live of als preview",
     (
@@ -690,31 +691,51 @@ NL: Final[dict[str, str]] = {
     ),
     "The signed-in member": "Het ingelogde lid",
     (
-        "Returns the member behind the current admin session, plus the origin on which the SPA builds content links, "
-        "preview links and secret links. This is also the cheapest way to check whether the session is still valid.\n"
+        "Returns the member behind the current admin session. This is also the cheapest way to check whether the "
+        "session is still valid.\n"
         "\n"
         "`groupRoles` and `siteRoles` say where this member is allowed to do something, so the SPA knows what to "
         "offer. `siteRoles` only contains the sites with a direct site role; on every other site of a group the group "
         "role from `groupRoles` applies. A platform administrator can have both lists empty: they manage people and "
         "groups, and give themselves a group role to make content visible to them.\n"
         "\n"
+        "The settings of the installation in this answer are deprecated: read them from `GET /config`.\n"
+        "\n"
         "**Who can call this:** any active member with a valid admin session. A member with status `deactivated` gets "
         "403, as on every other endpoint."
     ): (
-        "Geeft het lid achter de huidige beheersessie, plus de origin waarop de SPA content-links, preview-links en "
-        "geheime links bouwt. Dit is meteen de goedkoopste manier om te controleren of de sessie nog geldig is.\n"
+        "Geeft het lid achter de huidige beheersessie. Dit is meteen de goedkoopste manier om te controleren of de "
+        "sessie nog geldig is.\n"
         "\n"
         "`groupRoles` en `siteRoles` zeggen waar dit lid iets mag, zodat de SPA weet wat ze aanbiedt. `siteRoles` "
         "bevat alleen de sites met een eigen siterol; op elke andere site van een groep geldt de groepsrol uit "
         "`groupRoles`. Een platformbeheerder kan beide lijsten leeg hebben: hij beheert mensen en groepen, en geeft "
         "zichzelf voor content een zichtbare groepsrol.\n"
         "\n"
+        "De instellingen van de installatie in dit antwoord zijn verouderd: lees ze uit `GET /config`.\n"
+        "\n"
         "**Mag:** elk actief lid met een geldige beheersessie. Een lid met status `deactivated` krijgt 403, net als op "
         "elk ander endpoint."
     ),
-    "The member behind the current session, with the content origin.": (
-        "Het lid achter de huidige sessie, met de content-origin."
+    "The member behind the current session, with their roles.": (
+        "Het lid achter de huidige sessie, met de eigen rollen."
     ),
+    "The settings of this installation": "De instellingen van deze installatie",
+    (
+        "Returns the settings of this installation that a client needs to build links and CI workflows: the origin of "
+        "the published content, what CI publishing accepts, and how long an old address redirects. They only change "
+        "when the installation is configured or updated, so a client can ask once and keep the answer.\n"
+        "\n"
+        "**Who can call this:** any active member with a valid admin session."
+    ): (
+        "Geeft de instellingen van deze installatie die een client nodig heeft om links en CI-workflows te bouwen: de "
+        "origin van de gepubliceerde content, wat publiceren vanuit CI accepteert, en hoe lang een oud adres "
+        "doorstuurt. Ze veranderen alleen als de installatie wordt ingesteld of bijgewerkt, dus een client kan ze één "
+        "keer opvragen en het antwoord bewaren.\n"
+        "\n"
+        "**Mag:** elk actief lid met een geldige beheersessie."
+    ),
+    "The settings, the same for every member.": "De instellingen, voor elk lid gelijk.",
     "Not authenticated. There is no valid admin session: the cookie is missing, invalid or expired (`NO_SESSION`).": (
         "Niet geauthenticeerd. Er is geen geldige beheersessie: het cookie ontbreekt, is ongeldig of is verlopen "
         "(`NO_SESSION`)."
@@ -4167,8 +4188,23 @@ NL: Final[dict[str, str]] = {
         "middernacht, Amsterdamse tijd. De SPA haalt het getal hier vandaan, zodat haar teksten zeggen wat de server "
         "doet."
     ),
-    "The signed-in member, extended with what the SPA needs to build links.": (
-        "Het ingelogde lid, aangevuld met wat de SPA nodig heeft om links te bouwen."
+    "The signed-in member, with their roles and the language they chose.": (
+        "Het ingelogde lid, met de eigen rollen en de gekozen taal."
+    ),
+    "The settings of this installation: the same for every member.": (
+        "De instellingen van deze installatie: voor elk lid gelijk."
+    ),
+    "Deprecated, and gone in API 2: use `contentBaseUrl` from `GET /config`.": (
+        "Verouderd, en weg in API 2: gebruik `contentBaseUrl` uit `GET /config`."
+    ),
+    "Deprecated, and gone in API 2: use `ciForgejoHosts` from `GET /config`.": (
+        "Verouderd, en weg in API 2: gebruik `ciForgejoHosts` uit `GET /config`."
+    ),
+    "Deprecated, and gone in API 2: use `ciAudience` from `GET /config`.": (
+        "Verouderd, en weg in API 2: gebruik `ciAudience` uit `GET /config`."
+    ),
+    "Deprecated, and gone in API 2: use `slugRedirectDays` from `GET /config`.": (
+        "Verouderd, en weg in API 2: gebruik `slugRedirectDays` uit `GET /config`."
     ),
     "Slug of the group this site is in.": "Slug van de groep waar deze site in zit.",
     (
@@ -4443,10 +4479,10 @@ NL: Final[dict[str, str]] = {
     "A site with the summary the SPA shows in lists.": "Een site met de samenvatting die de SPA in lijsten toont.",
     "`github` or `forgejo`.": "`github` of `forgejo`.",
     (
-        "Base URL of the Forgejo instance, one of `ciForgejoHosts` from `GET /me`. Required for `forgejo`; omit for "
-        "`github` (or `https://github.com`)."
+        "Base URL of the Forgejo instance, one of `ciForgejoHosts` from `GET /config`. Required for `forgejo`; omit "
+        "for `github` (or `https://github.com`)."
     ): (
-        "Basis-URL van de Forgejo-instantie, een van `ciForgejoHosts` uit `GET /me`. Verplicht bij `forgejo`; bij "
+        "Basis-URL van de Forgejo-instantie, een van `ciForgejoHosts` uit `GET /config`. Verplicht bij `forgejo`; bij "
         "`github` weglaten (of `https://github.com`)."
     ),
     "Owner of the repository: user or organisation.": "Eigenaar van de repository: gebruiker of organisatie.",

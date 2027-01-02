@@ -172,15 +172,11 @@ describe('Groups', () => {
       createdAt: '2026-01-01T00:00:00Z',
       lastLoginAt: null,
       lastActiveAt: null,
-      contentBaseUrl: 'https://sites.toon.test',
       groupRoles: [{ groupSlug: 'leeg', role: 'reader' }],
       siteRoles: [
         { groupSlug: 'team-aurora', siteSlug: 'website', role: 'admin', effectiveRole: 'admin' },
       ],
-      ciForgejoHosts: [],
-      ciAudience: 'https://toon.test',
       language: null,
-      slugRedirectDays: 30,
     });
 
     const wrapper = await mountComponent();

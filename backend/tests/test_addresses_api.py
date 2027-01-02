@@ -41,7 +41,7 @@ from toon.api.admin.dependencies import CREATION_MAX_PER_WINDOW
 from toon.api.admin.groups import group as group_routes
 from toon.api.admin.sites import site as site_routes
 from toon.audit.pseudonymisation import pseudonymise
-from toon.constants import MAX_PREVIOUS_SLUGS, SLUG_REDIRECT_DAYS, AccessBase, Role
+from toon.constants import MAX_PREVIOUS_SLUGS, AccessBase, Role
 from toon.models.audit import AuditLogEntry
 from toon.models.identity import Group, GroupMember
 from toon.models.publication import Site
@@ -1118,15 +1118,6 @@ class TestPreviousSlugs:
 
         for response in (named, access, unchanged):
             assert [old["slug"] for old in response.json()["previousSlugs"]] == ["team"]
-
-
-class TestMe:
-    async def test_it_says_how_many_days_an_old_address_redirects(self, client, app, data):
-        login(client, app, sub="lid-a", email="a@example.nl")
-
-        response = await client.get(f"{BASE}/me")
-
-        assert response.json()["slugRedirectDays"] == SLUG_REDIRECT_DAYS == 30
 
 
 class TestCreatingOnARecentAddress:

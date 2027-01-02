@@ -72,7 +72,7 @@ class SiteRepositoryBody(ApiModel):
     host: str | None = Field(
         default=None,
         description=(
-            "Base URL of the Forgejo instance, one of `ciForgejoHosts` from `GET /me`. Required for "
+            "Base URL of the Forgejo instance, one of `ciForgejoHosts` from `GET /config`. Required for "
             "`forgejo`; omit for `github` (or `https://github.com`)."
         ),
         examples=["https://code.overheid.nl"],

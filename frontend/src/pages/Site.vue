@@ -3,11 +3,12 @@ import { computed, provide, ref, watch, watchEffect, type ComputedRef, type Ref 
 import { useRoute, useRouter } from 'vue-router';
 
 import * as toon from '@/api/toon';
-import type { Me, Site, SiteDetail } from '@/api/types';
+import type { Site, SiteDetail } from '@/api/types';
 import { fetchCurrentMember } from '@/composables/currentMember';
 import { crumbGroup, crumbOverview, setBreadcrumbs } from '@/composables/breadcrumbs';
 import { stayOnNextMove } from '@/composables/routeAnnouncer';
 import { useTabBarMenuInApp } from '@/composables/tabBarMenu';
+import { fetchInstallationConfig } from '@/composables/installationConfig';
 import { useLoader } from '@/composables/loader';
 import { useSteadyPanel } from '@/composables/steadyPanel';
 import { SITE_GROUP } from '@/composables/siteGroup';
@@ -24,7 +25,7 @@ const groupSlug = computed(() => String(route.params.group ?? ''));
 const siteSlug = computed(() => String(route.params.site ?? ''));
 
 const detail = ref<SiteDetail | null>(null);
-/** Content origin from `/me`; the tabs build every shared link on it. */
+/** Content origin from `/config`; the tabs build every shared link on it. */
 const contentBase = ref('');
 
 const site = computed<Site | null>(() => detail.value?.site ?? null);
@@ -36,16 +37,17 @@ provide(SITE_GROUP, {
 });
 
 /**
- * Fetches site and session; throws when the site cannot be shown. The site and
- * not its group: a role on the site alone does not open the group.
+ * Fetches site and settings; throws when the site cannot be shown. The site and
+ * not its group: a role on the site alone does not open the group. The session
+ * comes along for the breadcrumbs, which read the roles from it.
  */
 async function fetchData(): Promise<{ fetched: SiteDetail; contentBase: string }> {
-  const [fetched, loggedIn] = await Promise.all([
+  const [fetched, config] = await Promise.all([
     toon.site(groupSlug.value, siteSlug.value),
+    fetchInstallationConfig(),
     fetchCurrentMember(),
   ]);
-  // currentMember stores the /me response typed as Member; contentBaseUrl rides along.
-  return { fetched, contentBase: (loggedIn as Me | null)?.contentBaseUrl ?? '' };
+  return { fetched, contentBase: config.contentBaseUrl };
 }
 
 const { loading, error, reload } = useLoader(

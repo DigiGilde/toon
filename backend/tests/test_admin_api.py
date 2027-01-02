@@ -254,19 +254,6 @@ class TestAuthorization:
         assert response.json()["ssoSubject"] == "lid-a"
         assert response.json()["status"] == "active"
 
-    async def test_me_gives_content_base_back(self, client, app, data):
-        """The SPA builds public, secret and preview links on contentBaseUrl:
-        the configured content host, never the admin host it is talking to."""
-        login(client, app, sub="lid-a", email="a@example.nl")
-        response = await client.get(f"{BASE}/me")
-        assert response.json()["contentBaseUrl"] == CONTENT_BASE_URL
-
-        app.state.settings = app.state.settings.model_copy(
-            update={"content_base_url": "https://sites.toon.example/"}
-        )
-        response = await client.get(f"{BASE}/me")
-        assert response.json()["contentBaseUrl"] == "https://sites.toon.example"
-
     async def test_not_group_member_may_no_site_create(self, client, app, data):
         headers = login(client, app, sub="lid-b", email="b@example.nl")
         response = await client.post(
