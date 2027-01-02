@@ -27,9 +27,10 @@ from toon_cli.feedback_issue import (
     LABEL,
     Counts,
     Open,
+    digests,
+    issue_marker,
     make_body,
     make_comment,
-    markers,
 )
 
 SITE = "team-aurora/website"
@@ -91,7 +92,7 @@ def _run(fake: FakeGitHub, host: str, *extra: str) -> int:
 
 
 def _body(host: str, answer: dict, *, site: str | None = SITE, site_id: str | None = None) -> str:
-    return make_body(markers(host, SITE, site_id)[0], feedback_issue.parse_counts(answer), host, site, TODAY)
+    return make_body(issue_marker(digests(host, SITE, site_id)[0]), feedback_issue.parse_counts(answer), host, site, TODAY)
 
 
 def _issue(body: str, **values) -> dict:
@@ -116,7 +117,7 @@ def test_the_first_open_feedback_opens_an_issue_with_numbers_and_links(stub_serv
     [issue] = fake.sent("POST", "/issues")
     assert issue["title"] == "Feedback on Toon: team-aurora/website"
     assert issue["labels"] == [LABEL]
-    assert issue["body"].splitlines()[0] == markers(host, SITE, None)[0]
+    assert issue["body"].splitlines()[0] == issue_marker(digests(host, SITE, None)[0])
     assert "7 open feedback items wait in Toon." in issue["body"]
     assert f"| [Live site]({host}/{SITE}/feedback?target=live) | 2 | 1 |" in issue["body"]
     assert f"| [Preview pr-42]({host}/{SITE}/feedback?target=preview&ref=pr-42) (#42) | 1 | 0 |" in issue["body"]
@@ -187,7 +188,7 @@ def test_an_issue_closed_by_hand_opens_again_while_feedback_is_open(stub_server,
 @pytest.mark.parametrize("closed_issue", [True, False])
 def test_without_feedback_and_without_an_open_issue_nothing_is_written(stub_server, host, fake, closed_issue):
     _toon(stub_server, NOTHING)
-    fake.on("GET", "/issues", [_issue(markers(host, SITE, None)[0], state="closed")] if closed_issue else [])
+    fake.on("GET", "/issues", [_issue(issue_marker(digests(host, SITE, None)[0]), state="closed")] if closed_issue else [])
 
     assert _run(fake, host) == 0
     assert fake.calls() == [("GET", "/issues")]
@@ -206,7 +207,7 @@ def test_a_planted_issue_another_site_and_a_pull_request_are_left_alone(stub_ser
         [
             _issue(body, number=1, user=SOMEONE),
             _issue(body, number=2, user=None),
-            _issue(body.replace(markers(host, SITE, None)[0], markers(host, "team-aurora/website-2", None)[0]), number=3),
+            _issue(body.replace(issue_marker(digests(host, SITE, None)[0]), issue_marker(digests(host, "team-aurora/website-2", None)[0])), number=3),
             _issue(f"Quoted:\n{body}", number=4),
             _issue(body, number=6, pull_request={}),
             {**_issue(""), "number": 7, "body": None},
@@ -358,7 +359,7 @@ def pulls(fake) -> FakeGitHub:
 
 
 def _comment(host: str, new: int, seen: int, *, site: str = SITE, site_id: str | None = None, **values) -> dict:
-    body = make_comment(markers(host, site, site_id)[0], 42, Open(new, seen), host, site)
+    body = make_comment(digests(host, site, site_id)[0], 42, Open(new, seen), host, site)
     return {"id": 9, "body": body, "user": BOT, **values}
 
 
@@ -385,8 +386,12 @@ def test_open_feedback_on_a_preview_gets_a_label_and_then_a_comment(stub_server,
     assert comment["body"].splitlines()[:3] == [
         f"### Feedback on Toon preview `pr-42` of {SITE}",
         "",
-        f"1 open feedback item waits in [Toon]({host}/{SITE}/feedback?target=preview&ref=pr-42): 1 new, 0 seen.",
+        (
+            f"1 open feedback item waits in [Toon]({host}/{SITE}/feedback?target=preview&ref=pr-42"
+            f"#toon-feedback-{digests(host, SITE, None)[0]}-open): 1 new, 0 seen."
+        ),
     ]
+    assert "<!--" not in comment["body"]
     assert "Commented on #42." in capsys.readouterr().out
 
 
@@ -469,7 +474,10 @@ def test_once_all_is_resolved_the_comment_says_so_and_the_label_goes(stub_server
 
     assert _comment_calls(pulls) == [("PATCH", "/issues/comments/9"), ("DELETE", f"{LABELS}/{LABEL}")]
     [update] = pulls.sent("PATCH", "/issues/comments/9")
-    assert "No open feedback." in update["body"]
+    assert (
+        f"No open feedback in [Toon]({host}/{SITE}/feedback?target=preview&ref=pr-42"
+        f"#toon-feedback-{digests(host, SITE, None)[0]}-resolved)." in update["body"].splitlines()
+    )
     assert ("GET", "/pulls") not in pulls.calls()
 
 
@@ -498,6 +506,42 @@ def test_the_label_stays_while_another_site_has_open_feedback(stub_server, host,
     assert _comment_calls(pulls) == ([("DELETE", f"{LABELS}/{LABEL}")] if label_goes else [])
 
 
+def _old_comment(host: str, state: str, *, site: str = SITE, **values) -> dict:
+    """As it was with a hidden marker for a last line."""
+    body = (
+        f"### Feedback on Toon preview `pr-42` of {site}\n\nNumbers.\n\n"
+        f"<!-- toon-feedback {digests(host, site, None)[0]} {state} -->"
+    )
+    return {"id": 9, "body": body, "user": BOT, **values}
+
+
+def test_a_comment_with_the_old_marker_is_rewritten(stub_server, host, pulls):
+    _toon(stub_server, SOME)
+    pulls.on("GET", "/issues", [LABELLED_PULL])
+    pulls.on("GET", COMMENTS, [_old_comment(host, "open")])
+    assert _run(pulls, host, "--comment-on-pr") == 0
+    assert _comment_calls(pulls) == [("PATCH", "/issues/comments/9")]
+    assert pulls.sent("PATCH", "/issues/comments/9") == [{"body": _comment(host, 1, 0)["body"]}]
+
+
+@pytest.mark.parametrize(("state", "label_goes"), [("open", False), ("resolved", True)])
+def test_the_old_marker_of_another_site_still_holds_the_label(stub_server, host, pulls, state, label_goes):
+    _toon(stub_server, NOTHING)
+    pulls.on("GET", "/issues", [LABELLED_PULL])
+    pulls.on("GET", COMMENTS, [_comment(host, 0, 0), _old_comment(host, state, site="team-aurora/docs", id=10)])
+    assert _run(pulls, host, "--comment-on-pr") == 0
+    assert _comment_calls(pulls) == ([("DELETE", f"{LABELS}/{LABEL}")] if label_goes else [])
+
+
+def test_two_hidden_sites_keep_a_comment_each(stub_server, host, pulls):
+    """Their comments read the same, so only the link tells them apart."""
+    _toon(stub_server, SOME)
+    other = make_comment(digests(host, "team-aurora/docs", "another-id")[0], 42, Open(3, 0), host, None)
+    pulls.on("GET", COMMENTS, [{"id": 10, "body": other, "user": BOT}])
+    assert _run(pulls, host, "--site-id", SITE_ID, "--hide-site", "--comment-on-pr") == 0
+    assert _comment_calls(pulls) == [("POST", LABELS), ("POST", COMMENTS)]
+
+
 def test_a_planted_quoted_or_empty_comment_is_left_alone(stub_server, host, pulls):
     _toon(stub_server, SOME)
     pulls.on_user(_token_without_an_owner)
@@ -507,8 +551,9 @@ def test_a_planted_quoted_or_empty_comment_is_left_alone(stub_server, host, pull
         COMMENTS,
         [
             {"id": 1, "body": body, "user": SOMEONE},
-            {"id": 2, "body": f"{body}\nMooi!", "user": BOT},
-            {"id": 5, "body": f"{body} Mooi!", "user": BOT},
+            {"id": 2, "body": "> " + body.replace("\n", "\n> "), "user": BOT},
+            {"id": 5, "body": body.replace("#toon-feedback-", "#"), "user": BOT},
+            {"id": 6, "body": f"{_old_comment(host, 'open')['body']}\nMooi!", "user": BOT},
             {"id": 3, "body": None, "user": BOT},
             {"id": 4, "body": "", "user": BOT},
         ],
@@ -534,7 +579,8 @@ def test_a_hidden_site_is_not_in_the_comment_either(stub_server, host, pulls):
     _toon(stub_server, SOME)
     assert _run(pulls, host, "--site-id", SITE_ID, "--hide-site", "--comment-on-pr") == 0
     [comment] = pulls.sent("POST", COMMENTS)
-    assert f"1 open feedback item waits in [Toon]({host}): 1 new, 0 seen." in comment["body"]
+    link = f"{host}/#toon-feedback-{digests(host, SITE, SITE_ID)[0]}-open"
+    assert f"1 open feedback item waits in [Toon]({link}): 1 new, 0 seen." in comment["body"]
     for secret in ("aurora", "website", SITE_ID):
         assert secret not in comment["body"]
 

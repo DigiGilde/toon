@@ -73,5 +73,6 @@ jobs:
         uses: ./.github/actions/sticky-comment
         with:
           token: ${{ github.token }}
-          marker: "<!-- toon-api-check -->"
+          heading: "### API contract check"
+          old-marker: "<!-- toon-api-check -->"
           comment-file: ${{ runner.temp }}/api-comment.md

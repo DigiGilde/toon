@@ -904,7 +904,7 @@ class TestApiCheck:
         result = commands.api_check(released.handle, spec_with(paths=("/a", "/b")), lambda b, h: [change(1)])
         assert result.errors == []
         assert result.comment == (
-            "<!-- toon-api-check -->\n**API:** changes against the contract of v2026.9.1.\n\n"
+            "### API contract check\n\nChanges against the contract of v2026.9.1:\n\n"
             "- `GET /b`: endpoint added\n\nThe next release makes it API 1.1.0.\n"
         )
 
@@ -980,7 +980,7 @@ class TestApiCheck:
         out = capsys.readouterr().out
         assert "::error title=API contract::Breaking API change: GET /a: api path removed." in out
         assert summary.read_text(encoding="utf-8").startswith("## API contract\n\n- Breaking API change")
-        assert comment.read_text(encoding="utf-8").startswith("<!-- toon-api-check -->\n")
+        assert comment.read_text(encoding="utf-8").startswith("### API contract check\n\n")
 
     def test_main_passes_an_unchanged_contract_and_empties_the_comment(self, released, tmp_path, capsys):
         (tmp_path / "head.json").write_text(SPEC, encoding="utf-8")
@@ -1226,7 +1226,7 @@ class TestCheckCommand:
         out = capsys.readouterr().out
         assert f"::warning title=Changelog::{commands.WARNING}\n" in out
         assert f"::notice title=What's new::{commands.HINT}\n" in out
-        assert comment.read_text() == f"{commands.COMMENT_MARKER}\n**Changelog:** {commands.WARNING}\n"
+        assert comment.read_text() == f"### Changelog check\n\n{commands.WARNING}\n"
         assert "- **Warning:** " in summary.read_text()
         assert "- **Hint:** " in summary.read_text()
 

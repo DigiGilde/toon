@@ -73,5 +73,6 @@ jobs:
         uses: ./.github/actions/sticky-comment
         with:
           token: ${{ github.token }}
-          marker: "<!-- toon-changelog-check -->"
+          heading: "### Changelog check"
+          old-marker: "<!-- toon-changelog-check -->"
           comment-file: ${{ runner.temp }}/changelog-comment.md

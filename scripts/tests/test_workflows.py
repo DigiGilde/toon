@@ -2114,12 +2114,12 @@ class TestTheChangelogCheck:
         assert step["uses"] == "./.github/actions/sticky-comment"
         assert step["with"]["token"] == "${{ github.token }}"
 
-    def test_the_comment_marker_is_the_one_the_script_writes(self, changelog) -> None:
-        """Another marker and every run posts a new comment instead of
+    def test_the_comment_heading_is_the_one_the_script_writes(self, changelog) -> None:
+        """Another heading and every run posts a new comment instead of
         updating the one that is there."""
         script = RELEASE_COMMANDS.read_text(encoding="utf-8")
         step = next(s for s in changelog["jobs"]["changelog"]["steps"] if "comment" in s.get("name", ""))
-        assert f'COMMENT_MARKER = "{step["with"]["marker"]}"\n' in script
+        assert f'\nCOMMENT_HEADING = "{step["with"]["heading"]}"\n' in script
         assert step["with"]["comment-file"] == "${{ runner.temp }}/changelog-comment.md"
 
 
@@ -2199,27 +2199,97 @@ class TestTheApiContractCheck:
         assert step["uses"] == "./.github/actions/sticky-comment"
         assert step["with"]["token"] == "${{ github.token }}"
 
-    def test_the_comment_marker_is_the_one_the_script_writes(self, api) -> None:
+    def test_the_comment_heading_is_the_one_the_script_writes(self, api) -> None:
         script = RELEASE_COMMANDS.read_text(encoding="utf-8")
         step = next(s for s in api["jobs"]["api-contract"]["steps"] if "comment" in s.get("name", ""))
-        assert f'API_COMMENT_MARKER = "{step["with"]["marker"]}"\n' in script
+        assert f'\nAPI_COMMENT_HEADING = "{step["with"]["heading"]}"\n' in script
         assert step["with"]["comment-file"] == "${{ runner.temp }}/api-comment.md"
 
 
 class TestTheStickyCommentAction:
+    HEADING = "### Some check"
+    OLD_MARKER = "<!-- some-check -->"
+    BOT = "github-actions[bot]"
+
+    @pytest.fixture
+    def fake(self, tmp_path) -> Path:
+        gh = tmp_path / "bin" / "gh"
+        gh.parent.mkdir()
+        gh.write_text(PREVIEW_FAKES["gh"], encoding="utf-8")
+        gh.chmod(0o755)
+        return tmp_path
+
+    def _sticky(self, fake: Path, text: str | None, *comments: tuple[int, str, str]) -> list[str]:
+        """Runs the action on these comments and returns its writes."""
+        (fake / "comments.json").write_text(
+            json.dumps([{"id": id_, "user": {"login": login}, "body": body} for id_, login, body in comments])
+        )
+        if text is not None:
+            (fake / "comment.md").write_text(text)
+        result = _run(
+            _action("sticky-comment")["runs"]["steps"][0],
+            fake,
+            PATH=f"{fake / 'bin'}{os.pathsep}{os.environ['PATH']}",
+            FAKE=str(fake),
+            GH_TOKEN="token",
+            REPOSITORY="DigiGilde/toon",
+            NUMBER="7",
+            COMMENT_FILE=str(fake / "comment.md"),
+            HEADING=self.HEADING,
+            OLD_MARKER=self.OLD_MARKER,
+        )
+        assert result.returncode == 0, result.stderr
+        calls = (fake / "gh.log").read_text().splitlines()
+        return [line.split(" -F ")[0] for line in calls if "--method" in line]
+
     def test_nothing_from_the_caller_is_interpolated_into_the_script(self) -> None:
-        """The marker, the file and the token reach the script through env."""
+        """The heading, the file and the token reach the script through env."""
         step = _action("sticky-comment")["runs"]["steps"][0]
         assert "${{" not in step["run"]
         assert step["env"]["GH_TOKEN"] == "${{ inputs.token }}"
-        assert step["env"]["MARKER"] == "${{ inputs.marker }}"
+        assert step["env"]["HEADING"] == "${{ inputs.heading }}"
+        assert step["env"]["OLD_MARKER"] == "${{ inputs.old-marker }}"
         assert step["env"]["COMMENT_FILE"] == "${{ inputs.comment-file }}"
 
-    def test_it_updates_one_comment_and_removes_it_when_the_file_is_empty(self) -> None:
-        run = _action("sticky-comment")["runs"]["steps"][0]["run"]
-        assert 'startswith(env.MARKER)' in run
-        for method in ("PATCH", "POST", "DELETE"):
-            assert f"--method {method}" in run
+    def test_the_heading_is_visible(self, api, changelog) -> None:
+        """A hidden marker shows up raw where Mattermost posts the comment."""
+        for job in (api["jobs"]["api-contract"], changelog["jobs"]["changelog"]):
+            step = next(s for s in job["steps"] if "comment" in s.get("name", ""))
+            assert step["with"]["heading"].startswith("### ")
+
+    @pytest.mark.parametrize("first_line", [HEADING, f"{HEADING}\r", OLD_MARKER, f"{OLD_MARKER}\r"])
+    def test_its_own_comment_is_rewritten(self, fake, first_line) -> None:
+        text = f"{self.HEADING}\n\nNew.\n"
+        assert self._sticky(fake, text, (3, self.BOT, f"{first_line}\nOld.")) == [
+            "api --method PATCH repos/DigiGilde/toon/issues/comments/3"
+        ]
+        assert (fake / "posted.md").read_text() == text
+
+    @pytest.mark.parametrize(
+        ("login", "body"),
+        [
+            ("someone", f"{HEADING}\n\nWritten by a person."),
+            (BOT, f"> {HEADING}\n> quoted"),
+            (BOT, f"{HEADING} of something else\n"),
+            (BOT, f"Above it.\n{HEADING}\n"),
+            (BOT, f"{OLD_MARKER} and more\n"),
+        ],
+        ids=["a-person", "a-quote", "a-longer-heading", "a-later-line", "a-longer-marker"],
+    )
+    @pytest.mark.parametrize(
+        ("text", "writes"),
+        [("New.\n", ["api --method POST repos/DigiGilde/toon/issues/7/comments"]), ("", [])],
+        ids=["with-text", "empty"],
+    )
+    def test_another_comment_is_left_alone(self, fake, login, body, text, writes) -> None:
+        assert self._sticky(fake, text, (1, login, body)) == writes
+
+    @pytest.mark.parametrize("text", ["", None], ids=["empty", "missing"])
+    @pytest.mark.parametrize("first_line", [HEADING, OLD_MARKER])
+    def test_its_own_comment_goes_when_there_is_nothing_to_say(self, fake, first_line, text) -> None:
+        assert self._sticky(fake, text, (3, self.BOT, f"{first_line}\nOld.")) == [
+            "api --method DELETE repos/DigiGilde/toon/issues/comments/3"
+        ]
 
 
 def _origin(tmp_path: Path) -> tuple[Path, Path]:
