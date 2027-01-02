@@ -42,7 +42,10 @@ KEPT_BY_A_WORKFLOW = (
     "A workflow in this repository keeps this issue up to date: it closes the issue once everything is resolved "
     f"and opens it again while feedback is open. It finds the issue by the label `{LABEL}`, so leave that on."
 )
-COMMENT_MARKER_RE = re.compile(r"(<!-- toon-feedback [0-9a-f]{32}) (open|resolved) -->")
+COMMENT_HEADING = "### Feedback on Toon preview "
+COMMENT_LINK_RE = re.compile(r"\[Toon\]\([^()\s]*#toon-feedback-([0-9a-f]{32})-(open|resolved)\)")
+# The last line of a comment from before its link said this.
+OLD_COMMENT_MARKER_RE = re.compile(r"<!-- toon-feedback ([0-9a-f]{32}) (open|resolved) -->")
 PULL_REQUEST_REF_RE = re.compile(r"pr-([1-9][0-9]{0,9})")
 
 
@@ -136,18 +139,23 @@ def fetch_counts(host: str, group: str, site: str, site_id: str | None, *, hide_
         return None
 
 
-def _marker(identity: str) -> str:
+def _digest(identity: str) -> str:
     # A hash, so an issue without the name of the site does not carry its id.
-    return f"<!-- toon-feedback {hashlib.sha256(identity.encode()).hexdigest()[:32]} -->"
+    return hashlib.sha256(identity.encode()).hexdigest()[:32]
 
 
-def markers(host: str, site: str, site_id: str | None) -> list[str]:
-    """The first lines this site's issue can have, the best one first. By id
-    the issue survives a rename; the address comes second, for an issue from
-    before the workflow named the id. The host is part of the address: two
-    instances can have a site at the same one."""
-    by_address = _marker(f"{host}/{site}")
-    return [_marker(site_id), by_address] if site_id else [by_address]
+def digests(host: str, site: str, site_id: str | None) -> list[str]:
+    """What this site's issue and comments can be found by, the best one
+    first. By id they survive a rename; the address comes second, for those
+    from before the workflow named the id. The host is part of the address:
+    two instances can have a site at the same one."""
+    by_address = _digest(f"{host}/{site}")
+    return [_digest(site_id), by_address] if site_id else [by_address]
+
+
+def issue_marker(digest: str) -> str:
+    """The first line of the issue."""
+    return f"<!-- toon-feedback {digest} -->"
 
 
 def _items(number: int) -> str:
@@ -201,21 +209,22 @@ def make_body(marker: str, counts: Counts, host: str, site: str | None, today: s
     )
 
 
-def make_comment(marker: str, number: int, count: Open, host: str, site: str | None) -> str:
-    """The comment on one pull request. Its marker is the last line, so a
-    notification opens with the text, and says whether feedback is open."""
+def make_comment(digest: str, number: int, count: Open, host: str, site: str | None) -> str:
+    """The comment on one pull request. The fragment of its link says which
+    site it is for and whether feedback is open: Mattermost posts a new
+    comment as it is, and would show an HTML comment."""
     ref = f"pr-{number}"
+    page = f"{host}/{site}/feedback?target=preview&ref={ref}" if site else f"{host}/"
+    where = f"[Toon]({page}#toon-feedback-{digest}-{'open' if count.total else 'resolved'})"
     if count.total:
-        where = f"[Toon]({host}/{site}/feedback?target=preview&ref={ref})" if site else f"[Toon]({host})"
         status = f"{_items_wait(count.total)} in {where}: {count.new} new, {count.seen} seen."
     else:
-        status = "No open feedback."
+        status = f"No open feedback in {where}."
     return "\n\n".join(
         [
-            f"### Feedback on Toon preview `{ref}`{f' of {site}' if site else ''}",
+            f"{COMMENT_HEADING}`{ref}`{f' of {site}' if site else ''}",
             status,
             "A workflow in this repository updates these numbers on a schedule.",
-            f"{marker.removesuffix(' -->')} {'open' if count.total else 'resolved'} -->",
         ]
     )
 
@@ -294,14 +303,16 @@ def sync_issue(
 
 
 def _feedback_comments(github: GitHub, number: int) -> list[tuple[str, bool, dict]]:
-    """Marker, whether it says feedback is open, and the comment itself, for
+    """Digest, whether it says feedback is open, and the comment itself, for
     every site that reports on this pull request."""
     found = []
     for comment in github.pages(f"/issues/{number}/comments", {}):
-        lines = (comment.get("body") or "").splitlines()
-        match = COMMENT_MARKER_RE.fullmatch(lines[-1].strip()) if lines else None
+        body = comment.get("body") or ""
+        if not body.startswith(COMMENT_HEADING):
+            continue
+        match = COMMENT_LINK_RE.search(body) or OLD_COMMENT_MARKER_RE.fullmatch(body.splitlines()[-1].strip())
         if match and is_ours(github, comment):
-            found.append((f"{match.group(1)} -->", match.group(2) == "open", comment))
+            found.append((match.group(1), match.group(2) == "open", comment))
     return found
 
 
@@ -319,7 +330,7 @@ def _sync_comment(
     elif own is None and is_open and may_add:
         github.request("POST", f"/issues/{number}/comments", json={"body": body})
         print(f"Commented on #{number}.")
-    if not is_open and not any(other_open for marker, other_open, _ in comments if marker not in wanted):
+    if not is_open and not any(other_open for digest, other_open, _ in comments if digest not in wanted):
         try:
             github.request("DELETE", f"/issues/{number}/labels/{LABEL}")
         except GitHubError as error:
@@ -396,12 +407,13 @@ def _sync(args: argparse.Namespace, transport: httpx.BaseTransport | None) -> in
     print(f"{_items(counts.total)}.")
     site = f"{group}/{slug}"
     shown = None if args.hide_site else site
-    wanted = markers(host, site, site_id)
-    body = make_body(wanted[0], counts, host, shown, datetime.now(UTC).date().isoformat())
+    wanted = digests(host, site, site_id)
+    markers = [issue_marker(digest) for digest in wanted]
+    body = make_body(markers[0], counts, host, shown, datetime.now(UTC).date().isoformat())
     github = GitHub(make_client(token, transport), os.environ["GITHUB_REPOSITORY"])
     # Pull requests are in this list too.
     labelled = list(github.pages("/issues", {"labels": LABEL, "state": "all"}))
-    print(sync_issue(github, labelled, wanted, make_title(shown), body, is_open=counts.total > 0))
+    print(sync_issue(github, labelled, markers, make_title(shown), body, is_open=counts.total > 0))
     if args.comment_on_pr:
         sync_comments(github, labelled, wanted, counts, host, shown)
     return 0

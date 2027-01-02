@@ -2635,7 +2635,8 @@ label `toon-feedback`, an author that is a bot or the owner of the token, and a
 first line with a hash of the site id, or of the address for a workflow that
 names no id. With `comment-on-pr` it also keeps one comment per site on every
 open pull request that has open feedback on its preview, with the same hash in
-its last line. The counts leave out a preview without open feedback, so the
+the fragment of its link to Toon: an HTML comment shows up raw in Mattermost.
+The counts leave out a preview without open feedback, so the
 label `toon-feedback` on the pull request marks a comment that still has to be
 settled. It goes on before the comment and comes off after the last site there
 has nothing open. The comment is not the one of `actions/publish`: that action

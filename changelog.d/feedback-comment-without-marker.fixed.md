@@ -1,0 +1,1 @@
+- The pull request comment of the feedback action no longer ends with an HTML comment, which Mattermost showed as text.

@@ -1634,13 +1634,14 @@ is open feedback on its preview `pr-<number>`:
 ```markdown
 ### Feedback on Toon preview `pr-42` of team-aurora/website
 
-3 open feedback items wait in [Toon](https://beheer.toon.example.org/team-aurora/website/feedback?target=preview&ref=pr-42): 2 new, 1 seen.
+3 open feedback items wait in [Toon](https://beheer.toon.example.org/team-aurora/website/feedback?target=preview&ref=pr-42#toon-feedback-<hash>-open): 2 new, 1 seen.
 
 A workflow in this repository updates these numbers on a schedule.
 ```
 
 Each site has one comment on a pull request, edited when the numbers change.
-It reads "No open feedback." once everything is resolved. While feedback is
+It reads "No open feedback in Toon." once everything is resolved. The end of
+the link is how the workflow finds the comment again. While feedback is
 open the pull request has the label `toon-feedback`, so the list of pull
 requests shows it too. A closed or locked pull request gets no new comment. The
 comment is separate from the one with the link to the preview (§3), which the
