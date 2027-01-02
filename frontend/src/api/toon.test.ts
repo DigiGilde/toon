@@ -148,15 +148,29 @@ describe('operator', () => {
   });
 });
 
-describe('me (session)', () => {
-  it('returns the logged-in member, with the content origin for shared links', async () => {
-    const loggedIn = await toon.me();
-    expect(loggedIn.ssoSubject).toBe('dev-beheerder');
-    expect(loggedIn.contentBaseUrl).toBe('https://sites.toon.test');
+describe('installationConfig', () => {
+  it('returns the settings of the installation', async () => {
+    expect(await toon.installationConfig()).toEqual({
+      contentBaseUrl: 'https://sites.toon.test',
+      ciForgejoHosts: ['https://code.overheid.nl'],
+      ciAudience: 'https://toon.test',
+      slugRedirectDays: 30,
+    });
   });
 
-  it('says how many days an old address keeps redirecting', async () => {
-    expect((await toon.me()).slugRedirectDays).toBe(30);
+  it('returns 401 when there is no session', async () => {
+    backend.data.loggedInMemberId = null;
+
+    const error = await refusedWith(toon.installationConfig());
+
+    expect(error.problem.status).toBe(401);
+  });
+});
+
+describe('me (session)', () => {
+  it('returns the logged-in member', async () => {
+    const loggedIn = await toon.me();
+    expect(loggedIn.ssoSubject).toBe('dev-beheerder');
   });
 
   it('returns 401 when there is no session', async () => {
@@ -259,6 +273,14 @@ describe('groups', () => {
     expect(detail.site.title).toBe('Team Aurora website');
     expect(detail.group).toEqual({ slug: 'team-aurora', name: 'Team Aurora', previousSlugs: [] });
     expect(Object.keys(detail)).toEqual(['group', 'site']);
+  });
+
+  it('returns 401 for a site when there is no session', async () => {
+    backend.data.loggedInMemberId = null;
+
+    const error = await refusedWith(toon.site('team-aurora', 'website'));
+
+    expect(error.problem.status).toBe(401);
   });
 
   it('returns 404 problem+json for an unknown group', async () => {

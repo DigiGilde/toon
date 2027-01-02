@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { makeMockBackend, type MockBackend } from '../../tests/mock-api';
 import { _resetCurrentMemberCache } from '@/composables/currentMember';
+import { _resetInstallationConfigCache } from '@/composables/installationConfig';
 import { _resetBreadcrumbs, breadcrumbsFor } from '@/composables/breadcrumbs';
 import { goToDone } from '@/composables/publishedMark';
 import { routes } from '@/router';
@@ -54,6 +55,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', backend.fetch);
   _resetBreadcrumbs();
   _resetCurrentMemberCache();
+  _resetInstallationConfigCache();
 });
 
 afterEach(() => {
@@ -329,14 +331,17 @@ describe('Done (what goes wrong)', () => {
     wrapper.unmount();
   });
 
-  it("shows the path instead of a half address when there's no content origin", async () => {
-    backend.data.loggedInMemberId = null;
+  it('shows the error instead of a half address when the settings cannot be fetched', async () => {
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).endsWith('/config')
+        ? Promise.reject(new TypeError('network down'))
+        : backend.fetch(input, init),
+    );
     const wrapper = await mountComponent('/team-aurora/website/done');
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="done-address-link-site"]').attributes('href')).toBe(
-      '/team-aurora/website/',
-    );
+    expect(wrapper.find('nldd-banner[variant="critical"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="done-address-link-site"]').exists()).toBe(false);
 
     wrapper.unmount();
   });

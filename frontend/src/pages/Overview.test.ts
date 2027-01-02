@@ -11,6 +11,7 @@ import NewGroupSheet from '../components/NewGroupSheet.vue';
 import PublishSheet from '../components/PublishSheet.vue';
 import { fireDropThatExpires, makeTransfer, untilQuiet } from '../components/site/testHelpers';
 import { _resetCurrentMemberCache } from '../composables/currentMember';
+import { _resetInstallationConfigCache } from '../composables/installationConfig';
 import { takePublishedMark } from '../composables/publishedMark';
 import Overview from './Overview.vue';
 
@@ -38,6 +39,14 @@ vi.mock('../api/toon', () => ({
   setAccess: vi.fn(),
   upload: vi.fn(),
   me: vi.fn(),
+  installationConfig: vi.fn(() =>
+    Promise.resolve({
+      contentBaseUrl: 'https://sites.toon.test',
+      ciForgejoHosts: [],
+      ciAudience: 'https://toon.test',
+      slugRedirectDays: 30,
+    }),
+  ),
 }));
 
 const filledData: OverviewData = {
@@ -84,6 +93,7 @@ describe('Overview', () => {
   afterEach(() => {
     vi.mocked(toonApi.overview).mockReset();
     _resetCurrentMemberCache();
+    _resetInstallationConfigCache();
   });
 
   it('loading: shows an activity indicator while the request is in flight', async () => {
@@ -140,15 +150,11 @@ describe('Overview', () => {
       createdAt: '2026-01-01T00:00:00Z',
       lastLoginAt: null,
       lastActiveAt: null,
-      contentBaseUrl: 'https://sites.toon.test',
       groupRoles: [],
       siteRoles: [
         { groupSlug: 'team-aurora', siteSlug: 'website', role: 'reader', effectiveRole: 'reader' },
       ],
-      ciForgejoHosts: [],
-      ciAudience: 'https://toon.test',
       language: null,
-      slugRedirectDays: 30,
     });
 
     const wrapper = mount(Overview, { global: { plugins: [makeRouter()] } });
@@ -354,7 +360,7 @@ describe('Overview', () => {
     wrapper.unmount();
   });
 
-  it('passes the content origin from /me to the sheet, so the address is correct', async () => {
+  it('passes the content origin from /config to the sheet, so the address is correct', async () => {
     vi.mocked(toonApi.overview).mockResolvedValue(structuredClone(filledData));
     vi.mocked(toonApi.me).mockResolvedValue({
       id: 'lid-1',
@@ -366,13 +372,9 @@ describe('Overview', () => {
       createdAt: '2026-01-01T00:00:00Z',
       lastLoginAt: null,
       lastActiveAt: null,
-      contentBaseUrl: 'https://sites.toon.test',
       groupRoles: [],
       siteRoles: [],
-      ciForgejoHosts: [],
-      ciAudience: 'https://toon.test',
       language: null,
-      slugRedirectDays: 30,
     });
 
     const wrapper = mount(Overview, {
@@ -387,6 +389,21 @@ describe('Overview', () => {
     wrapper.unmount();
   });
 
+  it('does not let a failed fetch of the settings break the overview', async () => {
+    vi.mocked(toonApi.overview).mockResolvedValue(structuredClone(filledData));
+    vi.mocked(toonApi.installationConfig).mockRejectedValueOnce(new Error('network down'));
+
+    const wrapper = mount(Overview, {
+      global: { plugins: [makeRouter()], stubs: { teleport: true } },
+    });
+    await flushPromises();
+
+    expect(wrapper.findAll('nldd-table-row:not([slot="header"])')).toHaveLength(1);
+    expect(wrapper.findComponent(PublishSheet).props('contentBase')).toBe('');
+
+    wrapper.unmount();
+  });
+
   it('does not let a failed session fetch break the overview', async () => {
     vi.mocked(toonApi.overview).mockResolvedValue(structuredClone(filledData));
     vi.mocked(toonApi.me).mockRejectedValue(new Error('geen sessie'));
@@ -397,7 +414,6 @@ describe('Overview', () => {
     await flushPromises();
 
     expect(wrapper.findAll('nldd-table-row:not([slot="header"])')).toHaveLength(1);
-    expect(wrapper.findComponent(PublishSheet).props('contentBase')).toBe('');
 
     wrapper.unmount();
   });
@@ -633,13 +649,9 @@ describe('Overview', () => {
         createdAt: '2026-01-01T00:00:00Z',
         lastLoginAt: null,
         lastActiveAt: null,
-        contentBaseUrl: 'https://sites.toon.test',
         groupRoles: [{ groupSlug, role }],
         siteRoles: [],
-        ciForgejoHosts: [],
-        ciAudience: 'https://toon.test',
         language: null,
-        slugRedirectDays: 30,
       };
     }
 
@@ -916,13 +928,9 @@ describe('Overview: publish button in an empty group', () => {
     createdAt: '2026-01-01T00:00:00Z',
     lastLoginAt: null,
     lastActiveAt: null,
-    contentBaseUrl: 'https://sites.toon.test',
     groupRoles: roles,
     siteRoles: [],
-    ciForgejoHosts: [],
-    ciAudience: 'https://toon.test',
     language: null,
-    slugRedirectDays: 30,
   });
 
   let wrapper: ReturnType<typeof mount> | null = null;
@@ -946,6 +954,7 @@ describe('Overview: publish button in an empty group', () => {
     vi.mocked(toonApi.overview).mockReset();
     vi.mocked(toonApi.me).mockReset();
     _resetCurrentMemberCache();
+    _resetInstallationConfigCache();
   });
 
   it('is a primary button in the actions slot of the empty state', async () => {

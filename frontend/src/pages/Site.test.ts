@@ -19,6 +19,7 @@ import {
   untilIdle,
 } from '@/components/site/testHelpers';
 import { _resetCurrentMemberCache } from '@/composables/currentMember';
+import { _resetInstallationConfigCache } from '@/composables/installationConfig';
 import { _resetBreadcrumbs, breadcrumbsFor } from '@/composables/breadcrumbs';
 import { titleAfterNavigation } from '@/router';
 import Site from './Site.vue';
@@ -30,6 +31,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', backend.fetch);
   // Module-level session cache: every test starts with a fresh /me.
   _resetCurrentMemberCache();
+  _resetInstallationConfigCache();
   _resetBreadcrumbs();
 });
 
@@ -144,17 +146,17 @@ describe('Site: structure', () => {
     expect(wrapper.find('h1').text()).toBe('website');
   });
 
-  it('passes an empty content base to the tabs for an anonymous visitor', async () => {
-    backend.data.loggedInMemberId = null;
+  it('shows the error when the settings of the installation cannot be fetched', async () => {
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).endsWith('/config')
+        ? Promise.reject(new TypeError('network down'))
+        : backend.fetch(input, init),
+    );
 
     const { wrapper } = await makeWrapper('/team-aurora/website');
 
-    // MOCK_CONTENT_BASE only rides along on a real session; without one the
-    // live link falls back to a bare path instead of an empty-origin URL.
-    const link = wrapper.find('[data-testid="public-url"]');
-    expect(link.exists()).toBe(true);
-    expect(link.attributes('href')).not.toContain(MOCK_CONTENT_BASE);
-    expect(link.attributes('href')).toBe('/team-aurora/website/');
+    expect(wrapper.find('nldd-banner[variant="critical"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="site-tabs"]').exists()).toBe(false);
   });
 
   it('opens the Overzicht tab by default', async () => {
@@ -372,7 +374,7 @@ describe('Site: tab navigation', () => {
 });
 
 describe('Site: content origin', () => {
-  it('passes the content origin from /me to the tabs for shared links', async () => {
+  it('passes the content origin from /config to the tabs for shared links', async () => {
     const { wrapper, router } = await makeWrapper('/team-aurora/website');
 
     // Overview: public URL on the content host, not on the admin origin.

@@ -12,10 +12,12 @@ import { errorText } from '@/api/client';
 import type { Me, Site } from '@/api/types';
 import AddressSection from '@/components/AddressSection.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
+import ErrorBanner from '@/components/ErrorBanner.vue';
 import Notices from '@/components/site/Notices.vue';
 import { useAutosavedText } from '@/composables/autosavedText';
 import { useConfirm } from '@/composables/confirm';
 import { fetchCurrentMember } from '@/composables/currentMember';
+import { fetchInstallationConfig } from '@/composables/installationConfig';
 import { useLoader } from '@/composables/loader';
 import { isGroupAdmin, isGroupMember, isSiteAdmin } from '@/composables/roles';
 import { useSiteGroup } from '@/composables/siteGroup';
@@ -90,27 +92,32 @@ const canRelease = ref(false);
  * needs a role, and that is what an unknown role gets anyway. The other sites
  * are only asked for by whoever may change the address, which takes a role in
  * the group. Without them the form still works, and the server refuses an
- * address that is taken.
+ * address that is taken. The settings are a precondition: they say until when
+ * an old address redirects.
  */
 async function fetchRoles() {
-  const member = (await fetchCurrentMember().catch(() => null)) as Me | null;
+  const [loggedIn, config] = await Promise.all([
+    fetchCurrentMember().catch(() => null),
+    fetchInstallationConfig(),
+  ]);
+  const member = loggedIn as Me | null;
   const admin = isSiteAdmin(member, props.group, props.site);
   const mayChangeAddress = admin && isGroupMember(member, props.group);
   const sites = mayChangeAddress
     ? await toon.group(props.group).then((group) => group.sites, () => [])
     : [];
-  return { member, admin, mayChangeAddress, sites };
+  return { member, config, admin, mayChangeAddress, sites };
 }
 
-const { loading, reload } = useLoader(
+const { loading, error, reload } = useLoader(
   fetchRoles,
-  ({ member, admin, mayChangeAddress, sites }) => {
+  ({ member, config, admin, mayChangeAddress, sites }) => {
     const found = siteInfo.value;
     canAdmin.value = admin;
     canChangeAddress.value = mayChangeAddress;
     siteOnlyAdmin.value = admin && !mayChangeAddress;
     canRelease.value = isGroupAdmin(member, props.group);
-    redirectDays.value = member?.slugRedirectDays ?? 0;
+    redirectDays.value = config.slugRedirectDays;
     siblings.value = sites.filter((p) => p.id !== found.id);
     title.reset(found.title);
     ready.value = true;
@@ -181,6 +188,8 @@ const {
 
 <template>
   <Notices ref="notices" />
+
+  <ErrorBanner v-if="error" :error="error" />
 
   <!-- The indicator stays mounted and switches on complete, because every
        remount restarts the second it waits before showing itself. -->

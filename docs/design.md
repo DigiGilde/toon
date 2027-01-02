@@ -1314,7 +1314,7 @@ the admin host gets the full admin CSP plus `noindex`, JSON gets
 `style-src`, which allows `'unsafe-inline'` because Swagger UI puts style
 attributes on its elements; `script-src` stays `'self'`.
 
-The SPA reads the content origin from `/me` and builds every shareable URL
+The SPA reads the content origin from `/config` and builds every shareable URL
 (public URL, secret link, preview link, CI snippet) on it, never on
 `window.location.origin`. Route guard: `/-/platform` is platform administration,
 and denial is the default when the session cannot be resolved. Interface

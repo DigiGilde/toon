@@ -33,13 +33,9 @@ function meWith(groupRoles: MyGroupRole[]): Me {
     createdAt: '2026-01-01T00:00:00Z',
     lastLoginAt: null,
     lastActiveAt: null,
-    contentBaseUrl: 'https://sites.toon.test',
     groupRoles,
     siteRoles: [],
-    ciForgejoHosts: [],
-    ciAudience: 'https://toon.test',
     language: null,
-    slugRedirectDays: 30,
   };
 }
 

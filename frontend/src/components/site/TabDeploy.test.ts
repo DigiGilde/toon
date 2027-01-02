@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeMockBackend, MOCK_CONTENT_BASE, type MockBackend } from '../../../tests/mock-api';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import { _resetCurrentMemberCache } from '@/composables/currentMember';
+import { _resetInstallationConfigCache } from '@/composables/installationConfig';
 import { _setLocaleForTest } from '@/i18n';
 import TabDeploy from './TabDeploy.vue';
-import { serverErrorFetch, untilIdle, fireDetailEvent } from './testHelpers';
+import { fireDetailEvent, problemFetch, serverErrorFetch, untilIdle } from './testHelpers';
 
 let backend: MockBackend;
 
@@ -16,6 +17,7 @@ beforeEach(() => {
   // /me is session-cached across tests; the "visibility by role" cases
   // switch the logged-in member, so the cache must not leak between them.
   _resetCurrentMemberCache();
+  _resetInstallationConfigCache();
 });
 
 afterEach(() => {
@@ -30,21 +32,29 @@ function makeWrapper() {
 }
 
 /**
- * Wraps the mock backend's fetch, patching fields onto the `/me` response
+ * Wraps the mock backend's fetch, patching fields onto the `/config` response
  * only, for scenarios the mock's fixed data does not otherwise reach (no
- * session, no configured Forgejo host, no CI audience).
+ * configured Forgejo host, no CI audience).
  */
-function withMeOverride(overrides: Record<string, unknown>): typeof fetch {
+function withConfigOverride(overrides: Record<string, unknown>): typeof fetch {
   return async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input.toString();
     const response = await backend.fetch(input, init);
-    if (!url.endsWith('/me') || !response.ok) return response;
+    if (!url.endsWith('/config') || !response.ok) return response;
     const body = (await response.json()) as Record<string, unknown>;
     return new Response(JSON.stringify({ ...body, ...overrides }), {
       status: response.status,
       headers: response.headers,
     });
   };
+}
+
+/** The mock backend, with a `/me` that answers as it does without a session. */
+function withoutMember(): typeof fetch {
+  return (input, init) =>
+    String(input).endsWith('/me')
+      ? problemFetch(401, { code: 'NO_SESSION' })(input, init)
+      : backend.fetch(input, init);
 }
 
 describe('TabDeploy: linked repository', () => {
@@ -1333,8 +1343,8 @@ describe('TabDeploy: requiring the site id', () => {
     expect(wrapper.find('[data-testid="site-id-require"]').exists()).toBe(false);
   });
 
-  it('shows no button to someone who is not logged in', async () => {
-    backend.data.loggedInMemberId = null;
+  it('shows no button while the member is unknown', async () => {
+    vi.stubGlobal('fetch', withoutMember());
 
     const wrapper = makeWrapper();
     await untilIdle();
@@ -1529,8 +1539,8 @@ describe('TabDeploy: why this is safe', () => {
 });
 
 describe('TabDeploy: admin status', () => {
-  it('shows the read-only view without admin controls when no one is logged in', async () => {
-    backend.data.loggedInMemberId = null;
+  it('shows the read-only view without admin controls while the member is unknown', async () => {
+    vi.stubGlobal('fetch', withoutMember());
 
     const wrapper = makeWrapper();
     await untilIdle();
@@ -1630,7 +1640,7 @@ describe('TabDeploy: owner/repo input without a detail payload', () => {
 describe('TabDeploy: repository reference edge cases', () => {
   it('shows a configured Forgejo host verbatim when it is not a parseable URL', async () => {
     backend.data.repositories = [];
-    vi.stubGlobal('fetch', withMeOverride({ ciForgejoHosts: ['not a valid url'] }));
+    vi.stubGlobal('fetch', withConfigOverride({ ciForgejoHosts: ['not a valid url'] }));
 
     const wrapper = makeWrapper();
     await untilIdle();
@@ -1711,7 +1721,7 @@ describe('TabDeploy: Forgejo host selection while editing', () => {
   });
 
   it('leaves the host blank when editing a GitHub link and no Forgejo host is configured', async () => {
-    vi.stubGlobal('fetch', withMeOverride({ ciForgejoHosts: [] }));
+    vi.stubGlobal('fetch', withConfigOverride({ ciForgejoHosts: [] }));
 
     const wrapper = makeWrapper();
     await untilIdle();
@@ -1730,7 +1740,7 @@ describe('TabDeploy: Forgejo host selection while editing', () => {
 
   it('opens the link form with no host to pick when no Forgejo host is configured', async () => {
     backend.data.repositories = [];
-    vi.stubGlobal('fetch', withMeOverride({ ciForgejoHosts: [] }));
+    vi.stubGlobal('fetch', withConfigOverride({ ciForgejoHosts: [] }));
 
     const wrapper = makeWrapper();
     await untilIdle();
@@ -1792,7 +1802,7 @@ describe('TabDeploy: unlinking and configuration fallbacks', () => {
   });
 
   it('falls back to window.location.origin in the snippets when no CI audience is configured', async () => {
-    vi.stubGlobal('fetch', withMeOverride({ ciAudience: null }));
+    vi.stubGlobal('fetch', withConfigOverride({ ciAudience: null }));
 
     const wrapper = makeWrapper();
     await untilIdle();

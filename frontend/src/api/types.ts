@@ -58,13 +58,10 @@ export interface Member {
 }
 
 /**
- * Response of `GET /me`: the logged-in member plus the platform context the
- * SPA needs to build links to the content host (content and admin live on
- * different origins).
+ * Response of `GET /me`: the logged-in member, with their roles. It also holds
+ * a deprecated copy of `InstallationConfig`, left out here so nothing reads it.
  */
 export interface Me extends Member {
-  /** Origin of the content host (e.g. `https://toon.example`), without a trailing slash. */
-  contentBaseUrl: string;
   /** Groups this member has a role in, on slug. Empty when the member is nowhere a group member. */
   groupRoles: MyGroupRole[];
   /**
@@ -72,16 +69,25 @@ export interface Me extends Member {
    * else in a group the role in `groupRoles` stands on its own.
    */
   siteRoles: MySiteRole[];
-  /** Configured Forgejo base URLs a site's trusted repository can live on. */
-  ciForgejoHosts: string[];
-  /** Audience CI must request for its ID token; also the `host` action input. */
-  ciAudience: string;
   /**
    * The interface language this member set for themselves, or null when they
    * left the choice to their browser. It lives on the account, so it holds on
    * every device they sign in from.
    */
   language: MemberLanguage | null;
+}
+
+/** Response of `GET /config`: the settings of this installation, the same for every member. */
+export interface InstallationConfig {
+  /**
+   * Origin of the content host (e.g. `https://toon.example`), without a
+   * trailing slash. Content and admin live on different origins.
+   */
+  contentBaseUrl: string;
+  /** Configured Forgejo base URLs a site's trusted repository can live on. */
+  ciForgejoHosts: string[];
+  /** Audience CI must request for its ID token; also the `host` action input. */
+  ciAudience: string;
   /** Days after a change that the old address of a group or site keeps redirecting. */
   slugRedirectDays: number;
 }
@@ -413,7 +419,7 @@ export interface SiteRepository {
 /** Body of `PUT /sites/{group}/{site}/repository`. */
 export interface SiteRepositoryInput {
   provider: RepositoryProvider;
-  /** Required for forgejo (one of `me.ciForgejoHosts`), omitted for github. */
+  /** Required for forgejo (one of `ciForgejoHosts` from `GET /config`), omitted for github. */
   host?: string;
   owner: string;
   repo: string;

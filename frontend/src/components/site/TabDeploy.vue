@@ -3,11 +3,12 @@ import { computed, ref, watch } from 'vue';
 
 import * as toon from '@/api/toon';
 import { ApiError, errorText } from '@/api/client';
-import type { Me, PreviousSlug, RepositoryProvider, SiteRepository } from '@/api/types';
+import type { InstallationConfig, Me, PreviousSlug, RepositoryProvider, SiteRepository } from '@/api/types';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import ErrorBanner from '@/components/ErrorBanner.vue';
 import Notices from '@/components/site/Notices.vue';
 import { fetchCurrentMember } from '@/composables/currentMember';
+import { fetchInstallationConfig } from '@/composables/installationConfig';
 import { useLoader } from '@/composables/loader';
 import { isSiteAdmin as isEffectiveSiteAdmin } from '@/composables/roles';
 import { type MessageKey, t } from '@/i18n';
@@ -50,10 +51,8 @@ const props = withDefaults(
 
 const notices = ref<InstanceType<typeof Notices> | null>(null);
 
-// currentMember caches the /me response typed as Member; ciForgejoHosts and
-// ciAudience ride along, the same pattern Site.vue and Group.vue use for
-// contentBaseUrl.
 const me = ref<Me | null>(null);
+const config = ref<InstallationConfig | null>(null);
 const repository = ref<SiteRepository | null>(null);
 
 /**
@@ -99,9 +98,15 @@ const idsPrefilled = ref(false);
 const siteIdNotice = ref('');
 
 const { loading, error } = useLoader(
-  () => Promise.all([fetchCurrentMember(), toon.siteRepository(props.group, props.site)]),
-  ([loggedIn, repo]) => {
+  () =>
+    Promise.all([
+      fetchCurrentMember(),
+      fetchInstallationConfig(),
+      toon.siteRepository(props.group, props.site),
+    ]),
+  ([loggedIn, settings, repo]) => {
     me.value = loggedIn as Me | null;
+    config.value = settings;
     repository.value = repo;
   },
   () => [props.group, props.site],
@@ -121,7 +126,7 @@ function inputValue(event: Event): string {
   return detail?.value ?? (event.target as HTMLInputElement | null)?.value ?? '';
 }
 
-const forgejoHosts = computed(() => me.value?.ciForgejoHosts ?? []);
+const forgejoHosts = computed(() => config.value?.ciForgejoHosts ?? []);
 
 /** The hostname a configured Forgejo origin (e.g. "https://code.overheid.nl") resolves to. */
 function hostnameOf(origin: string): string {
@@ -147,7 +152,7 @@ type RepositoryReference =
  * Accepts "owner/repo", and also a pasted repository URL
  * (https, git@ SSH, with or without ".git", a trailing slash or a
  * "/tree/<branch>" suffix). A URL's host must be github.com or one of
- * `me.ciForgejoHosts`; anything else is reported, not silently ignored.
+ * `ciForgejoHosts` from `/config`; anything else is reported, not silently ignored.
  */
 function parseRepositoryReference(raw: string, hosts: string[]): RepositoryReference {
   const input = raw.trim();
@@ -445,8 +450,8 @@ const providerLabel = (provider: RepositoryProvider): string =>
   provider === 'github' ? 'GitHub' : 'Forgejo';
 
 // The snippets upload to the admin API, so `host` is deliberately the CI
-// audience from /me, not the content host where the site itself lives.
-const host = computed(() => me.value?.ciAudience ?? window.location.origin);
+// audience from /config, not the content host where the site itself lives.
+const host = computed(() => config.value?.ciAudience ?? window.location.origin);
 const siteRef = computed(() => `${props.group}/${props.site}`);
 // The tab learns the id from the link, so it is known only once one exists.
 const siteId = computed(() => repository.value?.siteId);

@@ -4,7 +4,6 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { expectNoAxeViolations } from '../../tests/a11y';
-import { MOCK_CONTENT_BASE } from '../../tests/mock-api';
 import { _resetCurrentMemberCache } from '../composables/currentMember';
 import Landing from './Landing.vue';
 
@@ -45,7 +44,6 @@ function meFetch(status: number): typeof fetch {
             createdAt: '2026-01-01T00:00:00Z',
             lastLoginAt: null,
             lastActiveAt: null,
-            contentBaseUrl: MOCK_CONTENT_BASE,
           }),
           { status: 200, headers: { 'content-type': 'application/json' } },
         ),

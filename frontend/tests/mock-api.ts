@@ -21,6 +21,7 @@ import type {
   Group,
   GroupDetail,
   GroupMember,
+  InstallationConfig,
   Invitee,
   Key,
   KeyCreated,
@@ -48,7 +49,7 @@ import type {
   AccessBase,
 } from '../src/api/types';
 
-/** Content of the mock's `/me`, matching a real CI setup for local dev. */
+/** CI settings in the mock's `/config`, matching a real CI setup for local dev. */
 const MOCK_CI_FORGEJO_HOSTS = ['https://code.overheid.nl'];
 const MOCK_CI_AUDIENCE = 'https://toon.test';
 
@@ -242,7 +243,7 @@ function slugInvalid(slug: string): Response {
 }
 
 /**
- * Content origin the mock hands out in `/me`. Deliberately a different host
+ * Content origin the mock hands out in `/config`. Deliberately a different host
  * from the tests' admin origin (https://toon.test), so that a link built on
  * `window.location.origin` by accident stands out in the tests.
  */
@@ -1125,11 +1126,19 @@ export function makeMockBackend(seed: MockData = defaultData()): MockBackend {
       }
       const response: Me = {
         ...loggedIn,
-        contentBaseUrl: MOCK_CONTENT_BASE,
         ...myRoles(data, loggedIn),
+        language: data.myLanguage,
+      };
+      return json(200, response);
+    }
+
+    // GET /config
+    if (method === 'GET' && rest.length === 1 && rest[0] === 'config') {
+      if (!loggedInMember()) return notLoggedIn();
+      const response: InstallationConfig = {
+        contentBaseUrl: MOCK_CONTENT_BASE,
         ciForgejoHosts: MOCK_CI_FORGEJO_HOSTS,
         ciAudience: MOCK_CI_AUDIENCE,
-        language: data.myLanguage,
         slugRedirectDays: SLUG_REDIRECT_DAYS,
       };
       return json(200, response);
@@ -1572,13 +1581,12 @@ export function makeMockBackend(seed: MockData = defaultData()): MockBackend {
       // GET /sites/{group}/{site}: a role on the site or in its group, or platform admin
       if (method === 'GET' && rest.length === 3) {
         const caller = loggedInMember();
-        if (caller) {
-          const roles = myRoles(data, caller);
-          const hasRole =
-            roles.groupRoles.some((r) => r.groupSlug === groupSlug) ||
-            roles.siteRoles.some((r) => r.groupSlug === groupSlug && r.siteSlug === siteSlug);
-          if (!hasRole && caller.platformRole !== 'admin') return siteNotFound();
-        }
+        if (!caller) return notLoggedIn();
+        const roles = myRoles(data, caller);
+        const hasRole =
+          roles.groupRoles.some((r) => r.groupSlug === groupSlug) ||
+          roles.siteRoles.some((r) => r.groupSlug === groupSlug && r.siteSlug === siteSlug);
+        if (!hasRole && caller.platformRole !== 'admin') return siteNotFound();
         if (!siteRow) return siteNotFound();
         return json(200, siteDetailOf(data, siteRow));
       }
